@@ -22,6 +22,8 @@
 #include <QTreeWidget>
 #include <QTest>
 
+#include <unistd.h>
+
 using namespace Qt::StringLiterals;
 
 class TestGui : public QObject
@@ -468,7 +470,9 @@ private slots:
         packages->setCurrentIndex(packages->findData(u"source"_s));
         check("clean_kernels")->setChecked(true);
         check("gui.close_terminal")->setChecked(true);
+        const bool root = geteuid() == 0;  // needs no password
         for (const char *code : {"126", "127"}) {
+            if (root) break;
             qputenv("FAKE_PKEXEC", code);
             click(u"saveSettings"_s);
             QVERIFY(!button(u"saveSettings"_s)->isEnabled());
@@ -483,7 +487,7 @@ private slots:
         click(u"saveSettings"_s);
         QTRY_VERIFY(status().startsWith(u"Saved."_s));
         QVERIFY(log().contains(u"settings apply packages=source clean_kernels=yes keep_kernels=3 gui.close_terminal=yes"_s));
-        QCOMPARE(log().count(u"pkexec settings apply"_s), 4);
+        QCOMPARE(log().count(u"pkexec settings apply"_s), root ? 0 : 4);
         QVERIFY(!button(u"saveSettings"_s)->isEnabled() && kernels->isEnabled());
         QCOMPARE(kernels->value(), 3);
         QVERIFY(!m_window->findChild<QTermWidget *>());
