@@ -28,6 +28,7 @@ case "$1" in
                 [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "masked <b>" >&2; exit 1; }
                 [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }
                 case "$3" in
+                    */multi-*) echo '[{"name": "dev-libs/y", "version": "1", "repository": "gentoo", "keyword": null, "use": "a", "rebuild": false, "source": "source"}]' ;;
                     tool) [ -n "$FAKE_USE" ] || { echo "[]"; exit 0; }
                         echo '[{"name": "dev-libs/y", "version": "1", "repository": "gentoo", "keyword": null, "use": "a -b", "rebuild": true, "source": "source"},
                         {"name": "dev-libs/z", "version": "1", "repository": "gentoo", "keyword": null, "use": null, "rebuild": true, "source": "binary"}]' ;;
@@ -141,12 +142,16 @@ case "$*" in
             {"name": "a/unknown", "installed": ["1"], "available": "8", "held": true, "held_by": []}'
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
         echo ']' ;;
-    "list --json") echo "[$python, $bash]" ;;
+    "list --json") [ -e "$FAKE_STATE" ] && more=', {"name": "x/multi-a", "installed": ["1"]}, {"name": "x/multi-b", "installed": ["1"]}' || more=
+        echo "[$python, $bash$more]" ;;
     "category --json games") echo '[{"name": "games-fps/quake", "installed": [], "available": "1", "description": "A shooter", "category": "games"},
         {"name": "games-fps/testing", "installed": [], "available": null, "testing": "0.9", "description": null, "category": "games"},
         {"name": "games-fps/masked", "installed": [], "available": null, "description": null, "category": "games"},
         {"name": "games-board/chess", "installed": ["1"], "available": "1", "description": "Checkmate", "category": "games"}]' ;;
     "search --json slow") exec sleep 30 ;;
+    "search --json multi-"*) n=${3#multi-}
+        [ ! -e "$FAKE_STATE" ] && v= || v='"1"'
+        echo "[{\"name\": \"x/multi-$n\", \"installed\": [$v], \"available\": \"1\"}, {\"name\": \"x/old-$n\", \"installed\": [\"1\"], \"available\": \"1\"}, {\"name\": \"x/masked-$n\", \"installed\": [], \"available\": null}]" ;;
     "search --json nohome")
         echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": null, "description": null}]' ;;
     "info --json nohome")

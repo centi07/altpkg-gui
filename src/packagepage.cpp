@@ -31,7 +31,7 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
 
-    m_model.setCheckable(mode == Updates);
+    m_model.setChecks(mode == Updates ? PackageModel::CheckUpdates : PackageModel::NoChecks);
     connect(&m_model, &QAbstractItemModel::dataChanged, this, &PackagePage::checkedChanged);
     connect(&m_model, &QAbstractItemModel::modelReset, this, &PackagePage::checkedChanged);
     m_filter.setSourceModel(&m_model);
@@ -122,6 +122,18 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
 void PackagePage::addTool(QWidget *widget)
 {
     m_top->addWidget(widget);
+}
+
+void PackagePage::addBar(QWidget *widget)
+{
+    auto *column = static_cast<QVBoxLayout *>(layout());
+    column->insertWidget(column->indexOf(m_status), widget);
+}
+
+void PackagePage::uncheck(const QStringList &names)
+{
+    m_model.uncheck(names);
+    emit checkedChanged();  // also if none of them is shown
 }
 
 void PackagePage::focusInput()

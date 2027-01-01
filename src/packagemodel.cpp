@@ -12,12 +12,27 @@ void PackageModel::setPackages(const QList<Package> &packages)
     beginResetModel();
     m_packages = packages;
     // Keep the marks of packages that are still there
-    QSet<QString> names;
-    for (const Package &package : packages) {
-        if (!package.held) names.insert(package.name);
-    }
-    m_checked.intersect(names);
+    QHash<QString, bool> shown;
+    for (const Package &package : packages) shown.insert(package.name, isCheckable(package));
+    m_checked.removeIf([&](const auto &mark) { return !shown.value(mark.key(), m_checks == CheckInstalls); });
     endResetModel();
+}
+
+void PackageModel::setChecks(Checks checks)
+{
+    beginResetModel();
+    m_checks = checks;
+    endResetModel();
+}
+
+bool PackageModel::isCheckable(const Package &package) const
+{
+    switch (m_checks) {
+    case NoChecks: return false;
+    case CheckUpdates: return !package.held;
+    case CheckInstalls: return package.installed.isEmpty() && !(package.available.isEmpty() && package.testing.isEmpty());
+    }
+    return false;
 }
 
 QString PackageModel::origin(const Package &package) const
@@ -43,6 +58,11 @@ int PackageModel::updateCount() const
 
 QStringList PackageModel::checkedNames() const
 {
+    if (m_checks == CheckInstalls) {
+        QStringList names = m_checked.keys();
+        names.sort();
+        return names;
+    }
     QStringList names;
     for (const Package &package : m_packages) {
         if (m_checked.contains(package.name)) names.append(package.name);
@@ -50,15 +70,26 @@ QStringList PackageModel::checkedNames() const
     return names;
 }
 
+bool PackageModel::hasCheckedTesting() const
+{
+    return std::any_of(m_checked.begin(), m_checked.end(), [](bool testing) { return testing; });
+}
+
+void PackageModel::uncheck(const QStringList &names)
+{
+    for (const QString &name : names) m_checked.remove(name);
+    if (!m_packages.isEmpty()) emit dataChanged(index(0, Name), index(rowCount() - 1, Name), {Qt::CheckStateRole});
+}
+
 bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int role)
 {
-    if (!m_checkable || !index.isValid() || index.column() != Name || role != Qt::CheckStateRole) return false;
-    if (m_packages.at(index.row()).held) return false;
-    const QString name = m_packages.at(index.row()).name;
+    if (!index.isValid() || index.column() != Name || role != Qt::CheckStateRole) return false;
+    const Package &package = m_packages.at(index.row());
+    if (!isCheckable(package)) return false;
     if (value.toInt() == Qt::Checked) {
-        m_checked.insert(name);
+        m_checked.insert(package.name, !package.testing.isEmpty());
     } else {
-        m_checked.remove(name);
+        m_checked.remove(package.name);
     }
     emit dataChanged(index, index, {Qt::CheckStateRole});
     return true;
@@ -67,7 +98,7 @@ bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int 
 Qt::ItemFlags PackageModel::flags(const QModelIndex &index) const
 {
     const Qt::ItemFlags flags = QAbstractTableModel::flags(index);
-    return m_checkable && index.column() == Name && !m_packages.at(index.row()).held ? flags | Qt::ItemIsUserCheckable : flags;
+    return index.column() == Name && isCheckable(m_packages.at(index.row())) ? flags | Qt::ItemIsUserCheckable : flags;
 }
 
 int PackageModel::rowCount(const QModelIndex &parent) const
@@ -86,14 +117,13 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
     const Package &package = m_packages.at(index.row());
     if (package.held) {
         if (role == Qt::ForegroundRole) return QGuiApplication::palette().brush(QPalette::Disabled, QPalette::Text);
-        if (role == Qt::CheckStateRole) return {};
         if (role == Qt::ToolTipRole && index.column() != Description) {
             return package.heldBy.isEmpty() ? tr("This version cannot be installed now")
                                             : tr("Held back by %1").arg(package.heldBy.join(", "_L1)).toHtmlEscaped();
         }
     }
     if (role == Qt::ToolTipRole && index.column() == Description) return package.description.toHtmlEscaped();
-    if (role == Qt::CheckStateRole && m_checkable && index.column() == Name) {
+    if (role == Qt::CheckStateRole && index.column() == Name && isCheckable(package)) {
         return m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
     }
     if (role != Qt::DisplayRole) return {};

@@ -41,6 +41,7 @@ MainWindow::MainWindow(QWidget *parent)
     auto *search = m_search = new PackagePage(PackagePage::Search);
     addPage(installed, u"installedPage"_s, tr("&Installed"));
     addPage(search, u"searchPage"_s, tr("&Search"));
+    search->addBar(createInstallBar());
     PackagePage *updates = createUpdatesPage();
     addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
     m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
@@ -111,10 +112,10 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) {
-                if (m_gentoo) return m_testing->start(name, false);
+                if (m_gentoo) return m_testing->start({name}, false);
                 m_terminal->run({u"install"_s, name});
             });
-    connect(m_details, &DetailsPane::testingRequested, this, [this](const QString &name) { m_testing->start(name, true); });
+    connect(m_details, &DetailsPane::testingRequested, this, [this](const QString &name) { m_testing->start({name}, true); });
     connect(m_testing, &TestingInstaller::busyChanged, this, [this](bool busy) {
         m_details->setChecking(busy);
         setBusy(busy);
@@ -164,6 +165,47 @@ MainWindow::~MainWindow()
 {
     // Otherwise it reports its end while the window is already half deleted
     if (m_distribution) m_distribution->disconnect(this);
+}
+
+QWidget *MainWindow::createInstallBar()
+{
+    m_installBar = new QWidget;
+    m_installNames = new QLabel;
+    m_installNames->setObjectName("checkedNames"_L1);
+    m_installNames->setTextFormat(Qt::PlainText);
+    m_installNames->setWordWrap(true);
+    m_uncheck = new QPushButton(tr("Uncheck all"));
+    m_uncheck->setObjectName("uncheckAll"_L1);
+    m_installChecked = new QPushButton(QIcon::fromTheme(u"list-add"_s), QString());
+    m_installChecked->setObjectName("installChecked"_L1);
+    m_installChecked->setToolTip(tr("Installs the checked packages together, also those of earlier searches"));
+    auto *layout = new QHBoxLayout(m_installBar);
+    layout->setContentsMargins({});
+    layout->addWidget(m_installNames, 1);
+    layout->addWidget(m_uncheck);
+    layout->addWidget(m_installChecked);
+    connect(m_uncheck, &QPushButton::clicked, this, [this] { m_search->uncheck(m_search->checkedNames()); });
+    connect(m_installChecked, &QPushButton::clicked, this,
+            [this] { m_testing->start(m_search->checkedNames(), m_search->hasCheckedTesting()); });
+    connect(m_search, &PackagePage::checkedChanged, this, &MainWindow::showInstallBar);
+    // Whoever installed them: they are done
+    connect(m_installed, &PackagePage::loaded, this, [this] {
+        QStringList done = m_search->checkedNames();
+        done.removeIf([this](const QString &name) { return !m_installed->contains(name); });
+        if (!done.isEmpty()) m_search->uncheck(done);
+    });
+    showInstallBar();
+    return m_installBar;
+}
+
+void MainWindow::showInstallBar()
+{
+    const QStringList names = m_search->checkedNames();
+    m_installBar->setVisible(!names.isEmpty());
+    m_installNames->setText(tr("Checked: %1").arg(names.join(", "_L1)));
+    m_installChecked->setText(tr("Install chec&ked (%1)").arg(names.size()));
+    m_installChecked->setEnabled(!m_busy);
+    m_uncheck->setEnabled(!m_busy);
 }
 
 PackagePage *MainWindow::createUpdatesPage()
@@ -386,6 +428,7 @@ void MainWindow::detectDistribution()
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
         m_gentoo = true;
+        m_search->enableChecks();
         m_tabs->setTabVisible(m_pages->indexOf(m_accepted), true);
         m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);
         m_openOverlays->setVisible(true);
@@ -441,6 +484,7 @@ void MainWindow::setBusy(bool busy)
 {
     m_busy = busy;
     showCheckedCount();
+    showInstallBar();
     m_details->setBusy(busy);
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);

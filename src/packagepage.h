@@ -37,8 +37,13 @@ public:
     const Package *selectedPackage() const;
     // Adds a widget next to the text field
     void addTool(QWidget *widget);
-    // Only the page of updates has check boxes
+    // Adds a widget below the table
+    void addBar(QWidget *widget);
+    // The page of updates always has check boxes, the search page only after this
+    void enableChecks() { m_model.setChecks(PackageModel::CheckInstalls); }
     QStringList checkedNames() const { return m_model.checkedNames(); }
+    bool hasCheckedTesting() const { return m_model.hasCheckedTesting(); }
+    void uncheck(const QStringList &names);
     bool contains(const QString &name) const { return m_model.contains(name); }
     int packageCount() const { return m_model.updateCount(); }
 

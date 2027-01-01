@@ -8,7 +8,8 @@ it stays as it is, but gets few tests on real systems and no new features until 
 is finished.
 
 - **Installed**: all installed packages, filtered as you type
-- **Search**: packages from the repositories
+- **Search**: packages from the repositories. On Gentoo you can check several packages,
+  also in different searches, and install them together.
 - **Updates**: packages with a newer version; update everything or only the
   packages you check.
   Newer versions that are held back are gray, on Gentoo with the packages that

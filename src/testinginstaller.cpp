@@ -11,7 +11,7 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
     connect(&m_altpkg, &Altpkg::failed, this,
             [this](const QString &message) {
                 if (!m_isTesting) return install();  // the terminal shows what is wrong
-                fail(tr("%1 cannot be installed.").arg(m_package), message);
+                fail(tr("%1 cannot be installed.").arg(names()), message);
             });
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
         if (success) {
@@ -22,12 +22,26 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
     });
 }
 
-void TestingInstaller::start(const QString &package, bool testing)
+void TestingInstaller::start(const QStringList &packages, bool testing)
 {
-    m_package = package;
+    m_packages = packages;
     m_isTesting = testing;
     emit busyChanged(true);
-    m_altpkg.query({u"use"_s}, {package});
+    m_altpkg.query({u"use"_s}, packages);
+}
+
+QString TestingInstaller::title(bool needsTesting) const
+{
+    if (m_packages.size() > 1) {
+        return (needsTesting ? tr("Testing packages are needed, which are less tested than stable ones and may have bugs, to "
+                                  "install: %1")
+                             : tr("Other USE flags are needed to install: %1"))
+            .arg(names());
+    }
+    return (m_isTesting    ? tr("%1 is a testing package. It is less tested than stable ones and may have bugs.")
+            : needsTesting ? tr("%1 needs testing packages. They are less tested than stable ones and may have bugs.")
+                           : tr("%1 needs other USE flags."))
+        .arg(names());
 }
 
 void TestingInstaller::confirm(const QJsonArray &needed)
@@ -71,13 +85,7 @@ void TestingInstaller::confirm(const QJsonArray &needed)
         parts.append(tr("These installed packages will be installed again:\n\n%1").arg(list));
     }
     auto *box = new QMessageBox(QMessageBox::Warning, keywords.isEmpty() ? tr("USE flags") : tr("Testing package"),
-                                m_isTesting ? tr("%1 is a testing package. It is less tested than stable ones and may have bugs.")
-                                                  .arg(m_package)
-                                : keywords.isEmpty() ? tr("%1 needs other USE flags.").arg(m_package)
-                                                     : tr("%1 needs testing packages. They are less tested than stable "
-                                                          "ones and may have bugs.")
-                                                           .arg(m_package),
-                                QMessageBox::Cancel, m_window);
+                                title(!keywords.isEmpty()), QMessageBox::Cancel, m_window);
     box->setObjectName("testingDialog"_L1);
     box->setTextFormat(Qt::PlainText);
     box->setInformativeText(parts.join("\n\n"_L1));
@@ -93,7 +101,7 @@ void TestingInstaller::confirm(const QJsonArray &needed)
             // Without polkit the terminal asks for everything. The package can be
             // installed after that.
             emit busyChanged(false);
-            emit commandRequested({u"use"_s, m_package});
+            emit commandRequested(QStringList{u"use"_s} + m_packages);
         }
     });
     box->open();
@@ -113,5 +121,5 @@ void TestingInstaller::fail(const QString &text, const QString &reason)
 void TestingInstaller::install()
 {
     emit busyChanged(false);
-    emit commandRequested({u"install"_s, m_package});
+    emit commandRequested(QStringList{u"install"_s} + m_packages);
 }

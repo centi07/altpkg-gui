@@ -44,11 +44,13 @@ private:
     void focusCurrent();
     void setBusy(bool busy);
     void showCheckedCount();
+    void showInstallBar();
     void detectDistribution();
     void confirmRemoval(const QString &name);
     int addPage(QWidget *page, const QString &name, const QString &title);
     void showPage(QWidget *page);
     PackagePage *createUpdatesPage();
+    QWidget *createInstallBar();
     QToolButton *createMenu();
     void setUpWindow(QWidget *window, const QString &name, const QString &title, QSize size);
     void openWindow(QWidget *window);
@@ -86,6 +88,10 @@ private:
     QAction *m_openNews;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
+    QWidget *m_installBar;  // what is checked on the search page
+    QLabel *m_installNames;
+    QPushButton *m_installChecked;
+    QPushButton *m_uncheck;
     PackagePage *m_installed;
     PackagePage *m_search;
     PackagePage *m_updates;

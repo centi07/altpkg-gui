@@ -900,6 +900,58 @@ private slots:
         QCOMPARE(list->topLevelItemCount(), 0);
     }
 
+    void installSeveral()
+    {
+        open(u"searchPage"_s);
+        auto *bar = m_window->findChild<QLabel *>(u"checkedNames"_s);
+        const auto check = [this](const QString &name, bool on = true) {
+            for (int row = 0; row < table()->model()->rowCount(); row++) {
+                const QModelIndex index = table()->model()->index(row, 0);
+                if (index.data().toString() != name) continue;
+                return index.flags().testFlag(Qt::ItemIsUserCheckable)
+                       && table()->model()->setData(index, on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
+            }
+            return false;
+        };
+        QTRY_VERIFY(m_window->findChild<QTabBar *>()->isTabVisible(4));  // it is Gentoo
+        type(u"multi-b"_s);
+        QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
+        QVERIFY(!bar->isVisible());
+        QVERIFY(!check(u"x/old-b"_s) && !check(u"x/masked-b"_s));
+        QVERIFY(check(u"x/multi-b"_s));
+        QVERIFY(bar->isVisible());
+        type(u"multi-a"_s);
+        QTRY_COMPARE(cell(1, 0), u"x/multi-a"_s);
+        QCOMPARE(bar->text(), u"Checked: x/multi-b"_s);  // from the other search
+        QVERIFY(check(u"x/multi-a"_s));
+        QCOMPARE(bar->text(), u"Checked: x/multi-a, x/multi-b"_s);
+        click(u"uncheckAll"_s);
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(table()->model()->index(1, 0).data(Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
+        QVERIFY(check(u"x/multi-a"_s));
+        type(u"multi-b"_s);
+        QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
+        QVERIFY(check(u"x/multi-b"_s));
+
+        click(u"installChecked"_s);
+        QVERIFY(!button(u"installChecked"_s)->isEnabled());
+        const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
+        QTRY_VERIFY(dialog());
+        QCOMPARE(dialog()->text(), u"Other USE flags are needed to install: x/multi-a, x/multi-b"_s);
+        QCOMPARE(log().count(u"use --json x/multi-a x/multi-b"_s), 1);
+        for (auto *choice : dialog()->buttons()) {
+            if (choice->text().contains("Add"_L1)) choice->click();
+        }
+        answer(u"n\r"_s);
+        QTRY_VERIFY(button(u"installChecked"_s)->isEnabled());
+        QVERIFY(bar->isVisible());  // nothing was installed
+        qputenv("FAKE_ACCEPTED", "1");
+        click(u"installChecked"_s);
+        answer(u"y\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a x/multi-b"_s);
+        QTRY_VERIFY(!bar->isVisible());
+    }
+
     void useFlags()
     {
         openTool();

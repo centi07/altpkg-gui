@@ -3,7 +3,7 @@
 #include "package.h"
 
 #include <QAbstractTableModel>
-#include <QSet>
+#include <QHash>
 #include <QSortFilterProxyModel>
 
 class PackageModel : public QAbstractTableModel
@@ -16,9 +16,14 @@ public:
     // The origin of a package is the one of its installed or of its available version
     explicit PackageModel(bool installedOrigin) : m_installedOrigin(installedOrigin) {}
 
-    // Adds a check box to every package that is not held back
-    void setCheckable(bool checkable) { m_checkable = checkable; }
+    // Which packages get a check box: updates that are not held back, or packages that can
+    // be installed. Marks for an installation stay while other packages are shown.
+    enum Checks { NoChecks, CheckUpdates, CheckInstalls };
+    void setChecks(Checks checks);
     QStringList checkedNames() const;
+    // Whether one of the checked packages is only in the testing branch
+    bool hasCheckedTesting() const;
+    void uncheck(const QStringList &names);
 
     // Held back packages do not count here
     bool contains(const QString &name) const;
@@ -36,11 +41,12 @@ public:
 
 private:
     QString origin(const Package &package) const;
+    bool isCheckable(const Package &package) const;
 
     const bool m_installedOrigin;
-    bool m_checkable = false;
+    Checks m_checks = NoChecks;
     QList<Package> m_packages;
-    QSet<QString> m_checked;
+    QHash<QString, bool> m_checked;  // and whether it is a testing package
 };
 
 // Keeps the packages with the text in their name or description
