@@ -1,0 +1,164 @@
+#include "mainwindow.h"
+#include "package.h"
+
+#include <QCheckBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QTabWidget>
+#include <QTableView>
+#include <QTemporaryDir>
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+
+class TestGui : public QObject
+{
+    Q_OBJECT
+
+private:
+    QTemporaryDir m_dir;
+    std::unique_ptr<MainWindow> m_window;
+    QWidget *m_page = nullptr;
+
+    void open(const QString &page = u"installedPage"_s)
+    {
+        m_window = std::make_unique<MainWindow>();
+        m_page = m_window->findChild<QWidget *>(page);
+        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
+        m_window->show();
+    }
+    void type(const QString &text) { m_page->findChild<QLineEdit *>(u"input"_s)->setText(text); }
+    QString status() { return m_page->findChild<QLabel *>(u"status"_s)->text(); }
+    QTableView *table() { return m_page->findChild<QTableView *>(u"table"_s); }
+    QString cell(int row, int column) { return table()->model()->index(row, column).data().toString(); }
+    QString detail(const QString &name) { return m_window->findChild<QLabel *>(name)->text(); }
+    QStringList log()
+    {
+        QFile file(m_dir.filePath(u"log"_s));
+        if (!file.open(QIODevice::ReadOnly)) return {};
+        return QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
+    }
+
+private slots:
+    void init()
+    {
+        QFile::remove(m_dir.filePath(u"log"_s));
+        qputenv("ALTPKG", FAKE_ALTPKG);
+        qputenv("FAKE_LOG", m_dir.filePath(u"log"_s).toUtf8());
+        qunsetenv("FAKE_MODE");
+    }
+    void cleanup() { m_window.reset(); }
+
+    void parsing()
+    {
+        QVERIFY(!parsePackages("") && !parsePackages("{}") && !parsePackages("[1]"));
+        QVERIFY(parsePackages("[]")->isEmpty());
+        const auto packages = parsePackages(R"([{"name": "a", "installed": ["1", "2"], "available": null}])");
+        QCOMPARE(packages->size(), 1);
+        QCOMPARE(packages->first().installed, (QStringList{u"1"_s, u"2"_s}));
+        QVERIFY(packages->first().available.isEmpty());
+    }
+
+    void installedList()
+    {
+        open();
+        QTRY_COMPARE(status(), u"Packages: 2"_s);
+        QCOMPARE(cell(0, 0), u"app-shells/bash"_s);  // sorted
+        QCOMPARE(cell(1, 1), u"3.13, 3.14"_s);
+        type(u"LANGUAGE"_s);
+        QCOMPARE(status(), u"Packages: 1 of 2"_s);
+        QCOMPARE(cell(0, 0), u"dev-lang/python"_s);
+        type(u"("_s);  // not a regular expression
+        QCOMPARE(status(), u"No packages found."_s);
+        QCOMPARE(log(), QStringList{u"list --json"_s});
+    }
+
+    void details()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QVERIFY(!m_window->findChild<QLabel *>(u"name"_s)->isVisible());
+        table()->selectRow(0);
+        QVERIFY(m_window->findChild<QLabel *>(u"name"_s)->isVisible());
+        QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
+        QCOMPARE(m_window->findChild<QLabel *>(u"description"_s)->textFormat(), Qt::PlainText);
+        QCOMPARE(detail(u"homepage"_s).remove(u'\u200B'), u"<a href=\"https://e.org/?a&amp;b\">https://e.org/?a&amp;b</a>"_s);
+        table()->selectRow(1);
+        QCOMPARE(detail(u"homepage"_s), u"javascript:alert(1)"_s);  // not a link
+        type(u"bash"_s);  // hides the selected package, so Qt selects the next one
+        QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
+        type(u"nope"_s);
+        QVERIFY(!m_window->findChild<QLabel *>(u"name"_s)->isVisible());
+    }
+
+    void reloadKeepsSelection()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        table()->selectRow(1);
+        QTest::keyClick(m_window.get(), Qt::Key_F5);
+        QTRY_COMPARE(log().size(), 2);
+        QTRY_COMPARE(status(), u"Packages: 2"_s);
+        QCOMPARE(detail(u"name"_s), u"dev-lang/python"_s);
+        QCOMPARE(table()->selectionModel()->selectedRows().value(0).row(), 1);
+    }
+
+    void search()
+    {
+        open(u"searchPage"_s);
+        QTRY_COMPARE(log().size(), 1);  // the list on the other page
+        type(u"b"_s);
+        QTest::qWait(400);
+        QCOMPARE(log().size(), 1);
+        type(u"ba"_s);
+        type(u" bash "_s);
+        QTRY_COMPARE(status(), u"Packages: 1"_s);
+        QCOMPARE(log().last(), u"search --json bash"_s);
+        QCOMPARE(log().size(), 2);
+        m_page->findChild<QCheckBox *>(u"descriptions"_s)->setChecked(true);
+        QTRY_COMPARE(log().last(), u"search --json --description bash"_s);
+        type(u"nope"_s);
+        QTRY_COMPARE(status(), u"No packages found."_s);
+        type({});
+        QTRY_COMPARE(status(), u"Type at least two characters."_s);
+    }
+
+    void newSearchReplacesOld()
+    {
+        open(u"searchPage"_s);
+        type(u"slow"_s);
+        QTRY_COMPARE(log().value(1), u"search --json slow"_s);
+        type(u"bash"_s);
+        QTRY_COMPARE_WITH_TIMEOUT(status(), u"Packages: 1"_s, 3000);
+    }
+
+    void missingHomepage()
+    {
+        open(u"searchPage"_s);
+        type(u"nohome"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        table()->selectRow(0);
+        QCOMPARE(detail(u"installed"_s), u"no"_s);
+        QTRY_VERIFY(detail(u"homepage"_s).contains(u"href=\"https://found.org\""_s));
+    }
+
+    void errors()
+    {
+        open(u"searchPage"_s);
+        type(u"fail"_s);
+        QTRY_COMPARE(status(), u"Error: No database."_s);
+
+        qputenv("FAKE_MODE", "old");
+        open();
+        QTRY_VERIFY(status().contains(u"too old"_s));
+        qputenv("FAKE_MODE", "broken");
+        open();
+        QTRY_VERIFY(status().contains(u"Cannot read"_s));
+        qputenv("ALTPKG", "/nonexistent/altpkg");
+        open();
+        QTRY_VERIFY(status().contains(u"/nonexistent/altpkg"_s));
+    }
+};
+
+QTEST_MAIN(TestGui)
+#include "tst_gui.moc"

@@ -1,0 +1,102 @@
+#include "detailspane.h"
+
+#include <QFormLayout>
+#include <QLabel>
+#include <QUrl>
+#include <QVBoxLayout>
+
+using namespace Qt::StringLiterals;
+
+// Texts come from package repositories, so never treat them as HTML
+static QLabel *plainLabel(const QString &name)
+{
+    auto *label = new QLabel;
+    label->setObjectName(name);
+    label->setTextFormat(Qt::PlainText);
+    label->setWordWrap(true);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    return label;
+}
+
+static QString link(const QString &address)
+{
+    const QUrl url(address, QUrl::StrictMode);
+    const bool web = url.isValid() && (url.scheme() == "https"_L1 || url.scheme() == "http"_L1);
+    // Let long addresses wrap after a slash
+    const QString text = address.toHtmlEscaped().replace(u'/', u"/\u200B"_s);
+    return web ? u"<a href=\"%1\">%2</a>"_s.arg(QString::fromUtf8(url.toEncoded()).toHtmlEscaped(), text) : text;
+}
+
+DetailsPane::DetailsPane(QWidget *parent)
+    : QWidget(parent), m_content(new QWidget), m_hint(new QLabel(tr("Select a package to see its details.")))
+{
+    m_hint->setWordWrap(true);
+    m_hint->setAlignment(Qt::AlignCenter);
+    m_hint->setEnabled(false);
+
+    m_name = plainLabel(u"name"_s);
+    QFont font = m_name->font();
+    font.setPointSizeF(font.pointSizeF() * 1.3);
+    font.setBold(true);
+    m_name->setFont(font);
+    m_description = plainLabel(u"description"_s);
+
+    auto *form = new QFormLayout;
+    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    m_installed = addField(form, tr("Installed:"), u"installed"_s);
+    m_available = addField(form, tr("Available:"), u"available"_s);
+    m_repository = addField(form, tr("Repository:"), u"repository"_s);
+    m_homepage = addField(form, tr("Homepage:"), u"homepage"_s);
+    m_homepage->setTextFormat(Qt::RichText);
+    m_homepage->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    m_homepage->setOpenExternalLinks(true);
+
+    auto *content = new QVBoxLayout(m_content);
+    content->setContentsMargins({});
+    content->addWidget(m_name);
+    content->addWidget(m_description);
+    content->addSpacing(8);
+    content->addLayout(form);
+    content->addStretch();
+
+    auto *layout = new QVBoxLayout(this);
+    layout->addWidget(m_hint, 1);
+    layout->addWidget(m_content, 1);
+    m_content->hide();
+
+    connect(&m_altpkg, &Altpkg::finished, this, [this](const QList<Package> &packages) {
+        for (const Package &package : packages) {
+            if (package.name == m_package.name) return show(package);
+        }
+    });
+}
+
+QLabel *DetailsPane::addField(QFormLayout *form, const QString &label, const QString &name)
+{
+    QLabel *field = plainLabel(name);
+    form->addRow(label, field);
+    return field;
+}
+
+void DetailsPane::setPackage(const Package *package)
+{
+    m_altpkg.cancel();
+    m_hint->setVisible(!package);
+    m_content->setVisible(package != nullptr);
+    if (!package) return;
+    show(*package);
+    // A search on Arch does not know the homepage, 'info' does
+    if (package->homepage.isEmpty()) m_altpkg.query(u"info"_s, {package->name});
+}
+
+void DetailsPane::show(const Package &package)
+{
+    m_package = package;
+    const auto orDash = [](const QString &text) { return text.isEmpty() ? u"–"_s : text; };
+    m_name->setText(package.name);
+    m_description->setText(package.description);
+    m_installed->setText(package.installed.isEmpty() ? tr("no") : package.installed.join(", "_L1));
+    m_available->setText(orDash(package.available));
+    m_repository->setText(orDash(package.repository));
+    m_homepage->setText(package.homepage.isEmpty() ? orDash({}) : link(package.homepage));
+}

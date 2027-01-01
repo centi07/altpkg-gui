@@ -1,0 +1,20 @@
+#!/bin/sh
+# Stands in for altpkg, so that the tests work on any system
+[ -z "$FAKE_LOG" ] || printf '%s\n' "$*" >> "$FAKE_LOG"
+case "$FAKE_MODE" in
+    old) echo "Error: Unknown option '--json' for '$1'. Use 'help' for usage information." >&2; exit 1 ;;
+    broken) echo "not json"; exit 0 ;;
+esac
+bash='{"name": "app-shells/bash", "installed": ["5.3"], "available": "5.3", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
+python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language"}'
+case "$*" in
+    "list --json") echo "[$python, $bash]" ;;
+    "search --json slow") exec sleep 30 ;;
+    "search --json nohome")
+        echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": null, "description": null}]' ;;
+    "info --json nohome")
+        echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": "https://found.org", "description": null}]' ;;
+    "search --json fail") echo "[]"; echo "Error: No database." >&2; exit 1 ;;
+    "search --json bash"|"search --json --description bash") echo "[$bash]" ;;
+    *) echo "[]"; exit 1 ;;
+esac

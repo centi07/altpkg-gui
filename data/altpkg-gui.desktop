@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AltPkg
+GenericName=Package Manager
+GenericName[pl]=Menedżer pakietów
+Comment=Search and browse packages
+Comment[pl]=Wyszukiwanie i przeglądanie pakietów
+Exec=altpkg-gui
+Icon=system-software-install
+Categories=System;PackageManager;Qt;
+Keywords=package;portage;apt;pacman;

@@ -1,0 +1,150 @@
+#include "packagepage.h"
+
+#include <QCheckBox>
+#include <QHBoxLayout>
+#include <QHeaderView>
+#include <QLabel>
+#include <QLineEdit>
+#include <QTableView>
+#include <QVBoxLayout>
+
+using namespace Qt::StringLiterals;
+
+// A single letter would match almost everything
+static constexpr int MinimumSearchLength = 2;
+
+PackagePage::PackagePage(Mode mode, QWidget *parent)
+    : QWidget(parent), m_mode(mode), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
+{
+    m_input->setObjectName("input"_L1);
+    m_input->setClearButtonEnabled(true);
+    m_input->setPlaceholderText(mode == Search ? tr("Search for packages…") : tr("Filter installed packages…"));
+    m_table->setObjectName("table"_L1);
+    m_status->setObjectName("status"_L1);
+    m_status->setTextFormat(Qt::PlainText);
+    m_status->setWordWrap(true);
+
+    m_filter.setSourceModel(&m_model);
+    m_table->setModel(&m_filter);
+    m_table->setSortingEnabled(true);
+    m_table->sortByColumn(PackageModel::Name, Qt::AscendingOrder);
+    m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_table->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_table->setAlternatingRowColors(true);
+    m_table->setShowGrid(false);
+    m_table->setWordWrap(false);
+    m_table->setTabKeyNavigation(false);
+    m_table->verticalHeader()->hide();
+    m_table->horizontalHeader()->setStretchLastSection(true);
+    m_table->horizontalHeader()->setHighlightSections(false);
+    m_table->setColumnWidth(PackageModel::Name, 250);
+    m_table->setColumnWidth(PackageModel::Installed, 105);
+    m_table->setColumnWidth(PackageModel::Available, 105);
+    m_table->setColumnWidth(PackageModel::Repository, 105);
+
+    auto *top = new QHBoxLayout;
+    top->addWidget(m_input);
+    if (mode == Search) {
+        m_descriptions = new QCheckBox(tr("Also in &descriptions"));
+        m_descriptions->setObjectName("descriptions"_L1);
+        m_descriptions->setToolTip(tr("Debian and Arch always search descriptions too"));
+        connect(m_descriptions, &QCheckBox::toggled, this, &PackagePage::reload);
+        top->addWidget(m_descriptions);
+    }
+    auto *layout = new QVBoxLayout(this);
+    layout->addLayout(top);
+    layout->addWidget(m_table);
+    layout->addWidget(m_status);
+
+    m_delay.setSingleShot(true);
+    m_delay.setInterval(300);
+    connect(&m_delay, &QTimer::timeout, this, &PackagePage::reload);
+    connect(m_input, &QLineEdit::textChanged, this, &PackagePage::textChanged);
+    if (mode == Search) connect(m_input, &QLineEdit::returnPressed, this, &PackagePage::reload);
+
+    connect(&m_altpkg, &Altpkg::finished, this, &PackagePage::showPackages);
+    connect(&m_altpkg, &Altpkg::failed, this, [this](const QString &message) {
+        showPackages({});
+        m_status->setText(message);
+    });
+    connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+            &PackagePage::selectionChanged);
+    if (mode == Search) m_status->setText(tr("Type at least two characters."));
+}
+
+void PackagePage::focusInput()
+{
+    m_input->setFocus();
+    m_input->selectAll();
+}
+
+const Package *PackagePage::selectedPackage() const
+{
+    const QModelIndexList rows = m_table->selectionModel()->selectedRows();
+    return rows.isEmpty() ? nullptr : &m_model.package(m_filter.mapToSource(rows.first()).row());
+}
+
+void PackagePage::textChanged()
+{
+    if (m_mode == Search) {
+        m_delay.start();
+    } else {
+        m_filter.setFilterFixedString(m_input->text().trimmed());
+        if (!m_model.rowCount()) return;  // keep "Loading…" or an error
+        showCount();
+    }
+}
+
+void PackagePage::reload()
+{
+    m_delay.stop();
+    if (m_mode == InstalledPackages) {
+        m_status->setText(tr("Loading…"));
+        m_altpkg.query(u"list"_s);
+        return;
+    }
+
+    const QString text = m_input->text().trimmed();
+    if (text.size() < MinimumSearchLength) {
+        m_altpkg.cancel();
+        showPackages({});
+        m_status->setText(tr("Type at least two characters."));
+        return;
+    }
+    QStringList arguments;
+    if (m_descriptions->isChecked()) arguments.append(u"--description"_s);
+    arguments.append(text);
+    m_status->setText(tr("Searching…"));
+    m_altpkg.query(u"search"_s, arguments);
+}
+
+void PackagePage::showPackages(const QList<Package> &packages)
+{
+    const Package *selected = selectedPackage();
+    const QString name = selected ? selected->name : QString();
+    m_model.setPackages(packages);
+    showCount();
+
+    // Keep the selection if the package is still there
+    for (int row = 0; !name.isEmpty() && row < m_filter.rowCount(); row++) {
+        const QModelIndex index = m_filter.index(row, PackageModel::Name);
+        if (index.data().toString() != name) continue;
+        m_table->selectRow(row);
+        m_table->scrollTo(index);
+        break;
+    }
+    emit selectionChanged();  // a model reset does not report it
+}
+
+void PackagePage::showCount()
+{
+    const int shown = m_filter.rowCount();
+    const int all = m_model.rowCount();
+    if (shown == 0) {
+        m_status->setText(tr("No packages found."));
+    } else if (shown == all) {
+        m_status->setText(tr("Packages: %1").arg(all));
+    } else {
+        m_status->setText(tr("Packages: %1 of %2").arg(shown).arg(all));
+    }
+}

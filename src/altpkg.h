@@ -1,0 +1,30 @@
+#pragma once
+
+#include "package.h"
+
+#include <QObject>
+
+class QProcess;
+
+// Runs altpkg queries in the background, one at a time: a new query replaces
+// the one that is still running.
+class Altpkg : public QObject
+{
+    Q_OBJECT
+
+public:
+    using QObject::QObject;
+    ~Altpkg() override;
+
+    void query(const QString &command, const QStringList &arguments = {});
+    void cancel();
+
+signals:
+    void finished(const QList<Package> &packages);
+    void failed(const QString &message);
+
+private:
+    void handleResult(const QByteArray &output, const QString &errors);
+
+    QProcess *m_process = nullptr;
+};
