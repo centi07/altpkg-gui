@@ -32,7 +32,7 @@ jobs:
           terminal=$(apt-cache pkgnames libqtermwidget | grep -E '^libqtermwidget(6-[0-9]+)?-dev$' | sort | head -n 1)
           DEBIAN_FRONTEND=noninteractive apt-get install -qy --no-install-recommends \
             g++ cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
-            qt6-l10n-tools "$terminal" desktop-file-utils
+            qt6-l10n-tools "$terminal" libutf8proc-dev desktop-file-utils
         fi
 
     - uses: actions/checkout@v5

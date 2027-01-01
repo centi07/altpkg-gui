@@ -27,7 +27,7 @@ altpkg also needs `app-portage/eix`.
 | Distribution | Packages |
 |---|---|
 | Gentoo | `dev-qt/qtbase dev-qt/qttools x11-libs/qtermwidget` |
-| Debian | `qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libqtermwidget-dev` |
+| Debian | `qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libqtermwidget-dev libutf8proc-dev` |
 | Arch | `qt6-base qt6-tools qtermwidget` |
 
 ```sh
