@@ -42,4 +42,5 @@ private:
     QPushButton *m_mark;
     QPushButton *m_markAll;
     bool m_busy = false;
+    bool m_failed = false;  // and the status tells why
 };

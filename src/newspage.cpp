@@ -76,8 +76,12 @@ NewsPage::NewsPage(QWidget *parent)
     });
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
         updateButtons();
-        m_status->setText(success ? QString() : tr("Not marked: %1").arg(reason));
-        if (success) reload();
+        m_failed = !success;
+        if (success) {
+            reload();
+        } else {
+            m_status->setText(tr("Not marked: %1").arg(reason));
+        }
     });
     updateButtons();
 }
@@ -132,7 +136,11 @@ void NewsPage::showNews(const QJsonArray &news)
         if (current) m_list->setCurrentItem(current);
         m_list->blockSignals(false);
         if (!same) showSelected();
-        // Otherwise the last message stays, like the one that there was no password
+        m_failed = false;
+    }
+    // The window also loads the news when it gets active again, for example after the
+    // password dialog
+    if (!m_failed && !m_command.isRunning()) {
         m_status->setText(news.isEmpty() ? tr("No news.") : tr("Unread: %1 of %2").arg(unreadCount()).arg(news.size()));
     }
     updateButtons();
@@ -169,6 +177,7 @@ void NewsPage::mark(const QStringList &names)
         emit commandRequested(command);
         return;
     }
+    m_failed = false;
     m_command.run(command, allowed);
     m_status->setText(tr("Marking…"));
     updateButtons();

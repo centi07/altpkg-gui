@@ -21,6 +21,7 @@ case "$1" in
         if [ "$2" = mark ]; then
             shift 2
             [ $# = 0 ] && echo all >> "$FAKE_STATE.news" || echo "$1" >> "$FAKE_STATE.news"
+            sleep "${FAKE_DELAY:-0}"
             exit 0
         fi
         unread() { if grep -qx "$1\|all" "$FAKE_STATE.news" 2> /dev/null; then echo false; else echo "${FAKE_UNREAD:-false}"; fi; }

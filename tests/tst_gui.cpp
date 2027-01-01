@@ -691,8 +691,15 @@ private slots:
             QCOMPARE(status(), u"Not marked: no password was given"_s);
             qunsetenv("FAKE_PKEXEC");
         }
+        // Loads them again between the change and the end of the command
+        qputenv("FAKE_DELAY", "0.6");
         click(u"markNews"_s);
+        QTest::qWait(200);
+        QTest::keyClick(m_page, Qt::Key_F5);
+        QTRY_VERIFY(!list->topLevelItem(1)->font(1).bold());
+        QCOMPARE(status(), u"Marking…"_s);
         QTRY_COMPARE(status(), u"Unread: 1 of 3"_s);
+        qunsetenv("FAKE_DELAY");
         QCOMPARE(log().filter(u"news mark"_s), root ? QStringList{u"news mark 2026-2"_s}
                                                     : (QStringList{u"pkexec news mark"_s, u"pkexec news mark"_s, u"news mark 2026-2"_s}));
         QCOMPARE(list->currentIndex().row(), 1);
