@@ -8,6 +8,9 @@ esac
 # Like a package manager: needs a terminal and asks. FAKE_STATE exists if "tool"
 # is installed, and FAKE_STATE.up if there are no updates left.
 case "$1" in
+    distro) echo "${FAKE_DISTRO:-gentoo}"; exit 0 ;;
+    clean|purge) [ -t 0 ] || exit 9; exit 0 ;;
+    overlay) [ "$2" = list ] || { [ -t 0 ] || exit 9; exit 0; } ;;
     update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up"; echo synced; exit 0 ;;
     upgrade)
         [ -t 0 ] || exit 9
@@ -27,9 +30,13 @@ case "$1" in
         exit 0 ;;
 esac
 [ -e "$FAKE_STATE" ] && version='"1"' || version=
-bash='{"name": "app-shells/bash", "installed": ["5.3"], "available": "5.3", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
+bash='{"name": "app-shells/bash", "installed": ["5.3"], "installed_from": "source", "available": "5.3", "available_from": "binary", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
 python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language"}'
 case "$*" in
+    "overlay list --json --all")
+        echo '[{"name": "abc", "enabled": false, "official": true, "homepage": "https://abc.org"},'
+        echo '{"name": "guru", "enabled": true, "official": true, "homepage": null},'
+        echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
     "list --json --upgradable")
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
         echo '[{"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}]' ;;

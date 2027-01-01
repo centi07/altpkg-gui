@@ -5,12 +5,17 @@
 
 #include <QAbstractButton>
 #include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
+#include <QTreeWidget>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -77,12 +82,12 @@ private slots:
 
     void parsing()
     {
-        QVERIFY(!parsePackages("") && !parsePackages("{}") && !parsePackages("[1]"));
-        QVERIFY(parsePackages("[]")->isEmpty());
-        const auto packages = parsePackages(R"([{"name": "a", "installed": ["1", "2"], "available": null}])");
-        QCOMPARE(packages->size(), 1);
-        QCOMPARE(packages->first().installed, (QStringList{u"1"_s, u"2"_s}));
-        QVERIFY(packages->first().available.isEmpty());
+        const auto parse = [](const char *json) { return parsePackages(QJsonDocument::fromJson(json).array()); };
+        QVERIFY(parse("[]").isEmpty() && parse("[1, {}]").isEmpty());
+        const auto packages = parse(R"([{"name": "a", "installed": ["1", "2"], "available": null}])");
+        QCOMPARE(packages.size(), 1);
+        QCOMPARE(packages.first().installed, (QStringList{u"1"_s, u"2"_s}));
+        QVERIFY(packages.first().available.isEmpty());
     }
 
     void installedList()
@@ -91,6 +96,7 @@ private slots:
         QTRY_COMPARE(status(), u"Packages: 2"_s);
         QCOMPARE(cell(0, 0), u"app-shells/bash"_s);  // sorted
         QCOMPARE(cell(1, 1), u"3.13, 3.14"_s);
+        QCOMPARE(cell(0, 3), u"Source"_s);
         type(u"LANGUAGE"_s);
         QCOMPARE(status(), u"Packages: 1 of 2"_s);
         QCOMPARE(cell(0, 0), u"dev-lang/python"_s);
@@ -107,6 +113,8 @@ private slots:
         table()->selectRow(0);
         QVERIFY(m_window->findChild<QLabel *>(u"name"_s)->isVisible());
         QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
+        QCOMPARE(detail(u"installed"_s), u"5.3 (built from source)"_s);
+        QCOMPARE(detail(u"available"_s), u"5.3 (binary package)"_s);
         QCOMPARE(m_window->findChild<QLabel *>(u"description"_s)->textFormat(), Qt::PlainText);
         QCOMPARE(detail(u"homepage"_s).remove(u'\u200B'), u"<a href=\"https://e.org/?a&amp;b\">https://e.org/?a&amp;b</a>"_s);
         table()->selectRow(1);
@@ -132,17 +140,17 @@ private slots:
     void search()
     {
         open(u"searchPage"_s);
-        QTRY_COMPARE(log().size(), 2);  // the lists on the other pages
+        const auto searches = [this] { return log().filter(u"search"_s).size(); };
         type(u"b"_s);
         QTest::qWait(400);
-        QCOMPARE(log().size(), 2);
+        QCOMPARE(searches(), 0);
         type(u"ba"_s);
         type(u" bash "_s);
         QTRY_COMPARE(status(), u"Packages: 1"_s);
-        QCOMPARE(log().last(), u"search --json bash"_s);
-        QCOMPARE(log().size(), 3);
+        QVERIFY(log().contains(u"search --json bash"_s));
+        QCOMPARE(searches(), 1);
         m_page->findChild<QCheckBox *>(u"descriptions"_s)->setChecked(true);
-        QTRY_COMPARE(log().last(), u"search --json --description bash"_s);
+        QTRY_VERIFY(log().contains(u"search --json --description bash"_s));
         type(u"nope"_s);
         QTRY_COMPARE(status(), u"No packages found."_s);
         type({});
@@ -223,6 +231,7 @@ private slots:
             if (box) box->reject();
         });
         QVERIFY(!m_window->close());
+        QVERIFY(m_window->findChild<QTermWidget *>()->window() != m_window.get());  // its own window
         QVERIFY(asked && m_window->isVisible());
         answer(u"y\r"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install tool"_s);
@@ -255,6 +264,100 @@ private slots:
         click(u"check"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (1)"_s);
+    }
+
+    void closeTerminalWhileRunning()
+    {
+        openTool();
+        click(u"install"_s);
+        m_questions++;
+        QTRY_COMPARE(log().count(u"asked"_s), m_questions);
+        QWidget *terminal = m_window->findChild<QTermWidget *>()->window();
+        for (const QString &choice : {u"Keep running"_s, u"Interrupt"_s}) {
+            QTimer::singleShot(200, this, [choice] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!box) return;
+                for (auto *button : box->buttons()) {
+                    if (button->text() == choice) button->click();
+                }
+            });
+            QVERIFY(!terminal->close());
+            if (choice == "Keep running"_L1) QCOMPARE(terminalStatus(), u"Running: altpkg install tool"_s);
+        }
+        QTRY_COMPARE(terminalStatus(), u"Failed or cancelled (exit code 130): altpkg install tool"_s);
+        QVERIFY(terminal->isVisible() && terminal->close());
+    }
+
+    void overlays()
+    {
+        open(u"overlayPage"_s);
+        auto *list = m_window->findChild<QTreeWidget *>(u"list"_s);
+        QTRY_COMPARE(status(), u"Overlays: 3"_s);
+        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);  // hidden until now
+        QCOMPARE(list->topLevelItem(0)->text(0), u"guru"_s);  // enabled ones first
+        QVERIFY(!button(u"enableOverlay"_s)->isEnabled() && !button(u"syncOverlay"_s)->isEnabled());
+        const auto run = [&](int row, const QString &name, const QString &command) {
+            list->setCurrentItem(list->topLevelItem(row));
+            click(name);
+            if (auto *box = m_window->findChild<QMessageBox *>()) {
+                for (auto *choice : box->buttons()) {
+                    if (choice->text() == "Remove"_L1) choice->click();
+                }
+            }
+            QTRY_COMPARE(terminalStatus(), u"Finished: altpkg overlay "_s + command);
+            QTRY_COMPARE(status(), u"Overlays: 3"_s);
+        };
+        run(2, u"enableOverlay"_s, u"enable abc"_s);
+        run(0, u"syncOverlay"_s, u"sync guru"_s);
+        run(0, u"disableOverlay"_s, u"disable guru"_s);
+        run(1, u"removeOverlay"_s, u"remove --force mine"_s);
+
+        list->setCurrentItem(list->topLevelItem(0));
+        type(u"abc"_s);
+        QCOMPARE(status(), u"Overlays: 1"_s);
+        QVERIFY(list->selectedItems().isEmpty() && !button(u"removeOverlay"_s)->isEnabled());
+
+        click(u"addOverlay"_s);
+        auto *dialog = m_window->findChild<QDialog *>(u"addDialog"_s);
+        auto *ok = dialog->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+        auto *name = dialog->findChild<QLineEdit *>(u"overlayName"_s);
+        name->setText(u"new"_s);
+        QVERIFY(!ok->isEnabled());
+        dialog->findChild<QLineEdit *>(u"overlayAddress"_s)->setText(u"https://e.org/x.git"_s);
+        QVERIFY(ok->isEnabled());
+        for (const QString &bad : {u"12"_s, u"-f"_s, u"a b"_s, u"a]"_s}) {
+            name->setText(bad);
+            QVERIFY(!ok->isEnabled());
+        }
+        name->setText(u"new"_s);
+        ok->click();
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg overlay add new git https://e.org/x.git"_s);
+    }
+
+    void cleaning()
+    {
+        open(u"cleaningPage"_s);
+        auto *kernels = m_window->findChild<QCheckBox *>(u"kernels"_s);
+        QTRY_VERIFY(kernels->isVisible());
+        click(u"clean"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg clean"_s);
+        kernels->setChecked(true);
+        click(u"clean"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg clean --kernels"_s);
+        click(u"purge"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg purge"_s);
+    }
+
+    void otherDistribution()
+    {
+        qputenv("FAKE_DISTRO", "arch");
+        open(u"cleaningPage"_s);
+        QTRY_VERIFY(log().contains(u"distro"_s));
+        QTest::qWait(200);
+        qunsetenv("FAKE_DISTRO");
+        QVERIFY(!m_window->findChild<QTabWidget *>()->isTabVisible(3));
+        QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
+        QVERIFY(!log().contains(u"overlay list --json --all"_s));
     }
 
     void maskedPackage()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "altpkg.h"
+#include "package.h"
 
 #include <QWidget>
 

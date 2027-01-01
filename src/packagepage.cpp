@@ -14,7 +14,7 @@ using namespace Qt::StringLiterals;
 static constexpr int MinimumSearchLength = 2;
 
 PackagePage::PackagePage(Mode mode, QWidget *parent)
-    : QWidget(parent), m_mode(mode), m_top(new QHBoxLayout), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
+    : QWidget(parent), m_mode(mode), m_model(mode == InstalledPackages), m_top(new QHBoxLayout), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
 {
     m_input->setObjectName("input"_L1);
     m_input->setClearButtonEnabled(true);
@@ -42,6 +42,7 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_table->setColumnWidth(PackageModel::Name, 250);
     m_table->setColumnWidth(PackageModel::Installed, 105);
     m_table->setColumnWidth(PackageModel::Available, 105);
+    m_table->setColumnWidth(PackageModel::Origin, 85);
     m_table->setColumnWidth(PackageModel::Repository, 105);
 
     m_top->addWidget(m_input);
@@ -63,7 +64,8 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     connect(m_input, &QLineEdit::textChanged, this, &PackagePage::textChanged);
     if (mode == Search) connect(m_input, &QLineEdit::returnPressed, this, &PackagePage::reload);
 
-    connect(&m_altpkg, &Altpkg::finished, this, &PackagePage::showPackages);
+    connect(&m_altpkg, &Altpkg::finished, this,
+            [this](const QJsonArray &result) { showPackages(parsePackages(result)); });
     connect(&m_altpkg, &Altpkg::failed, this, [this](const QString &message) {
         showPackages({});
         m_status->setText(message);
@@ -106,7 +108,7 @@ void PackagePage::reload()
     m_delay.stop();
     if (m_mode != Search) {
         m_status->setText(tr("Loading…"));
-        m_altpkg.query(u"list"_s, m_mode == Updates ? QStringList{u"--upgradable"_s} : QStringList());
+        m_altpkg.query({u"list"_s}, m_mode == Updates ? QStringList{u"--upgradable"_s} : QStringList());
         return;
     }
 
@@ -121,7 +123,7 @@ void PackagePage::reload()
     if (m_descriptions->isChecked()) arguments.append(u"--description"_s);
     arguments.append(text);
     m_status->setText(tr("Searching…"));
-    m_altpkg.query(u"search"_s, arguments);
+    m_altpkg.query({u"search"_s}, arguments);
 }
 
 void PackagePage::showPackages(const QList<Package> &packages)
@@ -129,6 +131,7 @@ void PackagePage::showPackages(const QList<Package> &packages)
     const Package *selected = selectedPackage();
     const QString name = selected ? selected->name : QString();
     m_model.setPackages(packages);
+    m_table->setColumnHidden(PackageModel::Origin, !packages.isEmpty() && !m_model.hasOrigins());
     showCount();
 
     // Keep the selection if the package is still there

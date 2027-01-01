@@ -1,5 +1,6 @@
 #include "altpkg.h"
 
+#include <QJsonDocument>
 #include <QProcess>
 
 using namespace Qt::StringLiterals;
@@ -30,7 +31,7 @@ void Altpkg::cancel()
     m_process = nullptr;
 }
 
-void Altpkg::query(const QString &command, const QStringList &arguments)
+void Altpkg::query(const QStringList &command, const QStringList &arguments)
 {
     cancel();
     m_process = new QProcess(this);
@@ -46,16 +47,16 @@ void Altpkg::query(const QString &command, const QStringList &arguments)
         handleResult(output, errors);
     });
     m_process->setStandardInputFile(QProcess::nullDevice());
-    m_process->start(program(), QStringList{command, u"--json"_s} + arguments);
+    m_process->start(program(), command + QStringList{u"--json"_s} + arguments);
 }
 
 // An empty array comes with an exit code like an error, but it is only an
 // error if altpkg or the package manager also said something
 void Altpkg::handleResult(const QByteArray &output, const QString &errors)
 {
-    const auto packages = parsePackages(output);
-    if (packages && (!packages->isEmpty() || errors.isEmpty())) {
-        emit finished(*packages);
+    const QJsonDocument document = QJsonDocument::fromJson(output);
+    if (document.isArray() && (!document.array().isEmpty() || errors.isEmpty())) {
+        emit finished(document.array());
     } else if (errors.contains("Unknown option '--"_L1)) {
         emit failed(tr("This version of altpkg is too old. Please update it."));
     } else if (!errors.isEmpty()) {

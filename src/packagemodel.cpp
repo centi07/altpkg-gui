@@ -1,5 +1,7 @@
 #include "packagemodel.h"
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 void PackageModel::setPackages(const QList<Package> &packages)
@@ -7,6 +9,17 @@ void PackageModel::setPackages(const QList<Package> &packages)
     beginResetModel();
     m_packages = packages;
     endResetModel();
+}
+
+QString PackageModel::origin(const Package &package) const
+{
+    return m_installedOrigin ? package.installedFrom : package.availableFrom;
+}
+
+bool PackageModel::hasOrigins() const
+{
+    return std::any_of(m_packages.begin(), m_packages.end(),
+                       [this](const Package &package) { return !origin(package).isEmpty(); });
 }
 
 int PackageModel::rowCount(const QModelIndex &parent) const
@@ -29,6 +42,7 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
     case Name: return package.name;
     case Installed: return package.installed.join(", "_L1);
     case Available: return package.available;
+    case Origin: return originName(origin(package));
     case Repository: return package.repository;
     case Description: return package.description;
     }
@@ -37,11 +51,16 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
 
 QVariant PackageModel::headerData(int section, Qt::Orientation orientation, int role) const
 {
+    if (orientation == Qt::Horizontal && role == Qt::ToolTipRole && section == Origin) {
+        return m_installedOrigin ? tr("Where the installed version came from")
+                                 : tr("Where the available version would come from");
+    }
     if (orientation != Qt::Horizontal || role != Qt::DisplayRole) return {};
     switch (section) {
     case Name: return tr("Name");
     case Installed: return tr("Installed");
     case Available: return tr("Available");
+    case Origin: return tr("Origin");
     case Repository: return tr("Repository");
     case Description: return tr("Description");
     }

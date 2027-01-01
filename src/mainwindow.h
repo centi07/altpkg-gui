@@ -2,11 +2,13 @@
 
 #include <QMainWindow>
 
+class CleaningPage;
 class DetailsPane;
+class OverlayPage;
 class PackagePage;
 class QPushButton;
 class QTabWidget;
-class TerminalPanel;
+class TerminalWindow;
 
 class MainWindow : public QMainWindow
 {
@@ -19,14 +21,21 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
-    PackagePage *currentPage() const;
+    // nullptr for the pages without packages
+    PackagePage *currentPackages() const;
+    void reloadCurrent();
+    void focusCurrent();
+    void setBusy(bool busy);
+    void detectDistribution();
     void confirmRemoval(const QString &name);
     PackagePage *createUpdatesPage();
     void showDetails();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
-    TerminalPanel *m_terminal;
+    OverlayPage *m_overlays;
+    CleaningPage *m_cleaning;
+    TerminalWindow *m_terminal;
     QPushButton *m_check;
     QPushButton *m_upgrade;
 };

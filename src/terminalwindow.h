@@ -5,18 +5,18 @@
 
 class QLabel;
 class QTermWidget;
-class QToolButton;
+class QPushButton;
 class QVBoxLayout;
 
 // Runs one altpkg command at a time in a real terminal, where the package
-// manager and sudo can ask their questions. Hidden until the first command.
-class TerminalPanel : public QWidget
+// manager and sudo can ask their questions. Opens with the first command.
+class TerminalWindow : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit TerminalPanel(QWidget *parent = nullptr);
-    ~TerminalPanel() override;
+    explicit TerminalWindow(QWidget *parent = nullptr);
+    ~TerminalWindow() override;
 
     void run(const QStringList &arguments);
     bool isRunning() const { return m_running; }
@@ -25,13 +25,16 @@ signals:
     void started();
     void finished(bool success);
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     void commandFinished();
 
     QTemporaryDir m_directory;
     QVBoxLayout *m_layout;
     QLabel *m_status;
-    QToolButton *m_close;
+    QPushButton *m_close;
     QTermWidget *m_terminal = nullptr;
     QString m_command;
     bool m_running = false;

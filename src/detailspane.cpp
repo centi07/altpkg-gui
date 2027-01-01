@@ -75,8 +75,8 @@ DetailsPane::DetailsPane(QWidget *parent)
     layout->addWidget(m_content, 1);
     m_content->hide();
 
-    connect(&m_altpkg, &Altpkg::finished, this, [this](const QList<Package> &packages) {
-        for (const Package &package : packages) {
+    connect(&m_altpkg, &Altpkg::finished, this, [this](const QJsonArray &result) {
+        for (const Package &package : parsePackages(result)) {
             if (package.name == m_package.name) return show(package);
         }
     });
@@ -97,17 +97,26 @@ void DetailsPane::setPackage(const Package *package)
     if (!package) return;
     show(*package);
     // A search on Arch does not know the homepage, 'info' does
-    if (package->homepage.isEmpty()) m_altpkg.query(u"info"_s, {package->name});
+    if (package->homepage.isEmpty()) m_altpkg.query({u"info"_s}, {package->name});
 }
 
 void DetailsPane::show(const Package &package)
 {
     m_package = package;
     const auto orDash = [](const QString &text) { return text.isEmpty() ? u"–"_s : text; };
+    const auto withOrigin = [](const QString &version, const QString &origin) {
+        if (origin == "binary"_L1) return tr("%1 (binary package)").arg(version);
+        if (origin == "source"_L1) return tr("%1 (built from source)").arg(version);
+        return origin.isEmpty() ? version : u"%1 (%2)"_s.arg(version, originName(origin));
+    };
     m_name->setText(package.name);
     m_description->setText(package.description);
-    m_installed->setText(package.installed.isEmpty() ? tr("no") : package.installed.join(", "_L1));
-    m_available->setText(orDash(package.available));
+    m_installed->setText(package.installed.isEmpty() ? tr("no")
+                                                     : withOrigin(package.installed.join(", "_L1), package.installedFrom));
+    m_available->setText(package.available.isEmpty() ? orDash({}) : withOrigin(package.available, package.availableFrom));
+    m_available->setToolTip(package.availableFrom == "binary"_L1
+                                ? tr("Portage may still build it, for example if your USE flags are different.")
+                                : QString());
     m_repository->setText(orDash(package.repository));
     m_homepage->setText(package.homepage.isEmpty() ? orDash({}) : link(package.homepage));
     updateButtons();

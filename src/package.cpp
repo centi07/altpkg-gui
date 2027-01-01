@@ -1,27 +1,24 @@
 #include "package.h"
 
-#include <QJsonArray>
-#include <QJsonDocument>
+#include <QCoreApplication>
 #include <QJsonObject>
 
 using namespace Qt::StringLiterals;
 
-std::optional<QList<Package>> parsePackages(const QByteArray &json)
+QList<Package> parsePackages(const QJsonArray &array)
 {
-    const QJsonDocument document = QJsonDocument::fromJson(json);
-    if (!document.isArray()) return std::nullopt;
-
     QList<Package> packages;
-    const QJsonArray array = document.array();
     packages.reserve(array.size());
     for (const QJsonValue &value : array) {
         const QJsonObject object = value.toObject();
         Package package;
         package.name = object["name"_L1].toString();
-        if (package.name.isEmpty()) return std::nullopt;
+        if (package.name.isEmpty()) continue;
         for (const QJsonValue &version : object["installed"_L1].toArray()) {
             package.installed.append(version.toString());
         }
+        package.installedFrom = object["installed_from"_L1].toString();
+        package.availableFrom = object["available_from"_L1].toString();
         package.available = object["available"_L1].toString();
         package.repository = object["repository"_L1].toString();
         package.homepage = object["homepage"_L1].toString();
@@ -29,4 +26,12 @@ std::optional<QList<Package>> parsePackages(const QByteArray &json)
         packages.append(package);
     }
     return packages;
+}
+
+QString originName(const QString &origin)
+{
+    if (origin == "binary"_L1) return QCoreApplication::translate("Package", "Binary");
+    if (origin == "source"_L1) return QCoreApplication::translate("Package", "Source");
+    if (origin == "aur"_L1) return u"AUR"_s;
+    return origin;
 }

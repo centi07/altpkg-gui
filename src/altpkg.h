@@ -1,8 +1,8 @@
 #pragma once
 
-#include "package.h"
-
+#include <QJsonArray>
 #include <QObject>
+#include <QStringList>
 
 class QProcess;
 
@@ -19,11 +19,11 @@ public:
     // The ALTPKG variable selects another program, for example a fresh build
     static QString program();
 
-    void query(const QString &command, const QStringList &arguments = {});
+    void query(const QStringList &command, const QStringList &arguments = {});
     void cancel();
 
 signals:
-    void finished(const QList<Package> &packages);
+    void finished(const QJsonArray &result);
     void failed(const QString &message);
 
 private:

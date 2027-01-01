@@ -18,12 +18,14 @@ add_compile_definitions(QT_NO_CAST_FROM_ASCII)
 # Everything except main(), shared with the tests
 add_library(gui STATIC
     src/altpkg.cpp src/altpkg.h
+    src/cleaningpage.cpp src/cleaningpage.h
     src/detailspane.cpp src/detailspane.h
     src/mainwindow.cpp src/mainwindow.h
+    src/overlaypage.cpp src/overlaypage.h
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
-    src/terminalpanel.cpp src/terminalpanel.h)
+    src/terminalwindow.cpp src/terminalwindow.h)
 target_include_directories(gui PUBLIC src)
 target_link_libraries(gui PUBLIC Qt6::Widgets PRIVATE qtermwidget6)
 

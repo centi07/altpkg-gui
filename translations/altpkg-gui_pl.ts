@@ -4,19 +4,57 @@
 <context>
     <name>Altpkg</name>
     <message>
-        <location filename="../src/altpkg.cpp" line="40"/>
+        <location filename="../src/altpkg.cpp" line="41"/>
         <source>Cannot run &apos;%1&apos;. Is altpkg installed?</source>
         <translation>Nie można uruchomić „%1”. Czy altpkg jest zainstalowany?</translation>
     </message>
     <message>
-        <location filename="../src/altpkg.cpp" line="60"/>
+        <location filename="../src/altpkg.cpp" line="61"/>
         <source>This version of altpkg is too old. Please update it.</source>
         <translation>Ta wersja altpkg jest za stara. Zaktualizuj ją.</translation>
     </message>
     <message>
-        <location filename="../src/altpkg.cpp" line="64"/>
+        <location filename="../src/altpkg.cpp" line="65"/>
         <source>Cannot read the output of altpkg.</source>
         <translation>Nie można odczytać wyniku altpkg.</translation>
+    </message>
+</context>
+<context>
+    <name>CleaningPage</name>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="12"/>
+        <source>Also old &amp;kernels (keeps the newest two and the running one)</source>
+        <translation>Także stare &amp;jądra (zostają dwa najnowsze i to, które działa)</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="13"/>
+        <source>&amp;Clean files…</source>
+        <translation>Wyczyść &amp;pliki…</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="13"/>
+        <source>&amp;Remove unneeded packages…</source>
+        <translation>&amp;Usuń zbędne pakiety…</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="30"/>
+        <source>Downloaded files</source>
+        <translation>Pobrane pliki</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="31"/>
+        <source>Deletes downloaded packages and sources that are no longer needed, and files left over from building. Shows a list and asks before deleting.</source>
+        <translation>Usuwa pobrane paczki i źródła, które nie są już potrzebne, oraz pozostałości po kompilacji. Przed usunięciem pokazuje listę i pyta o zgodę.</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="34"/>
+        <source>Unneeded packages</source>
+        <translation>Zbędne pakiety</translation>
+    </message>
+    <message>
+        <location filename="../src/cleaningpage.cpp" line="35"/>
+        <source>Removes packages that were installed as dependencies and that nothing needs any more. Check the list before you agree.</source>
+        <translation>Usuwa pakiety zainstalowane jako zależności, których nic już nie potrzebuje. Przejrzyj listę, zanim się zgodzisz.</translation>
     </message>
 </context>
 <context>
@@ -57,12 +95,27 @@
         <translation>&amp;Usuń</translation>
     </message>
     <message>
+        <location filename="../src/detailspane.cpp" line="108"/>
+        <source>%1 (binary package)</source>
+        <translation>%1 (paczka binarna)</translation>
+    </message>
+    <message>
         <location filename="../src/detailspane.cpp" line="109"/>
+        <source>%1 (built from source)</source>
+        <translation>%1 (ze źródeł)</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="114"/>
         <source>no</source>
         <translation>nie</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="128"/>
+        <location filename="../src/detailspane.cpp" line="118"/>
+        <source>Portage may still build it, for example if your USE flags are different.</source>
+        <translation>Portage może ją mimo to skompilować, np. gdy masz inne flagi USE.</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="137"/>
         <source>No version can be installed now. On Gentoo it may be masked.</source>
         <translation>Teraz nie można zainstalować żadnej wersji. Na Gentoo pakiet może być zamaskowany.</translation>
     </message>
@@ -70,14 +123,24 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="24"/>
+        <location filename="../src/mainwindow.cpp" line="28"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="25"/>
+        <location filename="../src/mainwindow.cpp" line="29"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="33"/>
+        <source>&amp;Overlays</source>
+        <translation>&amp;Overlaye</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="34"/>
+        <source>C&amp;leaning</source>
+        <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="87"/>
@@ -111,65 +174,226 @@
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="121"/>
+        <location filename="../src/mainwindow.cpp" line="163"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="121"/>
+        <location filename="../src/mainwindow.cpp" line="163"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="125"/>
+        <location filename="../src/mainwindow.cpp" line="167"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="134"/>
+        <location filename="../src/mainwindow.cpp" line="176"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="135"/>
+        <location filename="../src/mainwindow.cpp" line="177"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="137"/>
+        <location filename="../src/mainwindow.cpp" line="179"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="138"/>
+        <location filename="../src/mainwindow.cpp" line="180"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
 </context>
 <context>
-    <name>PackageModel</name>
+    <name>OverlayPage</name>
     <message>
-        <location filename="../src/packagemodel.cpp" line="42"/>
+        <location filename="../src/overlaypage.cpp" line="26"/>
+        <source>Only &amp;enabled</source>
+        <translation>Tylko włą&amp;czone</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="31"/>
+        <source>Filter overlays…</source>
+        <translation>Filtruj overlaye…</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="33"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="43"/>
+        <location filename="../src/overlaypage.cpp" line="33"/>
+        <source>Enabled</source>
+        <translation>Włączony</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="33"/>
+        <source>Homepage</source>
+        <translation>Strona domowa</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="54"/>
+        <source>E&amp;nable</source>
+        <translation>&amp;Włącz</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="55"/>
+        <source>&amp;Disable</source>
+        <translation>Wy&amp;łącz</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="56"/>
+        <source>Keeps the files of the overlay</source>
+        <translation>Zostawia pliki overlaya</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="57"/>
+        <source>&amp;Remove…</source>
+        <translation>&amp;Usuń…</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="58"/>
+        <source>Also deletes the files of the overlay</source>
+        <translation>Usuwa też pliki overlaya</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="59"/>
+        <source>S&amp;ync</source>
+        <translation>S&amp;ynchronizuj</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="61"/>
+        <source>&amp;Add other…</source>
+        <translation>&amp;Dodaj inny…</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="62"/>
+        <source>Adds an overlay that is not on the official list</source>
+        <translation>Dodaje overlay spoza oficjalnej listy</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="91"/>
+        <source>Loading…</source>
+        <translation>Wczytywanie…</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="117"/>
+        <source>yes</source>
+        <translation>tak</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="141"/>
+        <source>Overlays: %1</source>
+        <translation>Overlaye: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="170"/>
+        <source>Remove the overlay %1 and delete its files?</source>
+        <translation>Usunąć overlay %1 razem z jego plikami?</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="172"/>
+        <source>It is not on the official list. Changes you made in it may be lost.</source>
+        <translation>Nie ma go na oficjalnej liście. Możesz stracić zmiany, które w nim zrobiono.</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="174"/>
+        <source>Remove overlay</source>
+        <translation>Usuwanie overlaya</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="177"/>
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="188"/>
+        <source>Add overlay</source>
+        <translation>Dodawanie overlaya</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="197"/>
+        <source>Packages from an overlay can run any code as root. Add only overlays you trust.</source>
+        <translation>Pakiety z overlaya mogą uruchomić dowolny kod jako root. Dodawaj tylko te, którym ufasz.</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="201"/>
+        <source>Add</source>
+        <translation>Dodaj</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="204"/>
+        <source>Name:</source>
+        <translation>Nazwa:</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="205"/>
+        <source>Type:</source>
+        <translation>Typ:</translation>
+    </message>
+    <message>
+        <location filename="../src/overlaypage.cpp" line="206"/>
+        <source>Address:</source>
+        <translation>Adres:</translation>
+    </message>
+</context>
+<context>
+    <name>Package</name>
+    <message>
+        <location filename="../src/package.cpp" line="33"/>
+        <source>Binary</source>
+        <translation>Binarny</translation>
+    </message>
+    <message>
+        <location filename="../src/package.cpp" line="34"/>
+        <source>Source</source>
+        <translation>Źródła</translation>
+    </message>
+</context>
+<context>
+    <name>PackageModel</name>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="55"/>
+        <source>Where the installed version came from</source>
+        <translation>Skąd pochodzi zainstalowana wersja</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="56"/>
+        <source>Where the available version would come from</source>
+        <translation>Skąd będzie pochodzić dostępna wersja</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="60"/>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="61"/>
         <source>Installed</source>
         <translation>Zainstalowana</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="44"/>
+        <location filename="../src/packagemodel.cpp" line="62"/>
         <source>Available</source>
         <translation>Dostępna</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="45"/>
+        <location filename="../src/packagemodel.cpp" line="63"/>
+        <source>Origin</source>
+        <translation>Pochodzenie</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="64"/>
         <source>Repository</source>
         <translation>Repozytorium</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="46"/>
+        <location filename="../src/packagemodel.cpp" line="65"/>
         <source>Description</source>
         <translation>Opis</translation>
     </message>
@@ -192,78 +416,103 @@
         <translation>Filtruj zainstalowane pakiety…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="49"/>
+        <location filename="../src/packagepage.cpp" line="50"/>
         <source>Also in &amp;descriptions</source>
         <translation>Także w &amp;opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="51"/>
+        <location filename="../src/packagepage.cpp" line="52"/>
         <source>Debian and Arch always search descriptions too</source>
         <translation>Debian i Arch zawsze szukają też w opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="73"/>
-        <location filename="../src/packagepage.cpp" line="117"/>
+        <location filename="../src/packagepage.cpp" line="75"/>
+        <location filename="../src/packagepage.cpp" line="119"/>
         <source>Type at least two characters.</source>
         <translation>Wpisz co najmniej dwa znaki.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="108"/>
+        <location filename="../src/packagepage.cpp" line="110"/>
         <source>Loading…</source>
         <translation>Wczytywanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="123"/>
+        <location filename="../src/packagepage.cpp" line="125"/>
         <source>Searching…</source>
         <translation>Szukanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="151"/>
+        <location filename="../src/packagepage.cpp" line="154"/>
         <source>No updates known. Check for updates to be sure.</source>
         <translation>Brak znanych aktualizacji. Dla pewności sprawdź aktualizacje.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="153"/>
+        <location filename="../src/packagepage.cpp" line="156"/>
         <source>No packages found.</source>
         <translation>Nie znaleziono pakietów.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="155"/>
+        <location filename="../src/packagepage.cpp" line="158"/>
         <source>Packages: %1</source>
         <translation>Pakiety: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="157"/>
+        <location filename="../src/packagepage.cpp" line="160"/>
         <source>Packages: %1 of %2</source>
         <translation>Pakiety: %1 z %2</translation>
     </message>
 </context>
 <context>
-    <name>TerminalPanel</name>
+    <name>TerminalWindow</name>
     <message>
-        <location filename="../src/terminalpanel.cpp" line="28"/>
-        <source>Close</source>
-        <translation>Zamknij</translation>
+        <location filename="../src/terminalwindow.cpp" line="25"/>
+        <source>&amp;Close</source>
+        <translation>&amp;Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/terminalpanel.cpp" line="79"/>
+        <location filename="../src/terminalwindow.cpp" line="36"/>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="79"/>
         <source>Running: %1</source>
         <translation>Trwa: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalpanel.cpp" line="97"/>
+        <location filename="../src/terminalwindow.cpp" line="99"/>
         <source>Interrupted: %1</source>
         <translation>Przerwano: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalpanel.cpp" line="99"/>
+        <location filename="../src/terminalwindow.cpp" line="101"/>
         <source>Finished: %1</source>
         <translation>Zakończono: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalpanel.cpp" line="101"/>
+        <location filename="../src/terminalwindow.cpp" line="103"/>
         <source>Failed or cancelled (exit code %1): %2</source>
         <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="112"/>
+        <source>Operation in progress</source>
+        <translation>Operacja w toku</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="112"/>
+        <source>The package manager is still running.</source>
+        <translation>Menedżer pakietów jeszcze działa.</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="114"/>
+        <source>Interrupt</source>
+        <translation>Przerwij</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="115"/>
+        <source>Keep running</source>
+        <translation>Nie przerywaj</translation>
     </message>
 </context>
 </TS>

@@ -10,11 +10,13 @@ class PackageModel : public QAbstractTableModel
     Q_OBJECT
 
 public:
-    enum Column { Name, Installed, Available, Repository, Description, ColumnCount };
+    enum Column { Name, Installed, Available, Origin, Repository, Description, ColumnCount };
 
-    using QAbstractTableModel::QAbstractTableModel;
+    // The origin of a package is the one of its installed or of its available version
+    explicit PackageModel(bool installedOrigin) : m_installedOrigin(installedOrigin) {}
 
     void setPackages(const QList<Package> &packages);
+    bool hasOrigins() const;  // not on Debian
     const Package &package(int row) const { return m_packages.at(row); }
 
     int rowCount(const QModelIndex &parent = {}) const override;
@@ -23,6 +25,9 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
 
 private:
+    QString origin(const Package &package) const;
+
+    const bool m_installedOrigin;
     QList<Package> m_packages;
 };
 

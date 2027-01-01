@@ -1,11 +1,15 @@
 #include "mainwindow.h"
 
+#include "altpkg.h"
+#include "cleaningpage.h"
 #include "detailspane.h"
+#include "overlaypage.h"
 #include "packagepage.h"
-#include "terminalpanel.h"
+#include "terminalwindow.h"
 
 #include <QCloseEvent>
 #include <QMessageBox>
+#include <QProcess>
 #include <QPushButton>
 #include <QShortcut>
 #include <QSplitter>
@@ -15,7 +19,7 @@ using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabWidget), m_details(new DetailsPane),
-      m_terminal(new TerminalPanel)
+      m_overlays(new OverlayPage), m_cleaning(new CleaningPage), m_terminal(new TerminalWindow(this))
 {
     auto *installed = new PackagePage(PackagePage::InstalledPackages);
     auto *search = new PackagePage(PackagePage::Search);
@@ -24,6 +28,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->addTab(installed, tr("&Installed"));
     m_tabs->addTab(search, tr("&Search"));
     PackagePage *updates = createUpdatesPage();
+    m_overlays->setObjectName("overlayPage"_L1);
+    m_cleaning->setObjectName("cleaningPage"_L1);
+    m_tabs->setTabVisible(m_tabs->addTab(m_overlays, tr("&Overlays")), false);  // only on Gentoo
+    m_tabs->addTab(m_cleaning, tr("C&leaning"));
     m_tabs->setDocumentMode(true);
 
     auto *splitter = new QSplitter;
@@ -33,51 +41,43 @@ MainWindow::MainWindow(QWidget *parent)
     splitter->setChildrenCollapsible(false);
     splitter->setSizes({800, 300});
     m_details->setMinimumWidth(220);
-    auto *vertical = new QSplitter(Qt::Vertical);
-    vertical->addWidget(splitter);
-    vertical->addWidget(m_terminal);
-    vertical->setStretchFactor(0, 1);
-    vertical->setChildrenCollapsible(false);
-    vertical->setSizes({380, 270});
-    setCentralWidget(vertical);
+    setCentralWidget(splitter);
     setWindowTitle(u"AltPkg"_s);
     resize(1100, 650);
 
     connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
         showDetails();
-        currentPage()->focusInput();
+        focusCurrent();
     });
     for (PackagePage *page : {installed, search, updates}) {
         connect(page, &PackagePage::selectionChanged, this, [this, page] {
-            if (page == currentPage()) showDetails();
+            if (page == currentPackages()) showDetails();
         });
     }
     connect(new QShortcut(QKeySequence::Refresh, this), &QShortcut::activated, this,
-            [this] { currentPage()->reload(); });
+            &MainWindow::reloadCurrent);
     connect(new QShortcut(QKeySequence::Find, this), &QShortcut::activated, this,
-            [this] { currentPage()->focusInput(); });
+            &MainWindow::focusCurrent);
+    connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
 
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
     connect(m_details, &DetailsPane::removeRequested, this, &MainWindow::confirmRemoval);
-    connect(m_terminal, &TerminalPanel::started, this, [this] {
-        m_details->setBusy(true);
-        m_check->setEnabled(false);
-        m_upgrade->setEnabled(false);
-    });
-    connect(m_terminal, &TerminalPanel::finished, this, [this, installed, search, updates] {
+    connect(m_terminal, &TerminalWindow::started, this, [this] { setBusy(true); });
+    connect(m_terminal, &TerminalWindow::finished, this, [this, installed, search, updates] {
         // Also after a failure: some of the packages may have been changed
-        m_details->setBusy(false);
-        m_check->setEnabled(true);
-        m_upgrade->setEnabled(true);
+        setBusy(false);
         installed->reload();
         search->reload();
         updates->reload();
+        if (m_tabs->isTabVisible(m_tabs->indexOf(m_overlays))) m_overlays->reload();
     });
 
     installed->reload();
     updates->reload();
     installed->focusInput();
+    detectDistribution();
 }
 
 PackagePage *MainWindow::createUpdatesPage()
@@ -105,14 +105,56 @@ PackagePage *MainWindow::createUpdatesPage()
     return page;
 }
 
-PackagePage *MainWindow::currentPage() const
+void MainWindow::detectDistribution()
 {
-    return static_cast<PackagePage *>(m_tabs->currentWidget());
+    auto *process = new QProcess(this);
+    connect(process, &QProcess::finished, this, [this, process] {
+        process->deleteLater();
+        if (process->readAllStandardOutput().trimmed() != "gentoo") return;
+        m_cleaning->showKernels(true);
+        m_tabs->setTabVisible(m_tabs->indexOf(m_overlays), true);
+        m_overlays->reload();
+    });
+    process->start(Altpkg::program(), {u"distro"_s});
+}
+
+PackagePage *MainWindow::currentPackages() const
+{
+    return qobject_cast<PackagePage *>(m_tabs->currentWidget());
+}
+
+void MainWindow::reloadCurrent()
+{
+    if (auto *page = currentPackages()) {
+        page->reload();
+    } else if (m_tabs->currentWidget() == m_overlays) {
+        m_overlays->reload();
+    }
+}
+
+void MainWindow::focusCurrent()
+{
+    if (auto *page = currentPackages()) {
+        page->focusInput();
+    } else if (m_tabs->currentWidget() == m_overlays) {
+        m_overlays->focusInput();
+    }
+}
+
+void MainWindow::setBusy(bool busy)
+{
+    m_details->setBusy(busy);
+    m_overlays->setBusy(busy);
+    m_cleaning->setBusy(busy);
+    m_check->setEnabled(!busy);
+    m_upgrade->setEnabled(!busy);
 }
 
 void MainWindow::showDetails()
 {
-    m_details->setPackage(currentPage()->selectedPackage());
+    const PackagePage *page = currentPackages();
+    m_details->setVisible(page != nullptr);
+    m_details->setPackage(page ? page->selectedPackage() : nullptr);
 }
 
 // Package managers do not always ask, for example apt with a single package
