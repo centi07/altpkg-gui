@@ -11,6 +11,7 @@ class QCheckBox;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
+class QProgressBar;
 class QTableView;
 
 // A text field and a table of packages. The pages of installed packages and of
@@ -37,6 +38,7 @@ public:
 
 signals:
     void selectionChanged();
+    void loading();
     void loaded();
     void checkedChanged();
 
@@ -55,4 +57,5 @@ private:
     QCheckBox *m_descriptions = nullptr;
     QTableView *m_table;
     QLabel *m_status;
+    QProgressBar *m_progress = nullptr;  // only on the page of updates
 };

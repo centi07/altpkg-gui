@@ -257,14 +257,54 @@ private slots:
         QCOMPARE(cell(0, 2), u"2"_s);
         click(u"upgrade"_s);
         QCOMPARE(terminalStatus(), u"Running: altpkg upgrade"_s);
-        QVERIFY(!button(u"upgrade"_s)->isEnabled() && !button(u"check"_s)->isEnabled());
+        QVERIFY(!button(u"upgrade"_s)->isEnabled() && !button(u"check"_s)->isEnabled() && !button(u"sync"_s)->isEnabled());
         answer(u"y\r"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
-        QVERIFY(status().startsWith(u"No updates known"_s));
+        QVERIFY(status().startsWith(u"No updates."_s));
         QVERIFY(button(u"upgrade"_s)->isEnabled());
-        click(u"check"_s);
+        click(u"sync"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+    }
+
+    void closeAtOnce()
+    {
+        for (int i = 0; i < 20; i++) {
+            open();
+            QTest::qWait(i % 5);
+            m_window.reset();
+        }
+    }
+
+    void checkWithoutSync()
+    {
+        qputenv("FAKE_DELAY", "0.5");
+        open(u"updatesPage"_s);
+        const auto *tabs = m_window->findChild<QTabWidget *>();
+        const auto *progress = m_page->findChild<QWidget *>(u"progress"_s);
+        // Not the same as no updates
+        QVERIFY2(progress->isVisible() && status().startsWith(u"Checking"_s), qPrintable(status()));
+        QVERIFY(!button(u"check"_s)->isEnabled() && button(u"sync"_s)->isEnabled());
+        QCOMPARE(tabs->tabText(2), u"&Updates (…)"_s);
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+        QVERIFY(!progress->isVisible());
+        QFile up(m_dir.filePath(u"state.up"_s));  // changed in another terminal
+        QVERIFY(up.open(QIODevice::WriteOnly));
+        up.close();
+        click(u"check"_s);
+        QVERIFY(progress->isVisible() && !button(u"check"_s)->isEnabled());
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
+        qunsetenv("FAKE_DELAY");
+        QVERIFY(button(u"check"_s)->isEnabled());
+        QVERIFY(!m_window->findChild<QTermWidget *>() && !log().contains(u"update"_s));
+
+        // Only the page of updates has these actions
+        QVERIFY(button(u"check"_s)->isVisible());
+        m_window->findChild<QTabWidget *>()->setCurrentIndex(0);
+        QVERIFY(!button(u"check"_s)->isVisible());
+        QVERIFY(m_window->findChild<QWidget *>(u"installedPage"_s)->isVisible());
+        open();
+        QVERIFY(!button(u"check"_s)->isVisible() && !button(u"sync"_s)->isVisible());
     }
 
     void checkedUpdates()

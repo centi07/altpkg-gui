@@ -7,8 +7,9 @@ This is an early version.
 
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
-- **Updates**: packages with a newer version; check for updates, then update
-  everything or only the packages you check
+- **Updates**: packages with a newer version; update everything or only the
+  packages you check. Look again in the package lists you have, or synchronize
+  the repositories first.
 - **Overlays** (Gentoo): enable, disable, remove, sync and add overlays
 - **Cleaning**: delete files and packages that are no longer needed
 - where a package comes from: a binary package or source on Gentoo, pacman or the

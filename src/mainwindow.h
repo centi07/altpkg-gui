@@ -1,12 +1,15 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPointer>
 
 class CleaningPage;
 class DetailsPane;
 class OverlayPage;
 class PackagePage;
+class QProcess;
 class QPushButton;
+class QToolButton;
 class QTabWidget;
 class TerminalWindow;
 
@@ -16,6 +19,7 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -30,16 +34,23 @@ private:
     void detectDistribution();
     void confirmRemoval(const QString &name);
     PackagePage *createUpdatesPage();
+    QToolButton *addUpdateAction(const QString &name, const QIcon &icon, const QString &text);
+    void showChecking(bool checking);
     void showDetails();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
+    QWidget *m_side;  // the details and above them the actions for updates
+    QWidget *m_updateActions;
     OverlayPage *m_overlays;
     CleaningPage *m_cleaning;
     TerminalWindow *m_terminal;
-    QPushButton *m_check;
+    QToolButton *m_check;
+    QToolButton *m_sync;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
     PackagePage *m_updates;
+    QPointer<QProcess> m_distribution;
     bool m_busy = false;
+    bool m_checking = false;
 };

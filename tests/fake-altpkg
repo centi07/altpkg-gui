@@ -39,6 +39,7 @@ case "$*" in
         echo '{"name": "guru", "enabled": true, "official": true, "homepage": null},'
         echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
     "list --json --upgradable")
+        sleep "${FAKE_DELAY:-0}"
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
         echo '[{"name": "sys-libs/zlib", "installed": ["3"], "available": "4", "homepage": "https://z.org"}'
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'

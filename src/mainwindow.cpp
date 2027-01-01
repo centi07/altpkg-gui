@@ -13,12 +13,16 @@
 #include <QPushButton>
 #include <QShortcut>
 #include <QSplitter>
+#include <QStyle>
 #include <QTabWidget>
+#include <QToolButton>
+#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_tabs(new QTabWidget), m_details(new DetailsPane),
+    : QMainWindow(parent), m_tabs(new QTabWidget), m_details(new DetailsPane), m_side(new QWidget),
+      m_updateActions(new QWidget),
       m_overlays(new OverlayPage), m_cleaning(new CleaningPage), m_terminal(new TerminalWindow(this))
 {
     auto *installed = new PackagePage(PackagePage::InstalledPackages);
@@ -34,13 +38,18 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->addTab(m_cleaning, tr("C&leaning"));
     m_tabs->setDocumentMode(true);
 
+    auto *side = new QVBoxLayout(m_side);
+    side->setContentsMargins({});
+    side->addWidget(m_updateActions);
+    side->addWidget(m_details, 1);
+
     auto *splitter = new QSplitter;
     splitter->addWidget(m_tabs);
-    splitter->addWidget(m_details);
+    splitter->addWidget(m_side);
     splitter->setStretchFactor(0, 1);
     splitter->setChildrenCollapsible(false);
     splitter->setSizes({800, 300});
-    m_details->setMinimumWidth(220);
+    m_side->setMinimumWidth(220);
     setCentralWidget(splitter);
     setWindowTitle(u"AltPkg"_s);
     resize(1100, 650);
@@ -74,10 +83,17 @@ MainWindow::MainWindow(QWidget *parent)
         if (m_tabs->isTabVisible(m_tabs->indexOf(m_overlays))) m_overlays->reload();
     });
 
+    showDetails();
     installed->reload();
     updates->reload();
     installed->focusInput();
     detectDistribution();
+}
+
+MainWindow::~MainWindow()
+{
+    // Otherwise it reports its end while the window is already half deleted
+    if (m_distribution) m_distribution->disconnect(this);
 }
 
 PackagePage *MainWindow::createUpdatesPage()
@@ -89,13 +105,24 @@ PackagePage *MainWindow::createUpdatesPage()
     connect(page, &PackagePage::loaded, this, [this, page, index] {
         const int count = page->packageCount();
         m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
+        showChecking(false);
+    });
+    connect(page, &PackagePage::loading, this, [this, index] {
+        m_tabs->setTabText(index, tr("&Updates (…)"));
+        showChecking(true);
     });
 
-    m_check = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), tr("Chec&k for updates"));
-    m_check->setObjectName("check"_L1);
-    m_check->setToolTip(tr("Downloads the current package lists (altpkg update)"));
-    connect(m_check, &QPushButton::clicked, this, [this] { m_terminal->run({u"update"_s}); });
-    page->addTool(m_check);
+    auto *actions = new QVBoxLayout(m_updateActions);
+    actions->setContentsMargins({});
+    actions->setSpacing(0);
+    m_check = addUpdateAction(u"check"_s, QIcon::fromTheme(u"view-refresh"_s, style()->standardIcon(QStyle::SP_BrowserReload)),
+                              tr("Chec&k for updates"));
+    m_check->setToolTip(tr("Looks for updates in the package lists you already have, without downloading anything"));
+    connect(m_check, &QToolButton::clicked, page, &PackagePage::reload);
+    m_sync = addUpdateAction(u"sync"_s, QIcon::fromTheme(u"folder-sync"_s, style()->standardIcon(QStyle::SP_ArrowDown)),
+                             tr("S&ynchronize repositories"));
+    m_sync->setToolTip(tr("Downloads the current package lists (altpkg update), then checks for updates"));
+    connect(m_sync, &QToolButton::clicked, this, [this] { m_terminal->run({u"update"_s}); });
 
     m_upgradeChecked = new QPushButton;
     m_upgradeChecked->setObjectName("upgradeChecked"_L1);
@@ -115,9 +142,30 @@ PackagePage *MainWindow::createUpdatesPage()
     return page;
 }
 
+// Looks like text with an icon until the mouse is over it
+QToolButton *MainWindow::addUpdateAction(const QString &name, const QIcon &icon, const QString &text)
+{
+    auto *button = new QToolButton;
+    button->setObjectName(name);
+    button->setIcon(icon);
+    button->setText(text);
+    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setAutoRaise(true);
+    button->setFocusPolicy(Qt::StrongFocus);
+    m_updateActions->layout()->addWidget(button);
+    return button;
+}
+
+void MainWindow::showChecking(bool checking)
+{
+    m_checking = checking;
+    m_check->setEnabled(!m_busy && !m_checking);
+}
+
 void MainWindow::detectDistribution()
 {
     auto *process = new QProcess(this);
+    m_distribution = process;
     connect(process, &QProcess::finished, this, [this, process] {
         process->deleteLater();
         if (process->readAllStandardOutput().trimmed() != "gentoo") return;
@@ -165,14 +213,16 @@ void MainWindow::setBusy(bool busy)
     m_details->setBusy(busy);
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);
-    m_check->setEnabled(!busy);
+    showChecking(m_checking);
+    m_sync->setEnabled(!busy);
     m_upgrade->setEnabled(!busy);
 }
 
 void MainWindow::showDetails()
 {
     const PackagePage *page = currentPackages();
-    m_details->setVisible(page != nullptr);
+    m_side->setVisible(page != nullptr);
+    m_updateActions->setVisible(page == m_updates);
     m_details->setPackage(page ? page->selectedPackage() : nullptr);
 }
 

@@ -5,6 +5,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QProgressBar>
 #include <QTableView>
 #include <QVBoxLayout>
 
@@ -58,6 +59,21 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     }
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(m_top);
+    if (mode == Updates) {
+        // On Gentoo this takes long enough to look like there are no updates
+        m_progress = new QProgressBar;
+        m_progress->setObjectName("progress"_L1);
+        m_progress->setRange(0, 0);
+        m_progress->setTextVisible(false);
+        m_progress->setMaximumHeight(6);
+        QSizePolicy policy = m_progress->sizePolicy();
+        policy.setRetainSizeWhenHidden(true);
+        m_progress->setSizePolicy(policy);
+        m_progress->hide();
+        layout->addWidget(m_progress);
+        connect(this, &PackagePage::loading, m_progress, &QWidget::show);
+        connect(this, &PackagePage::loaded, m_progress, &QWidget::hide);
+    }
     layout->addWidget(m_table);
     layout->addWidget(m_status);
 
@@ -110,7 +126,8 @@ void PackagePage::reload()
 {
     m_delay.stop();
     if (m_mode != Search) {
-        m_status->setText(tr("Loading…"));
+        emit loading();
+        m_status->setText(m_mode == Updates ? tr("Checking for updates… This can take up to a minute.") : tr("Loading…"));
         m_altpkg.query({u"list"_s}, m_mode == Updates ? QStringList{u"--upgradable"_s} : QStringList());
         return;
     }
@@ -154,7 +171,7 @@ void PackagePage::showCount()
     const int shown = m_filter.rowCount();
     const int all = m_model.rowCount();
     if (all == 0 && m_mode == Updates) {
-        m_status->setText(tr("No updates known. Check for updates to be sure."));
+        m_status->setText(tr("No updates. Synchronize the repositories to look for newer versions."));
     } else if (shown == 0) {
         m_status->setText(tr("No packages found."));
     } else if (shown == all) {
