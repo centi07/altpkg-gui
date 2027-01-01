@@ -3,6 +3,7 @@
 #include "cleaningpage.h"
 #include "detailspane.h"
 #include "historypage.h"
+#include "logspage.h"
 #include "newspage.h"
 #include "overlaypage.h"
 #include "packagepage.h"
@@ -38,7 +39,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
       m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
-      m_news(new NewsPage(this)), m_history(new HistoryPage(this)),
+      m_news(new NewsPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
@@ -49,11 +50,14 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
     m_tabs->setTabVisible(addPage(m_useFlags, u"usePage"_s, tr("USE &flags")), false);
     addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
+    m_tabs->setObjectName("tabs"_L1);
+    m_pages->setObjectName("pages"_L1);
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
     setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
     setUpWindow(m_history, u"historyPage"_s, tr("History"), {950, 600});
+    setUpWindow(m_logs, u"logsPage"_s, tr("Logs"), {1100, 650});
     setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
 
     auto *header = new QHBoxLayout;
@@ -113,6 +117,11 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_useFlags, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_history), &QShortcut::activated, m_history, &HistoryPage::reload);
+    connect(new QShortcut(QKeySequence::Refresh, m_logs), &QShortcut::activated, m_logs, &LogsPage::reload);
+    connect(m_terminal, &TerminalWindow::errorRequested, this, [this] {
+        openWindow(m_logs);
+        m_logs->showLastCommand();
+    });
     connect(m_news, &NewsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(&Settings::instance(), &Settings::changed, this, &MainWindow::applySettings);
@@ -301,6 +310,9 @@ QToolButton *MainWindow::createMenu()
         openWindow(m_history);
         if (!visible) m_history->reload();  // may ask for the password
     });
+    auto *logs = add(u"openLogs"_s, QIcon::fromTheme(u"text-x-log"_s, QIcon::fromTheme(u"text-x-generic"_s)), tr("&Logs…"));
+    logs->setToolTip(tr("Shows what the last commands printed, and messages and errors of packages"));
+    connect(logs, &QAction::triggered, this, [this] { openWindow(m_logs); });
     auto *settings = add(u"openSettings"_s, QIcon::fromTheme(u"configure"_s), tr("&Settings…"));
     connect(settings, &QAction::triggered, this, [this] { openWindow(m_settings); });
 
@@ -501,6 +513,7 @@ void MainWindow::detectDistribution()
         m_openOverlays->setVisible(true);
         m_openNews->setVisible(true);
         m_openHistory->setVisible(true);
+        m_logs->showPortage(true);
         checkNews();
     });
     process->start(Altpkg::program(), {u"distro"_s});

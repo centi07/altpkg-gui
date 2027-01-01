@@ -10,6 +10,7 @@
 class CleaningPage;
 class DetailsPane;
 class HistoryPage;
+class LogsPage;
 class NewsPage;
 class OverlayPage;
 class PackagePage;
@@ -92,6 +93,7 @@ private:
     SettingsPage *m_settings;  // a window of its own
     NewsPage *m_news;          // a window of its own
     HistoryPage *m_history;    // a window of its own
+    LogsPage *m_logs;          // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
     TestingInstaller *m_testing;

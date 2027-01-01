@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "commandlog.h"
 #include "instance.h"
 #include "package.h"
 #include "settings.h"
@@ -21,13 +22,16 @@
 #include <QMessageBox>
 #include <QPainter>
 #include <QProxyStyle>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSignalSpy>
 #include <QStackedWidget>
 #include <QTabBar>
+#include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
+#include <QTextBlock>
 #include <QTextBrowser>
 #include <QTreeWidget>
 #include <QTest>
@@ -75,8 +79,8 @@ private:
     // Some of them are windows that the menu opens
     void showPage(const QString &name)
     {
-        const int index = m_window->findChild<QStackedWidget *>()->indexOf(m_window->findChild<QWidget *>(name));
-        if (index >= 0) return m_window->findChild<QTabBar *>()->setCurrentIndex(index);
+        const int index = m_window->findChild<QStackedWidget *>(u"pages"_s)->indexOf(m_window->findChild<QWidget *>(name));
+        if (index >= 0) return m_window->findChild<QTabBar *>(u"tabs"_s)->setCurrentIndex(index);
         QAction *open = action(name == "overlayPage"_L1 ? u"openOverlays"_s : name == "newsPage"_L1 ? u"openNews"_s : u"openSettings"_s);
         QTRY_VERIFY(open->isVisible());  // once the distribution is known
         open->trigger();
@@ -158,7 +162,7 @@ private slots:
     {
         // Instead of the real one, which would ask for a password
         const QString pkexec = m_dir.filePath(u"pkexec"_s);
-        write(pkexec, "#!/bin/sh\necho \"pkexec $2 $3\" >> \"$FAKE_LOG\"\n[ -z \"$FAKE_PKEXEC\" ] || exit $FAKE_PKEXEC\nexec \"$@\"\n");
+        write(pkexec, "#!/bin/sh\necho \"pkexec $2 $3\" >> \"$FAKE_LOG\"\n[ -z \"$FAKE_PKEXEC\" ] || exit $FAKE_PKEXEC\nexport FAKE_ROOT=1\nexec \"$@\"\n");
         QVERIFY(QFile::setPermissions(pkexec, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
         qputenv("PATH", m_dir.path().toUtf8() + ':' + qgetenv("PATH"));
     }
@@ -179,8 +183,10 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.testing"_s));
         QFile::remove(m_dir.filePath(u"state.use"_s));
         QFile::remove(m_dir.filePath(u"state.nobash"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY"}) qunsetenv(name);
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY", "FAKE_LOCKED", "FAKE_ROOT"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
+        qputenv("XDG_DATA_HOME", m_dir.filePath(u"data"_s).toUtf8());
+        QDir(m_dir.filePath(u"data"_s)).removeRecursively();
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
         QDir(root).removeRecursively();
@@ -367,7 +373,7 @@ private slots:
     void updates()
     {
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabBar *>();
+        const auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
         QCOMPARE(cell(0, 2), u"2"_s);
@@ -396,7 +402,7 @@ private slots:
     {
         qputenv("FAKE_DELAY", "0.5");
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabBar *>();
+        const auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         const auto *progress = m_page->findChild<QWidget *>(u"progress"_s);
         // Not the same as no updates
         QVERIFY2(progress->isVisible() && status().startsWith(u"Checking"_s), qPrintable(status()));
@@ -443,7 +449,7 @@ private slots:
             QTest::keyClick(window, Qt::Key_Escape);
             QVERIFY(!window->isVisible() && m_window->isVisible());
         }
-        auto *tabs = m_window->findChild<QTabBar *>();
+        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         m_window->activateWindow();
         QTRY_COMPARE(QApplication::activeWindow(), m_window.get());
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
@@ -512,7 +518,7 @@ private slots:
         qputenv("FAKE_HELD", "1");
         open(u"updatesPage"_s);
         QTRY_COMPARE(table()->model()->rowCount(), 4);
-        QCOMPARE(m_window->findChild<QTabBar *>()->tabText(2), u"&Updates (2)"_s);
+        QCOMPARE(m_window->findChild<QTabBar *>(u"tabs"_s)->tabText(2), u"&Updates (2)"_s);
         QCOMPARE(status(), u"Packages: 2 · Held back: 2"_s);
         // At the end in both directions
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
@@ -843,6 +849,77 @@ private slots:
         QTRY_COMPARE(status(), u"Error: no log"_s);
     }
 
+    void plainOutput()
+    {
+        QCOMPARE(CommandLog::plainText(u"a\x1b[1;31mb\x1b[0m\r\n10%\r20%\r\nx|\b/\b\x1b]0;title\x07 y\x1b(B\r\n\r"_s), u"ab\n20%\nx y\n"_s);
+        const auto line = [](const QString &text) { return CommandLog::errorLine(text); };
+        QCOMPARE(line(u"fine\n0 errors\n-Werror=x"_s), -1);
+        QCOMPARE(line(u"a\nx.c:3:1: error: y\nz"_s), 1);
+        QCOMPARE(line(u"a\n * ERROR: a/b-1::gentoo failed (unpack phase):\nerror: later"_s), 1);
+        // Too long before the end
+        const QString report = u" * ERROR: a/b-1::gentoo failed (compile phase):"_s;
+        QCOMPARE(line(u"error: harmless\n"_s + u"x\n"_s.repeated(500) + u"ld: undefined reference to `y'\n"_s + report), 501);
+        for (int i = 0; i < 53; i++) {
+            CommandLog::save(u"c %1"_s.arg(i), i % 2, u"text\n"_s);
+            QTest::qWait(2);
+        }
+        const auto entries = CommandLog::entries();
+        QCOMPARE(entries.size(), 50);
+        QVERIFY(entries.first().command == "c 52"_L1 && entries.first().code == 0 && entries.at(1).code == 1);
+        QCOMPARE(CommandLog::read(entries.first().path), u"text\n"_s);
+        QCOMPARE(QFile::permissions(entries.first().path) & (QFile::ReadGroup | QFile::ReadOther), QFile::Permissions());
+    }
+
+    void logs()
+    {
+        // A failure
+        qputenv("FAKE_BREAK", "1");
+        open(u"installedPage"_s);
+        QTRY_VERIFY(check(u"app-shells/bash"_s));
+        click(u"applyQueue"_s);
+        QTRY_VERIFY(plan());
+        click(u"acceptPlan"_s);
+        QTRY_VERIFY(terminalStatus().startsWith("Failed"_L1));
+        QVERIFY(button(u"showError"_s)->isVisible());
+        click(u"showError"_s);
+        m_page = m_window->findChild<QWidget *>(u"logsPage"_s);
+        QVERIFY(m_page->isVisible());
+        auto *tabs = m_page->findChild<QTabWidget *>();
+        const auto list = [&] { return tabs->currentWidget()->findChild<QTreeWidget *>(); };
+        const auto text = [&] { return tabs->currentWidget()->findChild<QPlainTextEdit *>(); };
+        const auto state = [&] { return tabs->currentWidget()->findChild<QLabel *>(u"status"_s)->text(); };
+        const auto marked = [&] { return text()->extraSelections().isEmpty() ? QString() : text()->extraSelections().first().cursor.block().text(); };
+        QCOMPARE(list()->topLevelItemCount(), 1);
+        QCOMPARE(list()->topLevelItem(0)->text(1), u"altpkg remove app-shells/bash"_s);
+        QCOMPARE(list()->topLevelItem(0)->text(2), u"failed (3)"_s);
+        QCOMPARE(marked(), u"x.c:1: error: bad"_s);
+
+        tabs->setCurrentIndex(1);
+        QTRY_COMPARE(state(), u"Entries: 2"_s);
+        QCOMPARE(list()->topLevelItem(0)->text(2), u"warning"_s);
+        QVERIFY(text()->toPlainText().contains(u"Old kernel"_s) && marked().isEmpty());
+        tabs->currentWidget()->findChild<QCheckBox *>()->setChecked(true);
+        QCOMPARE(state(), u"Entries: 1 of 2"_s);
+
+        const bool root = geteuid() == 0;  // needs no password
+        tabs->setCurrentIndex(2);
+        QTRY_COMPARE(state(), u"Entries: 2"_s);
+        QVERIFY(!log().contains(u"pkexec logs builds"_s));
+        QCOMPARE(marked(), u"x.c:1:2: error: no <b>"_s);
+        list()->setCurrentItem(list()->topLevelItem(1));
+        QCOMPARE(text()->toPlainText(), u"checking\n"_s);
+        QVERIFY(marked().isEmpty());
+        if (root) return;
+        qputenv("FAKE_LOCKED", "1");
+        qputenv("FAKE_PKEXEC", "126");
+        QTest::keyClick(m_page, Qt::Key_F5);
+        QTRY_COMPARE(state(), u"Cannot read the logs: no password was given"_s);
+        qunsetenv("FAKE_PKEXEC");
+        QTest::keyClick(m_page, Qt::Key_F5);
+        QTRY_COMPARE(state(), u"Entries: 2"_s);
+        QCOMPARE(log().count(u"pkexec logs builds"_s), 2);
+    }
+
     void tray()
     {
         qputenv("XDG_RUNTIME_DIR", m_dir.path().toUtf8());
@@ -1004,7 +1081,7 @@ private slots:
     void testingEntries()
     {
         open();
-        auto *tabs = m_window->findChild<QTabBar *>();
+        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         const int index = tabs->count() - 3;
         QTRY_VERIFY(tabs->isTabVisible(index));
         QVERIFY(!log().contains(u"testing list --json"_s));  // only when it is needed
@@ -1058,7 +1135,7 @@ private slots:
     {
         open(u"searchPage"_s);
         auto *bar = m_window->findChild<QLabel *>(u"queueText"_s);
-        QTRY_VERIFY(m_window->findChild<QTabBar *>()->isTabVisible(4));  // it is Gentoo
+        QTRY_VERIFY(m_window->findChild<QTabBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
         type(u"multi-b"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
         QVERIFY(bar->isVisible() && !button(u"applyQueue"_s)->isEnabled() && !button(u"cancelQueue"_s)->isEnabled());
@@ -1294,7 +1371,7 @@ private slots:
     void useFlags()
     {
         openTool();
-        auto *tabs = m_window->findChild<QTabBar *>();
+        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         QTRY_VERIFY(tabs->isTabVisible(tabs->count() - 2));
         const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
         qputenv("FAKE_USE", "1");
@@ -1398,7 +1475,7 @@ private slots:
         QVERIFY(!action(u"openOverlays"_s)->isVisible() && !action(u"openNews"_s)->isVisible());
         QVERIFY(!log().contains(u"news --json"_s));
         // A hidden tab is skipped
-        auto *tabs = m_window->findChild<QTabBar *>();
+        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
         QVERIFY(!tabs->isTabVisible(tabs->count() - 2) && !tabs->isTabVisible(tabs->count() - 3));
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(tabs->currentIndex(), 0);

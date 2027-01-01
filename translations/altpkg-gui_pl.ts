@@ -270,196 +270,368 @@
     </message>
 </context>
 <context>
+    <name>LogView</name>
+    <message>
+        <location filename="../src/logview.cpp" line="26"/>
+        <source>Only &amp;warnings and errors</source>
+        <translation>Tylko &amp;ostrzeżenia i błędy</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="28"/>
+        <source>&amp;Copy text</source>
+        <translation>&amp;Kopiuj tekst</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="31"/>
+        <source>Filter…</source>
+        <translation>Filtruj…</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="33"/>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="33"/>
+        <source>Name</source>
+        <translation>Nazwa</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="33"/>
+        <source>State</source>
+        <translation>Stan</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="118"/>
+        <source>Entries: %1</source>
+        <translation>Wpisy: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/logview.cpp" line="119"/>
+        <source>Entries: %1 of %2</source>
+        <translation>Wpisy: %1 z %2</translation>
+    </message>
+</context>
+<context>
+    <name>LogsPage</name>
+    <message>
+        <location filename="../src/logspage.cpp" line="23"/>
+        <source>&amp;Commands</source>
+        <translation>&amp;Komendy</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="24"/>
+        <source>&amp;Messages of packages</source>
+        <translation>Ko&amp;munikaty pakietów</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="25"/>
+        <source>&amp;Failed builds</source>
+        <translation>&amp;Nieudane kompilacje</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="26"/>
+        <source>What the last commands printed in the terminal window</source>
+        <translation>Co ostatnie komendy wypisały w oknie terminala</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="27"/>
+        <source>Warnings and hints that packages gave when they were installed</source>
+        <translation>Ostrzeżenia i wskazówki, które pakiety podały przy instalacji</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="28"/>
+        <source>They stay until the build files are cleaned or the package is built again</source>
+        <translation>Zostają do wyczyszczenia plików kompilacji albo ponownego zbudowania pakietu</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="59"/>
+        <location filename="../src/logspage.cpp" line="63"/>
+        <source>Loading…</source>
+        <translation>Wczytywanie…</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="81"/>
+        <source>finished</source>
+        <translation>zakończona</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="81"/>
+        <source>interrupted</source>
+        <translation>przerwana</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="81"/>
+        <source>failed (%1)</source>
+        <translation>nieudana (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="85"/>
+        <source>No commands yet.</source>
+        <translation>Nie było jeszcze żadnych komend.</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="99"/>
+        <source>Error</source>
+        <translation>Błąd</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="100"/>
+        <source>Warning</source>
+        <translation>Ostrzeżenie</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="101"/>
+        <source>For developers</source>
+        <translation>Dla programistów</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="102"/>
+        <source>Hint</source>
+        <translation>Wskazówka</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="108"/>
+        <source>error</source>
+        <translation>błąd</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="109"/>
+        <source>warning</source>
+        <translation>ostrzeżenie</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="113"/>
+        <source>No messages.</source>
+        <translation>Brak komunikatów.</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="126"/>
+        <source>Cannot read the logs: %1</source>
+        <translation>Nie można odczytać dzienników: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="135"/>
+        <source>failed</source>
+        <translation>nieudana</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="135"/>
+        <source>not finished</source>
+        <translation>niedokończona</translation>
+    </message>
+    <message>
+        <location filename="../src/logspage.cpp" line="138"/>
+        <source>No failed builds.</source>
+        <translation>Brak nieudanych kompilacji.</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="46"/>
+        <location filename="../src/mainwindow.cpp" line="47"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="47"/>
+        <location filename="../src/mainwindow.cpp" line="48"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="51"/>
+        <location filename="../src/mainwindow.cpp" line="52"/>
         <source>C&amp;leaning</source>
         <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="221"/>
-        <location filename="../src/mainwindow.cpp" line="224"/>
+        <location filename="../src/mainwindow.cpp" line="228"/>
+        <location filename="../src/mainwindow.cpp" line="231"/>
         <source>&amp;Updates</source>
         <translation>&amp;Aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="224"/>
+        <location filename="../src/mainwindow.cpp" line="231"/>
         <source>&amp;Updates (%1)</source>
         <translation>&amp;Aktualizacje (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="274"/>
+        <location filename="../src/mainwindow.cpp" line="281"/>
         <source>Looks for updates in the package lists you already have, without downloading anything</source>
         <translation>Szuka aktualizacji w pobranych już listach pakietów, niczego nie pobiera</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="280"/>
+        <location filename="../src/mainwindow.cpp" line="287"/>
         <source>S&amp;ynchronize repositories</source>
         <translation>S&amp;ynchronizuj repozytoria</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="281"/>
+        <location filename="../src/mainwindow.cpp" line="288"/>
         <source>Downloads the current package lists (altpkg update), then checks for updates</source>
         <translation>Pobiera aktualne listy pakietów (altpkg update), a potem sprawdza aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="234"/>
+        <location filename="../src/mainwindow.cpp" line="241"/>
         <source>Updates only the checked packages and what they need</source>
         <translation>Aktualizuje tylko zaznaczone pakiety i to, czego potrzebują</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="49"/>
+        <location filename="../src/mainwindow.cpp" line="50"/>
         <source>&amp;Testing</source>
         <translation>&amp;Testowe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="50"/>
+        <location filename="../src/mainwindow.cpp" line="51"/>
         <source>USE &amp;flags</source>
         <translation>&amp;Flagi USE</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="54"/>
+        <location filename="../src/mainwindow.cpp" line="55"/>
         <source>Overlays</source>
         <translation>Overlaye</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="55"/>
+        <location filename="../src/mainwindow.cpp" line="56"/>
         <source>News of Gentoo</source>
         <translation>Newsy Gentoo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="56"/>
+        <location filename="../src/mainwindow.cpp" line="57"/>
         <source>History</source>
         <translation>Historia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="57"/>
+        <location filename="../src/mainwindow.cpp" line="58"/>
+        <source>Logs</source>
+        <translation>Dzienniki</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="59"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="242"/>
+        <location filename="../src/mainwindow.cpp" line="249"/>
         <source>Update &amp;all</source>
         <translation>Zaktualizuj &amp;wszystko</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="244"/>
+        <location filename="../src/mainwindow.cpp" line="251"/>
         <source>Updates all packages (altpkg upgrade)</source>
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="273"/>
+        <location filename="../src/mainwindow.cpp" line="280"/>
         <source>&amp;Check for updates</source>
         <translation>&amp;Sprawdź aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="285"/>
+        <location filename="../src/mainwindow.cpp" line="292"/>
         <source>&amp;Overlays…</source>
         <translation>&amp;Overlaye…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="293"/>
+        <location filename="../src/mainwindow.cpp" line="300"/>
         <source>&amp;News of Gentoo…</source>
         <translation>&amp;Newsy Gentoo…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="296"/>
+        <location filename="../src/mainwindow.cpp" line="303"/>
         <source>&amp;History…</source>
         <translation>&amp;Historia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="297"/>
+        <location filename="../src/mainwindow.cpp" line="304"/>
         <source>Shows what was installed and removed, and how long it took</source>
         <translation>Pokazuje, co zainstalowano i usunięto oraz ile to trwało</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="304"/>
+        <location filename="../src/mainwindow.cpp" line="311"/>
+        <source>&amp;Logs…</source>
+        <translation>&amp;Dzienniki…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="312"/>
+        <source>Shows what the last commands printed, and messages and errors of packages</source>
+        <translation>Pokazuje, co wypisały ostatnie komendy, oraz komunikaty i błędy pakietów</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="314"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Ustawienia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="310"/>
-        <location filename="../src/mainwindow.cpp" line="311"/>
+        <location filename="../src/mainwindow.cpp" line="320"/>
+        <location filename="../src/mainwindow.cpp" line="321"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="370"/>
+        <location filename="../src/mainwindow.cpp" line="380"/>
         <source>&amp;Read…</source>
         <translation>&amp;Czytaj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="373"/>
+        <location filename="../src/mainwindow.cpp" line="383"/>
         <source>Unread news of Gentoo: %1</source>
         <translation>Nieprzeczytane newsy Gentoo: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="394"/>
+        <location filename="../src/mainwindow.cpp" line="404"/>
         <source>Re&amp;view…</source>
         <translation>Prze&amp;jrzyj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="395"/>
+        <location filename="../src/mainwindow.cpp" line="405"/>
         <source>Shows the changes and asks what to do with them (altpkg config)</source>
         <translation>Pokazuje zmiany i pyta, co z nimi zrobić (altpkg config)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="402"/>
+        <location filename="../src/mainwindow.cpp" line="412"/>
         <source>Configuration files with a new version to review: %1</source>
         <translation>Pliki konfiguracyjne z nową wersją do przejrzenia: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="547"/>
+        <location filename="../src/mainwindow.cpp" line="558"/>
         <source>Update &amp;checked (%1)</source>
         <translation>Zaktualizuj za&amp;znaczone (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="547"/>
+        <location filename="../src/mainwindow.cpp" line="558"/>
         <source>Update &amp;checked</source>
         <translation>Zaktualizuj za&amp;znaczone</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="600"/>
+        <location filename="../src/mainwindow.cpp" line="611"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="600"/>
+        <location filename="../src/mainwindow.cpp" line="611"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="604"/>
+        <location filename="../src/mainwindow.cpp" line="615"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="624"/>
+        <location filename="../src/mainwindow.cpp" line="635"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="625"/>
+        <location filename="../src/mainwindow.cpp" line="636"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="627"/>
+        <location filename="../src/mainwindow.cpp" line="638"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="628"/>
+        <location filename="../src/mainwindow.cpp" line="639"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -1281,62 +1453,72 @@
 <context>
     <name>TerminalWindow</name>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="28"/>
+        <location filename="../src/terminalwindow.cpp" line="30"/>
         <source>&amp;Close</source>
         <translation>&amp;Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="39"/>
+        <location filename="../src/terminalwindow.cpp" line="30"/>
+        <source>&amp;Show error</source>
+        <translation>&amp;Pokaż błąd</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="38"/>
+        <source>Opens the logs at the line that most likely tells what went wrong</source>
+        <translation>Otwiera dzienniki w miejscu, które najpewniej mówi, co poszło nie tak</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="47"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="100"/>
+        <location filename="../src/terminalwindow.cpp" line="111"/>
         <source>Running: %1</source>
         <translation>Trwa: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="124"/>
+        <location filename="../src/terminalwindow.cpp" line="138"/>
         <source>Removing %1 of %2: %3</source>
         <translation>Usuwanie %1 z %2: %3</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="124"/>
+        <location filename="../src/terminalwindow.cpp" line="138"/>
         <source>Installing %1 of %2: %3</source>
         <translation>Instalowanie %1 z %2: %3</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="143"/>
+        <location filename="../src/terminalwindow.cpp" line="157"/>
         <source>Interrupted: %1</source>
         <translation>Przerwano: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="145"/>
+        <location filename="../src/terminalwindow.cpp" line="159"/>
         <source>Finished: %1</source>
         <translation>Zakończono: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="147"/>
+        <location filename="../src/terminalwindow.cpp" line="161"/>
         <source>Failed or cancelled (exit code %1): %2</source>
         <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="157"/>
+        <location filename="../src/terminalwindow.cpp" line="175"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="157"/>
+        <location filename="../src/terminalwindow.cpp" line="175"/>
         <source>The package manager is still running.</source>
         <translation>Menedżer pakietów jeszcze działa.</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="159"/>
+        <location filename="../src/terminalwindow.cpp" line="177"/>
         <source>Interrupt</source>
         <translation>Przerwij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="160"/>
+        <location filename="../src/terminalwindow.cpp" line="178"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>

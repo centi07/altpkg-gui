@@ -26,6 +26,8 @@ public:
 signals:
     void started();
     void finished(bool success);
+    // Somebody wants to see why the last command has failed
+    void errorRequested();
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -38,9 +40,11 @@ private:
     QTemporaryDir m_directory;
     QVBoxLayout *m_layout;
     QLabel *m_status;
+    QPushButton *m_showError;
     QPushButton *m_close;
     QTermWidget *m_terminal = nullptr;
     QString m_command;  // without the options that only altpkg-gui needs
     QString m_line;     // the last one of the output, until it ends
+    QString m_output;   // the last part of everything
     bool m_running = false;
 };

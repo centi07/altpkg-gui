@@ -45,6 +45,10 @@ The menu **⋮** in the top right corner has the rest:
 - **History** (Gentoo): a window with everything that was installed and removed, and how long
   it took. The log of emerge is only for root and the group `portage`, so it asks for the
   password.
+- **Logs**: a window with the output of the last 50 commands that ran in the terminal window.
+  On Gentoo also with the messages that packages gave when they were installed, and with the
+  logs of failed builds, which may need the password. The line that most likely tells what
+  went wrong is marked. **Show error** in the terminal window opens it after a failure.
 - **News of Gentoo**: a window with the news that matter on your system
 - **Settings**: a window for the settings of this program and of altpkg
 
@@ -52,6 +56,8 @@ With **Stay in the system tray** in the settings, the program starts with the se
 icon, looks for updates every few hours and tells about new ones. Closing the window only
 hides it then; **Quit** in the menu of the icon ends it. It looks in the package lists you
 have: new versions appear after the repositories are synchronized.
+
+The output of the commands is in `~/.local/share/altpkg-gui/commands`, only for you to read.
 
 The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
@@ -91,7 +97,7 @@ On other distributions, build it from source.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.7 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.8 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

@@ -20,9 +20,12 @@ add_library(gui STATIC
     src/altpkg.cpp src/altpkg.h
     src/checkdelegate.cpp src/checkdelegate.h
     src/cleaningpage.cpp src/cleaningpage.h
+    src/commandlog.cpp src/commandlog.h
     src/detailspane.cpp src/detailspane.h
     src/historypage.cpp src/historypage.h
     src/instance.cpp src/instance.h
+    src/logspage.cpp src/logspage.h
+    src/logview.cpp src/logview.h
     src/mainwindow.cpp src/mainwindow.h
     src/newspage.cpp src/newspage.h
     src/overlaypage.cpp src/overlaypage.h

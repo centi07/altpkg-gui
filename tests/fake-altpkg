@@ -74,6 +74,18 @@ LIST
 {"id": "2026-1", "repository": "gentoo", "unread": $(unread 2026-1), "title": "One", "author": "Me", "date": "2026-01-01", "text": "Text"}]
 LIST
         exit 0 ;;
+    logs)
+        if [ "$2" = builds ]; then
+            [ -z "$FAKE_LOCKED" ] || [ -n "$FAKE_ROOT" ] || { echo "[]"; echo "Error: Only root may read the logs in /x" >&2; exit 1; }
+            echo '[{"name": "dev-libs/bad", "version": "1-r2", "time": 1700000000, "failed": true, "size": 99, "log": "checking\n\u001b[31mx.c:1:2: error: no <b>\u001b[0m\nmake: *** [all] Error 1\n * ERROR: dev-libs/bad-1-r2::gentoo failed (compile phase):\n"},'
+            echo '{"name": "dev-libs/stopped", "version": "3", "time": 1600000000, "failed": false, "size": 9, "log": "checking\n"}]'
+            exit 0
+        fi
+        cat <<LIST
+[{"name": "dev-libs/a", "version": "2", "time": "2027-01-01 15:44", "messages": [{"level": "log", "phase": "postinst", "text": "Do this"}, {"level": "warning", "phase": "setup", "text": "Old kernel"}]},
+{"name": "dev-libs/b", "version": "1", "time": "2026-12-31 10:00", "messages": [{"level": "log", "phase": "postinst", "text": "Fine"}]}]
+LIST
+        exit 0 ;;
     history)
         [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "Error: no log" >&2; exit 1; }
         [ -z "$FAKE_NOHISTORY" ] || { echo "[]"; exit 1; }
@@ -139,7 +151,8 @@ LIST
         fi
         [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
         case "$*" in
-            *" --yes "*|*" --ask=n") answer=y; [ -z "$FAKE_BREAK" ] || exit 3
+            *" --yes "*|*" --ask=n") answer=y; [ -z "$FAKE_BREAK" ] || {
+                    printf '\033[31mx.c:1: error: bad\033[0m\nmore\n * ERROR: x/multi-a-1::gentoo failed (compile phase):\n'; exit 3; }
                 # Like emerge, with colors. Waits, so that the tests see each step
                 if [ -n "$FAKE_STEPS" ]; then
                     step() {
