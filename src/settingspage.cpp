@@ -13,6 +13,7 @@
 #include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QShowEvent>
 #include <QSpinBox>
 #include <QStandardPaths>
 #include <QVBoxLayout>
@@ -108,7 +109,7 @@ void SettingsPage::createFields()
     auto *gui = section(tr("This program"));
     add(gui, u"gui.start_page"_s, tr("Page at the start:"),
         choice({{u"installed"_s, tr("Installed")}, {u"search"_s, tr("Search")}, {u"updates"_s, tr("Updates")},
-                {u"overlays"_s, tr("Overlays (Gentoo)")}, {u"cleaning"_s, tr("Cleaning")}}));
+                {u"cleaning"_s, tr("Cleaning")}}));
     add(gui, u"gui.language"_s, tr("Language:"),
         choice({{u"auto"_s, tr("As in the system")}, {u"en"_s, u"English"_s}, {u"pl"_s, u"Polski"_s}}));
     add(gui, u"gui.terminal_font_size"_s, tr("Text size in the terminal:"), number(tr("As in the system")));
@@ -142,10 +143,11 @@ void SettingsPage::setDistribution(const QString &distribution)
     }
 }
 
-// Somebody may have edited the files meanwhile
+// Closing the window discards what was not saved, and somebody may have edited the
+// files meanwhile. Spontaneous is only the end of being minimized.
 void SettingsPage::showEvent(QShowEvent *event)
 {
-    if (changes().isEmpty() && !m_process) {
+    if (!event->spontaneous() && !m_process) {
         Settings::instance().load();
         showValues();
     }
@@ -200,7 +202,8 @@ QStringList SettingsPage::changes() const
         const QString name = entry["name"_L1].toString();
         if (!m_fields.contains(name)) continue;
         const QString now = value(name);
-        if (now != entry["value"_L1].toString()) changes.append(name + u'=' + now);
+        // Empty: altpkg knows a choice that this program does not
+        if (!now.isEmpty() && now != entry["value"_L1].toString()) changes.append(name + u'=' + now);
     }
     return changes;
 }

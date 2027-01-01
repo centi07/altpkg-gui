@@ -9,65 +9,64 @@
 #include "systemwatcher.h"
 #include "terminalwindow.h"
 
+#include <QAction>
 #include <QCloseEvent>
 #include <QJsonObject>
 #include <QLabel>
+#include <QMenu>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
 #include <QShortcut>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStyle>
-#include <QTabWidget>
+#include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_tabs(new QTabWidget), m_details(new DetailsPane), m_side(new QWidget),
-      m_updateActions(new QWidget),
-      m_overlays(new OverlayPage), m_cleaning(new CleaningPage),
-      m_settings(new SettingsPage), m_terminal(new TerminalWindow(this))
+    : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
+      m_cleaning(new CleaningPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
+      m_terminal(new TerminalWindow(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
     auto *search = m_search = new PackagePage(PackagePage::Search);
-    installed->setObjectName("installedPage"_L1);
-    search->setObjectName("searchPage"_L1);
-    m_tabs->addTab(installed, tr("&Installed"));
-    m_tabs->addTab(search, tr("&Search"));
+    addPage(installed, u"installedPage"_s, tr("&Installed"));
+    addPage(search, u"searchPage"_s, tr("&Search"));
     PackagePage *updates = createUpdatesPage();
-    m_overlays->setObjectName("overlayPage"_L1);
-    m_cleaning->setObjectName("cleaningPage"_L1);
-    m_tabs->setTabVisible(m_tabs->addTab(m_overlays, tr("&Overlays")), false);  // only on Gentoo
-    m_tabs->addTab(m_cleaning, tr("C&leaning"));
-    m_settings->setObjectName("settingsPage"_L1);
-    m_tabs->addTab(m_settings, tr("Se&ttings"));
+    addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
     m_tabs->setDocumentMode(true);
+    m_tabs->setExpanding(false);
+    setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
+    setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
 
-    auto *side = new QVBoxLayout(m_side);
-    side->setContentsMargins({});
-    side->addWidget(m_updateActions);
-    side->addWidget(m_details, 1);
-
+    auto *header = new QHBoxLayout;
+    header->setSpacing(0);
+    header->addWidget(m_tabs, 1);
+    header->addWidget(createMenu());
     auto *splitter = new QSplitter;
-    splitter->addWidget(m_tabs);
-    splitter->addWidget(m_side);
+    splitter->addWidget(m_pages);
+    splitter->addWidget(m_details);
     splitter->setStretchFactor(0, 1);
     splitter->setChildrenCollapsible(false);
     splitter->setSizes({800, 300});
-    m_side->setMinimumWidth(220);
+    m_details->setMinimumWidth(220);
     auto *central = new QWidget;
     auto *layout = new QVBoxLayout(central);
     layout->setContentsMargins({});
     layout->setSpacing(0);
+    layout->addLayout(header);
     layout->addWidget(createConfigBar());
     layout->addWidget(splitter, 1);
     setCentralWidget(central);
     setWindowTitle(u"AltPkg"_s);
     resize(1100, 650);
 
-    connect(m_tabs, &QTabWidget::currentChanged, this, [this] {
+    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+        m_pages->setCurrentIndex(index);
         showDetails();
         focusCurrent();
     });
@@ -76,8 +75,15 @@ MainWindow::MainWindow(QWidget *parent)
             if (page == currentPackages()) showDetails();
         });
     }
+    const auto nextPage = [this](int step) {
+        m_tabs->setCurrentIndex((m_tabs->currentIndex() + step + m_tabs->count()) % m_tabs->count());
+    };
+    connect(new QShortcut(QKeySequence(u"Ctrl+Tab"_s), this), &QShortcut::activated, this, [nextPage] { nextPage(1); });
+    connect(new QShortcut(QKeySequence(u"Ctrl+Shift+Tab"_s), this), &QShortcut::activated, this, [nextPage] { nextPage(-1); });
     connect(new QShortcut(QKeySequence::Refresh, this), &QShortcut::activated, this,
             &MainWindow::reloadCurrent);
+    connect(new QShortcut(QKeySequence::Refresh, m_overlays), &QShortcut::activated, m_overlays, &OverlayPage::reload);
+    connect(new QShortcut(QKeySequence::Find, m_overlays), &QShortcut::activated, m_overlays, &OverlayPage::focusInput);
     connect(new QShortcut(QKeySequence::Find, this), &QShortcut::activated, this,
             &MainWindow::focusCurrent);
     connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
@@ -103,9 +109,9 @@ MainWindow::MainWindow(QWidget *parent)
     });
 
     const QString start = Settings::value(u"gui.start_page"_s);
-    if (start == "search"_L1) m_tabs->setCurrentWidget(search);
-    if (start == "updates"_L1) m_tabs->setCurrentWidget(updates);
-    if (start == "cleaning"_L1) m_tabs->setCurrentWidget(m_cleaning);
+    if (start == "search"_L1) showPage(search);
+    if (start == "updates"_L1) showPage(updates);
+    if (start == "cleaning"_L1) showPage(m_cleaning);
     m_showHeld = Settings::isOn(u"gui.show_held"_s, true);
     m_watcher->setEnabled(Settings::isOn(u"gui.watch_changes"_s, true));
 
@@ -131,8 +137,7 @@ PackagePage *MainWindow::createUpdatesPage()
 {
     auto *page = new PackagePage(PackagePage::Updates);
     m_updates = page;
-    page->setObjectName("updatesPage"_L1);
-    const int index = m_tabs->addTab(page, tr("&Updates"));
+    const int index = addPage(page, u"updatesPage"_s, tr("&Updates"));
     connect(page, &PackagePage::loaded, this, [this, page, index] {
         const int count = page->packageCount();
         m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
@@ -141,18 +146,6 @@ PackagePage *MainWindow::createUpdatesPage()
     });
     // The tab keeps its last number until the new one is known
     connect(page, &PackagePage::loading, this, [this] { showChecking(true); });
-
-    auto *actions = new QVBoxLayout(m_updateActions);
-    actions->setContentsMargins({});
-    actions->setSpacing(0);
-    m_check = addUpdateAction(u"check"_s, QIcon::fromTheme(u"view-refresh"_s, style()->standardIcon(QStyle::SP_BrowserReload)),
-                              tr("Chec&k for updates"));
-    m_check->setToolTip(tr("Looks for updates in the package lists you already have, without downloading anything"));
-    connect(m_check, &QToolButton::clicked, page, &PackagePage::reload);
-    m_sync = addUpdateAction(u"sync"_s, QIcon::fromTheme(u"folder-sync"_s, style()->standardIcon(QStyle::SP_ArrowDown)),
-                             tr("S&ynchronize repositories"));
-    m_sync->setToolTip(tr("Downloads the current package lists (altpkg update), then checks for updates"));
-    connect(m_sync, &QToolButton::clicked, this, [this] { m_terminal->run({u"update"_s}); });
 
     m_upgradeChecked = new QPushButton;
     m_upgradeChecked->setObjectName("upgradeChecked"_L1);
@@ -172,18 +165,85 @@ PackagePage *MainWindow::createUpdatesPage()
     return page;
 }
 
-// Looks like text with an icon until the mouse is over it
-QToolButton *MainWindow::addUpdateAction(const QString &name, const QIcon &icon, const QString &text)
+int MainWindow::addPage(QWidget *page, const QString &name, const QString &title)
 {
+    page->setObjectName(name);
+    m_pages->addWidget(page);
+    return m_tabs->addTab(title);
+}
+
+void MainWindow::showPage(QWidget *page)
+{
+    m_tabs->setCurrentIndex(m_pages->indexOf(page));
+}
+
+// The three dots in the corner
+QToolButton *MainWindow::createMenu()
+{
+    auto *menu = new QMenu(this);
+    menu->setToolTipsVisible(true);
+    const auto add = [menu](const QString &name, const QIcon &icon, const QString &text) {
+        auto *action = menu->addAction(icon, text);
+        action->setObjectName(name);
+        return action;
+    };
+    m_check = add(u"check"_s, QIcon::fromTheme(u"view-refresh"_s, style()->standardIcon(QStyle::SP_BrowserReload)),
+                  tr("&Check for updates"));
+    m_check->setToolTip(tr("Looks for updates in the package lists you already have, without downloading anything"));
+    connect(m_check, &QAction::triggered, this, [this] {
+        showPage(m_updates);
+        m_updates->reload();
+    });
+    m_sync = add(u"sync"_s, QIcon::fromTheme(u"folder-sync"_s, style()->standardIcon(QStyle::SP_ArrowDown)),
+                 tr("S&ynchronize repositories"));
+    m_sync->setToolTip(tr("Downloads the current package lists (altpkg update), then checks for updates"));
+    connect(m_sync, &QAction::triggered, this, [this] { m_terminal->run({u"update"_s}); });
+    menu->addSeparator();
+    m_openOverlays = add(u"openOverlays"_s, QIcon::fromTheme(u"folder-cloud"_s, style()->standardIcon(QStyle::SP_DirIcon)),
+                         tr("&Overlays…"));
+    m_openOverlays->setVisible(false);  // only on Gentoo
+    connect(m_openOverlays, &QAction::triggered, this, [this] {
+        if (!m_overlays->isVisible()) m_overlays->reload();
+        openWindow(m_overlays);
+        m_overlays->focusInput();
+    });
+    auto *settings = add(u"openSettings"_s, QIcon::fromTheme(u"configure"_s), tr("&Settings…"));
+    connect(settings, &QAction::triggered, this, [this] { openWindow(m_settings); });
+
     auto *button = new QToolButton;
-    button->setObjectName(name);
-    button->setIcon(icon);
-    button->setText(text);
-    button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    button->setObjectName("menu"_L1);
+    button->setText(u"⋮"_s);
+    button->setToolTip(tr("Menu"));
+    button->setAccessibleName(tr("Menu"));
     button->setAutoRaise(true);
     button->setFocusPolicy(Qt::StrongFocus);
-    m_updateActions->layout()->addWidget(button);
+    QFont font = button->font();
+    font.setBold(true);
+    font.setPointSizeF(font.pointSizeF() * 1.4);
+    button->setFont(font);
+    // Not setMenu(), which draws an arrow next to the dots
+    connect(button, &QToolButton::clicked, menu, [button, menu] {
+        const int x = button->width() - menu->sizeHint().width();
+        menu->popup(button->mapToGlobal(QPoint(x, button->height())));
+    });
     return button;
+}
+
+void MainWindow::setUpWindow(QWidget *window, const QString &name, const QString &title, QSize size)
+{
+    window->setWindowFlag(Qt::Window);
+    window->setObjectName(name);
+    window->setWindowTitle(title);
+    window->resize(size);
+    connect(new QShortcut(QKeySequence(Qt::Key_Escape), window), &QShortcut::activated, window, &QWidget::close);
+}
+
+void MainWindow::openWindow(QWidget *window)
+{
+    window->setWindowState(window->windowState() & ~Qt::WindowMinimized);
+    window->show();
+    window->raise();
+    window->activateWindow();
 }
 
 void MainWindow::showChecking(bool checking)
@@ -255,16 +315,14 @@ void MainWindow::detectDistribution()
         m_settings->setDistribution(distribution);
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
-        m_tabs->setTabVisible(m_tabs->indexOf(m_overlays), true);
-        if (Settings::value(u"gui.start_page"_s) == "overlays"_L1 && m_tabs->currentIndex() == 0) m_tabs->setCurrentWidget(m_overlays);
-        m_overlays->reload();
+        m_openOverlays->setVisible(true);
     });
     process->start(Altpkg::program(), {u"distro"_s});
 }
 
 PackagePage *MainWindow::currentPackages() const
 {
-    return qobject_cast<PackagePage *>(m_tabs->currentWidget());
+    return qobject_cast<PackagePage *>(m_pages->currentWidget());
 }
 
 void MainWindow::reloadAll()
@@ -274,25 +332,17 @@ void MainWindow::reloadAll()
     m_installed->reload();
     m_search->reload();
     m_updates->reload();
-    if (m_tabs->isTabVisible(m_tabs->indexOf(m_overlays))) m_overlays->reload();
+    if (m_overlays->isVisible()) m_overlays->reload();  // else when it is opened
 }
 
 void MainWindow::reloadCurrent()
 {
-    if (auto *page = currentPackages()) {
-        page->reload();
-    } else if (m_tabs->currentWidget() == m_overlays) {
-        m_overlays->reload();
-    }
+    if (auto *page = currentPackages()) page->reload();
 }
 
 void MainWindow::focusCurrent()
 {
-    if (auto *page = currentPackages()) {
-        page->focusInput();
-    } else if (m_tabs->currentWidget() == m_overlays) {
-        m_overlays->focusInput();
-    }
+    if (auto *page = currentPackages()) page->focusInput();
 }
 
 void MainWindow::showCheckedCount()
@@ -318,8 +368,7 @@ void MainWindow::setBusy(bool busy)
 void MainWindow::showDetails()
 {
     const PackagePage *page = currentPackages();
-    m_side->setVisible(page != nullptr);
-    m_updateActions->setVisible(page == m_updates);
+    m_details->setVisible(page != nullptr);
     m_details->setPackage(page ? page->selectedPackage() : nullptr);
     showUpdatable();
 }

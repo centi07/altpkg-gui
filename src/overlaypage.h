@@ -7,7 +7,7 @@
 class QCheckBox;
 class QLabel;
 class QLineEdit;
-class QPushButton;
+class QToolButton;
 class QTreeWidget;
 
 // Gentoo overlays: lists them and requests altpkg commands that change them
@@ -38,10 +38,10 @@ private:
     QCheckBox *m_onlyEnabled;
     QTreeWidget *m_list;
     QLabel *m_status;
-    QPushButton *m_enable;
-    QPushButton *m_disable;
-    QPushButton *m_remove;
-    QPushButton *m_sync;
-    QPushButton *m_add;
+    QToolButton *m_enable;
+    QToolButton *m_disable;
+    QToolButton *m_remove;
+    QToolButton *m_sync;
+    QToolButton *m_add;
     bool m_busy = false;
 };

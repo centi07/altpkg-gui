@@ -8,20 +8,25 @@ This is an early version.
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
 - **Updates**: packages with a newer version; update everything or only the
-  packages you check. Look again in the package lists you have, or synchronize
-  the repositories first.
+  packages you check.
   Newer versions that are held back are gray, on Gentoo with the packages that
   hold them back.
 - a reminder when new versions of configuration files wait for a review, with
   `dispatch-conf` on Gentoo and `pacdiff` on Arch
-- **Overlays** (Gentoo): enable, disable, remove, sync and add overlays
 - **Cleaning**: delete files and packages that are no longer needed
 - where a package comes from: a binary package or source on Gentoo, pacman or the
   AUR on Arch
 - versions, repository, description and homepage of the selected package
 - **Install**, **Update** and **Remove** the selected package
 
-The settings are on their own page and in two text files: `/etc/altpkg/gui/gui.conf`
+The menu **⋮** in the top right corner has the rest:
+
+- **Check for updates** looks again in the package lists you have
+- **Synchronize repositories** downloads new lists first
+- **Overlays** (Gentoo): a window to enable, disable, remove, sync and add overlays
+- **Settings**: a window for the settings of this program and of altpkg
+
+The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
 password in the usual dialog of the desktop, which needs polkit.
 

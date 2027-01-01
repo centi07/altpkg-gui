@@ -5,6 +5,7 @@
 #include <qtermwidget.h>
 
 #include <QAbstractButton>
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -13,10 +14,12 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
-#include <QTabWidget>
+#include <QStackedWidget>
+#include <QTabBar>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTreeWidget>
@@ -41,9 +44,19 @@ private:
         Settings::instance().load();
         m_window = std::make_unique<MainWindow>();
         m_page = m_window->findChild<QWidget *>(page);
-        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
         m_window->show();
+        showPage(page);
     }
+    // Some of them are windows that the menu opens
+    void showPage(const QString &name)
+    {
+        const int index = m_window->findChild<QStackedWidget *>()->indexOf(m_window->findChild<QWidget *>(name));
+        if (index >= 0) return m_window->findChild<QTabBar *>()->setCurrentIndex(index);
+        QAction *open = action(name == "overlayPage"_L1 ? u"openOverlays"_s : u"openSettings"_s);
+        QTRY_VERIFY(open->isVisible());  // once the distribution is known
+        open->trigger();
+    }
+    QAction *action(const QString &name) { return m_window->findChild<QAction *>(name); }
     void type(const QString &text) { m_page->findChild<QLineEdit *>(u"input"_s)->setText(text); }
     QString status() { return m_page->findChild<QLabel *>(u"status"_s)->text(); }
     QTableView *table() { return m_page->findChild<QTableView *>(u"table"_s); }
@@ -284,18 +297,18 @@ private slots:
     void updates()
     {
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabWidget *>();
+        const auto *tabs = m_window->findChild<QTabBar *>();
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
         QCOMPARE(cell(0, 2), u"2"_s);
         click(u"upgrade"_s);
         QCOMPARE(terminalStatus(), u"Running: altpkg upgrade"_s);
-        QVERIFY(!button(u"upgrade"_s)->isEnabled() && !button(u"check"_s)->isEnabled() && !button(u"sync"_s)->isEnabled());
+        QVERIFY(!button(u"upgrade"_s)->isEnabled() && !action(u"check"_s)->isEnabled() && !action(u"sync"_s)->isEnabled());
         answer(u"y\r"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
         QVERIFY(status().startsWith(u"No updates."_s));
         QVERIFY(button(u"upgrade"_s)->isEnabled());
-        click(u"sync"_s);
+        action(u"sync"_s)->trigger();
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
     }
@@ -313,32 +326,61 @@ private slots:
     {
         qputenv("FAKE_DELAY", "0.5");
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabWidget *>();
+        const auto *tabs = m_window->findChild<QTabBar *>();
         const auto *progress = m_page->findChild<QWidget *>(u"progress"_s);
         // Not the same as no updates
         QVERIFY2(progress->isVisible() && status().startsWith(u"Checking"_s), qPrintable(status()));
-        QVERIFY(!button(u"check"_s)->isEnabled() && button(u"sync"_s)->isEnabled());
+        QVERIFY(!action(u"check"_s)->isEnabled() && action(u"sync"_s)->isEnabled());
         QCOMPARE(tabs->tabText(2), u"&Updates"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
         QVERIFY(!progress->isVisible());
         QFile up(m_dir.filePath(u"state.up"_s));  // changed in another terminal
         QVERIFY(up.open(QIODevice::WriteOnly));
         up.close();
-        click(u"check"_s);
-        QVERIFY(progress->isVisible() && !button(u"check"_s)->isEnabled());
+        action(u"check"_s)->trigger();
+        QVERIFY(progress->isVisible() && !action(u"check"_s)->isEnabled());
         QCOMPARE(tabs->tabText(2), u"&Updates (2)"_s);  // the last known number
         QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
         qunsetenv("FAKE_DELAY");
-        QVERIFY(button(u"check"_s)->isEnabled());
+        QVERIFY(action(u"check"_s)->isEnabled());
         QVERIFY(!m_window->findChild<QTermWidget *>() && !log().contains(u"update"_s));
 
-        // Only the page of updates has these actions
-        QVERIFY(button(u"check"_s)->isVisible());
-        m_window->findChild<QTabWidget *>()->setCurrentIndex(0);
-        QVERIFY(!button(u"check"_s)->isVisible());
-        QVERIFY(m_window->findChild<QWidget *>(u"installedPage"_s)->isVisible());
+        // Also from another page
+        showPage(u"installedPage"_s);
+        QVERIFY(!m_page->isVisible());
+        action(u"check"_s)->trigger();
+        QVERIFY(m_page->isVisible() && !action(u"check"_s)->isEnabled());
+    }
+
+    void menu()
+    {
         open();
-        QVERIFY(!button(u"check"_s)->isVisible() && !button(u"sync"_s)->isVisible());
+        auto *dots = button(u"menu"_s);
+        QCOMPARE(dots->mapTo(m_window.get(), QPoint(dots->width(), 0)), QPoint(m_window->width(), 0));
+        QTRY_VERIFY(action(u"openOverlays"_s)->isVisible());
+        click(u"menu"_s);
+        auto *menu = m_window->findChild<QMenu *>();
+        QVERIFY(menu->isVisible());
+        menu->close();
+        QTRY_COMPARE(QApplication::activeWindow(), m_window.get());
+        QVERIFY(!log().contains(u"overlay list --json --all"_s));  // only when it is needed
+        for (const auto &[name, page] : {std::pair(u"openOverlays"_s, u"overlayPage"_s), std::pair(u"openSettings"_s, u"settingsPage"_s)}) {
+            auto *window = m_window->findChild<QWidget *>(page);
+            QVERIFY(window->isWindow() && !window->isVisible());
+            action(name)->trigger();
+            QVERIFY(window->isVisible() && m_page->isVisible());
+            QTRY_COMPARE(QApplication::activeWindow(), window);
+            QTest::keyClick(window, Qt::Key_Escape);
+            QVERIFY(!window->isVisible() && m_window->isVisible());
+        }
+        auto *tabs = m_window->findChild<QTabBar *>();
+        m_window->activateWindow();
+        QTRY_COMPARE(QApplication::activeWindow(), m_window.get());
+        QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
+        QCOMPARE(tabs->currentIndex(), 1);
+        QVERIFY(m_window->findChild<QWidget *>(u"searchPage"_s)->isVisible());
+        QTest::keyClick(m_window.get(), Qt::Key_Backtab, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(tabs->currentIndex(), 0);
     }
 
     void checkedUpdates()
@@ -390,7 +432,7 @@ private slots:
         QTRY_COMPARE(table()->model()->rowCount(), 1);
         // Not for packages without an update
         m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
-        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
+        showPage(m_page->objectName());
         QTRY_COMPARE(status(), u"Packages: 2"_s);
         table()->selectRow(0);
         QVERIFY(button(u"remove"_s)->isVisible() && !button(u"update"_s)->isVisible());
@@ -401,7 +443,7 @@ private slots:
         qputenv("FAKE_HELD", "1");
         open(u"updatesPage"_s);
         QTRY_COMPARE(table()->model()->rowCount(), 4);
-        QCOMPARE(m_window->findChild<QTabWidget *>()->tabText(2), u"&Updates (2)"_s);
+        QCOMPARE(m_window->findChild<QTabBar *>()->tabText(2), u"&Updates (2)"_s);
         QCOMPARE(status(), u"Packages: 2 · Held back: 2"_s);
         // At the end in both directions
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
@@ -493,7 +535,7 @@ private slots:
         QVERIFY(!m_window->findChild<QTermWidget *>());
 
         // They have an effect at once
-        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_window->findChild<QWidget *>(u"cleaningPage"_s));
+        showPage(u"cleaningPage"_s);
         auto *clean = m_window->findChild<QCheckBox *>(u"kernels"_s);
         QVERIFY(clean->isChecked() && clean->text().contains(u'3'));
         clean->setChecked(false);
@@ -504,7 +546,9 @@ private slots:
         // Changed with an editor, with a mistake
         write(m_dir.filePath(u"state.settings"_s), "keep_kernels=9\n");
         qputenv("FAKE_WARNING", "Warning: line 3");
-        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
+        kernels->setValue(4);  // not saved: gone with the window
+        m_page->close();
+        showPage(u"settingsPage"_s);
         QCOMPARE(kernels->value(), 9);
         QCOMPARE(status(), u"Warning: line 3"_s);
         click(u"defaultSettings"_s);
@@ -523,13 +567,13 @@ private slots:
         m_window = std::make_unique<MainWindow>();
         m_window->show();
         m_page = m_window->findChild<QWidget *>(u"updatesPage"_s);
-        QVERIFY(m_page->isVisible() && button(u"check"_s)->isVisible());
+        QVERIFY(m_page->isVisible());
         QCOMPARE(status(), u"Updates have not been checked yet."_s);
         QVERIFY(QDir().mkdir(m_dir.filePath(u"root/var/db/pkg/x"_s)));
         QTest::qWait(700);
         QVERIFY(log().filter(u"upgradable"_s).isEmpty() && !log().contains(u"config --json"_s));
         QVERIFY(!m_window->findChild<QWidget *>(u"configBar"_s)->isVisible());
-        click(u"check"_s);
+        action(u"check"_s)->trigger();
         QTRY_COMPARE(table()->model()->rowCount(), 2);
         QVERIFY(log().contains(u"list --json --upgradable"_s));
 
@@ -543,7 +587,10 @@ private slots:
         Settings::instance().load();
         m_window = std::make_unique<MainWindow>();
         m_window->show();
-        QTRY_VERIFY(m_window->findChild<QWidget *>(u"overlayPage"_s)->isVisible());
+        // No longer a page, but altpkg 1.8.0 still knows it
+        QVERIFY(m_window->findChild<QWidget *>(u"installedPage"_s)->isVisible());
+        showPage(u"settingsPage"_s);
+        QVERIFY(!button(u"saveSettings"_s)->isEnabled());
     }
 
     void changesFromOutside()
@@ -616,7 +663,6 @@ private slots:
         open(u"overlayPage"_s);
         auto *list = m_window->findChild<QTreeWidget *>(u"list"_s);
         QTRY_COMPARE(status(), u"Overlays: 3"_s);
-        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);  // hidden until now
         QCOMPARE(list->topLevelItem(0)->text(0), u"guru"_s);  // enabled ones first
         QVERIFY(!button(u"enableOverlay"_s)->isEnabled() && !button(u"syncOverlay"_s)->isEnabled());
         const auto run = [&](int row, const QString &name, const QString &command) {
@@ -678,7 +724,7 @@ private slots:
         QTRY_VERIFY(log().contains(u"distro"_s));
         QTest::qWait(200);
         qunsetenv("FAKE_DISTRO");
-        QVERIFY(!m_window->findChild<QTabWidget *>()->isTabVisible(3));
+        QVERIFY(!action(u"openOverlays"_s)->isVisible());
         QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
         QVERIFY(!log().contains(u"overlay list --json --all"_s));
     }

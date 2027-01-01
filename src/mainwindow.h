@@ -9,13 +9,15 @@ class CleaningPage;
 class DetailsPane;
 class OverlayPage;
 class PackagePage;
+class QAction;
 class QLabel;
 class QProcess;
 class QPushButton;
+class QStackedWidget;
+class QTabBar;
 class QToolButton;
 class SettingsPage;
 class SystemWatcher;
-class QTabWidget;
 class TerminalWindow;
 
 class MainWindow : public QMainWindow
@@ -40,8 +42,12 @@ private:
     void showCheckedCount();
     void detectDistribution();
     void confirmRemoval(const QString &name);
+    int addPage(QWidget *page, const QString &name, const QString &title);
+    void showPage(QWidget *page);
     PackagePage *createUpdatesPage();
-    QToolButton *addUpdateAction(const QString &name, const QIcon &icon, const QString &text);
+    QToolButton *createMenu();
+    void setUpWindow(QWidget *window, const QString &name, const QString &title, QSize size);
+    void openWindow(QWidget *window);
     void showChecking(bool checking);
     void showDetails();
     void showUpdatable();
@@ -49,17 +55,17 @@ private:
     void checkConfig();
     void applySettings();
 
-    QTabWidget *m_tabs;
+    QTabBar *m_tabs;  // in the same order as the pages
+    QStackedWidget *m_pages;
     DetailsPane *m_details;
-    QWidget *m_side;  // the details and above them the actions for updates
-    QWidget *m_updateActions;
-    OverlayPage *m_overlays;
     CleaningPage *m_cleaning;
-    SettingsPage *m_settings;
+    OverlayPage *m_overlays;   // a window of its own
+    SettingsPage *m_settings;  // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
-    QToolButton *m_check;
-    QToolButton *m_sync;
+    QAction *m_check;
+    QAction *m_sync;
+    QAction *m_openOverlays;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
     PackagePage *m_installed;

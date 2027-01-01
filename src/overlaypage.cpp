@@ -14,6 +14,8 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QStyle>
+#include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -44,27 +46,38 @@ OverlayPage::OverlayPage(QWidget *parent)
     top->addWidget(m_input);
     top->addWidget(m_onlyEnabled);
 
-    auto *buttons = new QHBoxLayout;
-    const auto button = [this, buttons](const QString &text, const QString &name) {
-        auto *result = new QPushButton(text);
+    // On the right, like text with an icon until the mouse is over it
+    auto *buttons = new QVBoxLayout;
+    buttons->setSpacing(0);
+    const auto button = [this, buttons](const QString &text, const QString &name, const QString &icon,
+                                        QStyle::StandardPixmap fallback) {
+        auto *result = new QToolButton;
         result->setObjectName(name);
+        result->setText(text);
+        result->setIcon(QIcon::fromTheme(icon, style()->standardIcon(fallback)));
+        result->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        result->setAutoRaise(true);
+        result->setFocusPolicy(Qt::StrongFocus);
         buttons->addWidget(result);
         return result;
     };
-    m_enable = button(tr("E&nable"), u"enableOverlay"_s);
-    m_disable = button(tr("&Disable"), u"disableOverlay"_s);
+    m_enable = button(tr("E&nable"), u"enableOverlay"_s, u"dialog-ok-apply"_s, QStyle::SP_DialogApplyButton);
+    m_sync = button(tr("S&ync"), u"syncOverlay"_s, u"folder-sync"_s, QStyle::SP_ArrowDown);
+    m_disable = button(tr("&Disable"), u"disableOverlay"_s, u"dialog-cancel"_s, QStyle::SP_DialogCancelButton);
     m_disable->setToolTip(tr("Keeps the files of the overlay"));
-    m_remove = button(tr("&Remove…"), u"removeOverlay"_s);
+    m_remove = button(tr("&Remove…"), u"removeOverlay"_s, u"edit-delete"_s, QStyle::SP_TrashIcon);
     m_remove->setToolTip(tr("Also deletes the files of the overlay"));
-    m_sync = button(tr("S&ync"), u"syncOverlay"_s);
-    buttons->addStretch();
-    m_add = button(tr("&Add other…"), u"addOverlay"_s);
+    buttons->addSpacing(12);
+    m_add = button(tr("&Add other…"), u"addOverlay"_s, u"list-add"_s, QStyle::SP_FileDialogNewFolder);
     m_add->setToolTip(tr("Adds an overlay that is not on the official list"));
+    buttons->addStretch();
 
-    auto *layout = new QVBoxLayout(this);
-    layout->addLayout(top);
-    layout->addWidget(m_list);
-    layout->addWidget(m_status);
+    auto *left = new QVBoxLayout;
+    left->addLayout(top);
+    left->addWidget(m_list);
+    left->addWidget(m_status);
+    auto *layout = new QHBoxLayout(this);
+    layout->addLayout(left, 1);
     layout->addLayout(buttons);
 
     connect(m_input, &QLineEdit::textChanged, this, &OverlayPage::filter);
@@ -76,13 +89,13 @@ OverlayPage::OverlayPage(QWidget *parent)
         m_status->setText(message);
     });
     const auto selected = [this] { return m_list->selectedItems().value(0)->text(Name); };
-    connect(m_enable, &QPushButton::clicked, this,
+    connect(m_enable, &QToolButton::clicked, this,
             [this, selected] { emit commandRequested({u"overlay"_s, u"enable"_s, selected()}); });
-    connect(m_sync, &QPushButton::clicked, this,
+    connect(m_sync, &QToolButton::clicked, this,
             [this, selected] { emit commandRequested({u"overlay"_s, u"sync"_s, selected()}); });
-    connect(m_disable, &QPushButton::clicked, this, [this] { disableOrRemove(u"disable"_s); });
-    connect(m_remove, &QPushButton::clicked, this, &OverlayPage::confirmRemoval);
-    connect(m_add, &QPushButton::clicked, this, &OverlayPage::showAddDialog);
+    connect(m_disable, &QToolButton::clicked, this, [this] { disableOrRemove(u"disable"_s); });
+    connect(m_remove, &QToolButton::clicked, this, &OverlayPage::confirmRemoval);
+    connect(m_add, &QToolButton::clicked, this, &OverlayPage::showAddDialog);
     updateButtons();
 }
 
