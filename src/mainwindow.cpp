@@ -120,10 +120,8 @@ PackagePage *MainWindow::createUpdatesPage()
         showChecking(false);
         showUpdatable();
     });
-    connect(page, &PackagePage::loading, this, [this, index] {
-        m_tabs->setTabText(index, tr("&Updates (…)"));
-        showChecking(true);
-    });
+    // The tab keeps its last number until the new one is known
+    connect(page, &PackagePage::loading, this, [this] { showChecking(true); });
 
     auto *actions = new QVBoxLayout(m_updateActions);
     actions->setContentsMargins({});

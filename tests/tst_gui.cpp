@@ -302,7 +302,7 @@ private slots:
         // Not the same as no updates
         QVERIFY2(progress->isVisible() && status().startsWith(u"Checking"_s), qPrintable(status()));
         QVERIFY(!button(u"check"_s)->isEnabled() && button(u"sync"_s)->isEnabled());
-        QCOMPARE(tabs->tabText(2), u"&Updates (…)"_s);
+        QCOMPARE(tabs->tabText(2), u"&Updates"_s);
         QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
         QVERIFY(!progress->isVisible());
         QFile up(m_dir.filePath(u"state.up"_s));  // changed in another terminal
@@ -310,6 +310,7 @@ private slots:
         up.close();
         click(u"check"_s);
         QVERIFY(progress->isVisible() && !button(u"check"_s)->isEnabled());
+        QCOMPARE(tabs->tabText(2), u"&Updates (2)"_s);  // the last known number
         QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
         qunsetenv("FAKE_DELAY");
         QVERIFY(button(u"check"_s)->isEnabled());
