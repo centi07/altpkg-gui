@@ -77,6 +77,7 @@ private slots:
         qputenv("FAKE_STATE", m_dir.filePath(u"state"_s).toUtf8());
         QFile::remove(m_dir.filePath(u"state"_s));
         QFile::remove(m_dir.filePath(u"state.up"_s));
+        QFile::remove(m_dir.filePath(u"state.one"_s));
     }
     void cleanup() { m_window.reset(); }
 
@@ -251,7 +252,7 @@ private slots:
     {
         open(u"updatesPage"_s);
         const auto *tabs = m_window->findChild<QTabWidget *>();
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates (1)"_s);
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
         QCOMPARE(cell(0, 2), u"2"_s);
         click(u"upgrade"_s);
@@ -263,7 +264,43 @@ private slots:
         QVERIFY(button(u"upgrade"_s)->isEnabled());
         click(u"check"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates (1)"_s);
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+    }
+
+    void checkedUpdates()
+    {
+        open(u"updatesPage"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        auto *upgrade = m_window->findChild<QPushButton *>(u"upgradeChecked"_s);
+        QVERIFY(!upgrade->isEnabled());
+        // Click on the box itself
+        const auto toggle = [this](int row) {
+            const QModelIndex index = table()->model()->index(row, 0);
+            QStyleOptionViewItem option;
+            option.initFrom(table());
+            option.rect = table()->visualRect(index);
+            option.features = QStyleOptionViewItem::HasCheckIndicator | QStyleOptionViewItem::HasDisplay;
+            const QRect box = table()->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, table());
+            QTest::mouseClick(table()->viewport(), Qt::LeftButton, {}, box.center());
+        };
+        toggle(0);
+        QCOMPARE(upgrade->text(), u"Update &checked (1)"_s);
+        toggle(1);
+        QCOMPARE(upgrade->text(), u"Update &checked (2)"_s);
+        toggle(1);
+        QVERIFY(upgrade->isEnabled());
+        click(u"upgradeChecked"_s);
+        QCOMPARE(terminalStatus(), u"Running: altpkg upgrade sys-libs/glibc"_s);
+        QVERIFY(!upgrade->isEnabled());
+        toggle(1);  // marks can be changed meanwhile
+        QVERIFY(!upgrade->isEnabled());
+        answer(u"y\r"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        QCOMPARE(upgrade->text(), u"Update &checked (1)"_s);  // the other one is still marked
+        QVERIFY(upgrade->isEnabled());
+        // No boxes on the other pages
+        m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
+        QVERIFY(!table()->model()->index(0, 0).data(Qt::CheckStateRole).isValid());
     }
 
     void closeTerminalWhileRunning()

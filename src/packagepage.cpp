@@ -26,6 +26,9 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
 
+    m_model.setCheckable(mode == Updates);
+    connect(&m_model, &QAbstractItemModel::dataChanged, this, &PackagePage::checkedChanged);
+    connect(&m_model, &QAbstractItemModel::modelReset, this, &PackagePage::checkedChanged);
     m_filter.setSourceModel(&m_model);
     m_table->setModel(&m_filter);
     m_table->setSortingEnabled(true);

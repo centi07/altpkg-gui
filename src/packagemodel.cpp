@@ -8,6 +8,10 @@ void PackageModel::setPackages(const QList<Package> &packages)
 {
     beginResetModel();
     m_packages = packages;
+    // Keep the marks of packages that are still there
+    QSet<QString> names;
+    for (const Package &package : packages) names.insert(package.name);
+    m_checked.intersect(names);
     endResetModel();
 }
 
@@ -20,6 +24,34 @@ bool PackageModel::hasOrigins() const
 {
     return std::any_of(m_packages.begin(), m_packages.end(),
                        [this](const Package &package) { return !origin(package).isEmpty(); });
+}
+
+QStringList PackageModel::checkedNames() const
+{
+    QStringList names;
+    for (const Package &package : m_packages) {
+        if (m_checked.contains(package.name)) names.append(package.name);
+    }
+    return names;
+}
+
+bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int role)
+{
+    if (!m_checkable || !index.isValid() || index.column() != Name || role != Qt::CheckStateRole) return false;
+    const QString name = m_packages.at(index.row()).name;
+    if (value.toInt() == Qt::Checked) {
+        m_checked.insert(name);
+    } else {
+        m_checked.remove(name);
+    }
+    emit dataChanged(index, index, {Qt::CheckStateRole});
+    return true;
+}
+
+Qt::ItemFlags PackageModel::flags(const QModelIndex &index) const
+{
+    const Qt::ItemFlags flags = QAbstractTableModel::flags(index);
+    return m_checkable && index.column() == Name ? flags | Qt::ItemIsUserCheckable : flags;
 }
 
 int PackageModel::rowCount(const QModelIndex &parent) const
@@ -37,6 +69,9 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
     if (!index.isValid()) return {};
     const Package &package = m_packages.at(index.row());
     if (role == Qt::ToolTipRole && index.column() == Description) return package.description.toHtmlEscaped();
+    if (role == Qt::CheckStateRole && m_checkable && index.column() == Name) {
+        return m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
+    }
     if (role != Qt::DisplayRole) return {};
     switch (index.column()) {
     case Name: return package.name;

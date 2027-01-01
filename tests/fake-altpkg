@@ -11,14 +11,15 @@ case "$1" in
     distro) echo "${FAKE_DISTRO:-gentoo}"; exit 0 ;;
     clean|purge) [ -t 0 ] || exit 9; exit 0 ;;
     overlay) [ "$2" = list ] || { [ -t 0 ] || exit 9; exit 0; } ;;
-    update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up"; echo synced; exit 0 ;;
+    update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up" "$FAKE_STATE.one"; echo synced; exit 0 ;;
     upgrade)
         [ -t 0 ] || exit 9
         printf 'Upgrade? '
         echo asked >> "$FAKE_LOG"
         read -r answer
         [ "$answer" = y ] || exit 3
-        : > "$FAKE_STATE.up"
+        # Only everything or the first of the two updates
+        if [ $# = 1 ]; then : > "$FAKE_STATE.up"; else : > "$FAKE_STATE.one"; fi
         exit 0 ;;
     install|remove)
         [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
@@ -39,7 +40,9 @@ case "$*" in
         echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
     "list --json --upgradable")
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
-        echo '[{"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}]' ;;
+        echo '[{"name": "sys-libs/zlib", "installed": ["3"], "available": "4", "homepage": "https://z.org"}'
+        [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
+        echo ']' ;;
     "list --json") echo "[$python, $bash]" ;;
     "search --json slow") exec sleep 30 ;;
     "search --json nohome")

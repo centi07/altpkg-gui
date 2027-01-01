@@ -7,8 +7,8 @@ This is an early version.
 
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
-- **Updates**: packages with a newer version, with buttons to check for updates
-  and to upgrade the whole system
+- **Updates**: packages with a newer version; check for updates, then update
+  everything or only the packages you check
 - **Overlays** (Gentoo): enable, disable, remove, sync and add overlays
 - **Cleaning**: delete files and packages that are no longer needed
 - where a package comes from: a binary package or source on Gentoo, pacman or the
@@ -27,7 +27,7 @@ and `Ctrl+Shift+V` copy and paste.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.4.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.5.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

@@ -31,11 +31,14 @@ public:
     const Package *selectedPackage() const;
     // Adds a widget next to the text field
     void addTool(QWidget *widget);
+    // Only the page of updates has check boxes
+    QStringList checkedNames() const { return m_model.checkedNames(); }
     int packageCount() const { return m_model.rowCount(); }
 
 signals:
     void selectionChanged();
     void loaded();
+    void checkedChanged();
 
 private:
     void textChanged();

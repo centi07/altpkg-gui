@@ -3,6 +3,7 @@
 #include "package.h"
 
 #include <QAbstractTableModel>
+#include <QSet>
 #include <QSortFilterProxyModel>
 
 class PackageModel : public QAbstractTableModel
@@ -15,6 +16,10 @@ public:
     // The origin of a package is the one of its installed or of its available version
     explicit PackageModel(bool installedOrigin) : m_installedOrigin(installedOrigin) {}
 
+    // Adds a check box to every package
+    void setCheckable(bool checkable) { m_checkable = checkable; }
+    QStringList checkedNames() const;
+
     void setPackages(const QList<Package> &packages);
     bool hasOrigins() const;  // not on Debian
     const Package &package(int row) const { return m_packages.at(row); }
@@ -22,13 +27,17 @@ public:
     int rowCount(const QModelIndex &parent = {}) const override;
     int columnCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
+    bool setData(const QModelIndex &index, const QVariant &value, int role) override;
+    Qt::ItemFlags flags(const QModelIndex &index) const override;
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
 
 private:
     QString origin(const Package &package) const;
 
     const bool m_installedOrigin;
+    bool m_checkable = false;
     QList<Package> m_packages;
+    QSet<QString> m_checked;
 };
 
 // Keeps the packages with the text in their name or description

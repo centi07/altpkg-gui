@@ -26,6 +26,7 @@ private:
     void reloadCurrent();
     void focusCurrent();
     void setBusy(bool busy);
+    void showCheckedCount();
     void detectDistribution();
     void confirmRemoval(const QString &name);
     PackagePage *createUpdatesPage();
@@ -38,4 +39,7 @@ private:
     TerminalWindow *m_terminal;
     QPushButton *m_check;
     QPushButton *m_upgrade;
+    QPushButton *m_upgradeChecked;
+    PackagePage *m_updates;
+    bool m_busy = false;
 };

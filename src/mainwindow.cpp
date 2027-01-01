@@ -83,6 +83,7 @@ MainWindow::MainWindow(QWidget *parent)
 PackagePage *MainWindow::createUpdatesPage()
 {
     auto *page = new PackagePage(PackagePage::Updates);
+    m_updates = page;
     page->setObjectName("updatesPage"_L1);
     const int index = m_tabs->addTab(page, tr("&Updates"));
     connect(page, &PackagePage::loaded, this, [this, page, index] {
@@ -90,14 +91,23 @@ PackagePage *MainWindow::createUpdatesPage()
         m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
     });
 
-    m_check = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), tr("&Check for updates"));
+    m_check = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), tr("Chec&k for updates"));
     m_check->setObjectName("check"_L1);
     m_check->setToolTip(tr("Downloads the current package lists (altpkg update)"));
     connect(m_check, &QPushButton::clicked, this, [this] { m_terminal->run({u"update"_s}); });
     page->addTool(m_check);
 
+    m_upgradeChecked = new QPushButton;
+    m_upgradeChecked->setObjectName("upgradeChecked"_L1);
+    m_upgradeChecked->setToolTip(tr("Updates only the checked packages and what they need"));
+    connect(m_upgradeChecked, &QPushButton::clicked, this,
+            [this] { m_terminal->run(QStringList{u"upgrade"_s} + m_updates->checkedNames()); });
+    connect(page, &PackagePage::checkedChanged, this, &MainWindow::showCheckedCount);
+    page->addTool(m_upgradeChecked);
+    showCheckedCount();
+
     // Always possible: there may be changes that are not new versions, like USE flags
-    m_upgrade = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("Up&grade system"));
+    m_upgrade = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("Update &all"));
     m_upgrade->setObjectName("upgrade"_L1);
     m_upgrade->setToolTip(tr("Updates all packages (altpkg upgrade)"));
     connect(m_upgrade, &QPushButton::clicked, this, [this] { m_terminal->run({u"upgrade"_s}); });
@@ -141,8 +151,17 @@ void MainWindow::focusCurrent()
     }
 }
 
+void MainWindow::showCheckedCount()
+{
+    const auto count = m_updates->checkedNames().size();
+    m_upgradeChecked->setText(count ? tr("Update &checked (%1)").arg(count) : tr("Update &checked"));
+    m_upgradeChecked->setEnabled(!m_busy && count > 0);
+}
+
 void MainWindow::setBusy(bool busy)
 {
+    m_busy = busy;
+    showCheckedCount();
     m_details->setBusy(busy);
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);
