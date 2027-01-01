@@ -23,6 +23,8 @@ protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
+    int badgeWidth() const;
+
     QString m_badge;
 };
 

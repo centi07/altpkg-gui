@@ -1,5 +1,6 @@
 #include "altpkg.h"
 
+#include <QRegularExpression>
 #include <QJsonDocument>
 #include <QProcess>
 
@@ -29,6 +30,21 @@ void Altpkg::cancel()
         m_process->kill();
     }
     m_process = nullptr;
+}
+
+QString Altpkg::flagConflict(const QString &errors)
+{
+    static const QRegularExpression line(u"^Error: (\\S+) needs '([^']+)', but (.+) says the opposite"_s, QRegularExpression::MultilineOption);
+    QStringList found;
+    for (auto it = line.globalMatch(errors); it.hasNext();) {
+        const QRegularExpressionMatch match = it.next();
+        found.append(tr("%1\n%2 needs: %3").arg(match.captured(3), match.captured(1), match.captured(2)));
+    }
+    found.removeDuplicates();
+    if (found.isEmpty()) return {};
+    return tr("Another file says the opposite:\n\n%1\n\nPortage reads it after the file of altpkg, so these flags would do "
+              "nothing. Change or remove them there first. Nothing was changed.")
+        .arg(found.join("\n\n"_L1));
 }
 
 void Altpkg::query(const QStringList &command, const QStringList &arguments)

@@ -1,8 +1,11 @@
 #include "detailspane.h"
 
+#include <QClipboard>
 #include <QFormLayout>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QLabel>
+#include <QMenu>
 #include <QPushButton>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -172,6 +175,20 @@ void DetailsPane::show(const Package &package)
     m_repository->setText(orDash(package.repository));
     m_homepage->setText(package.homepage.isEmpty() ? orDash({}) : link(package.homepage));
     updateButtons();
+}
+
+void DetailsPane::addActions(QMenu *menu)
+{
+    for (QPushButton *button : {m_install, m_update, m_remove, m_more}) {
+        if (button->isHidden()) continue;
+        QAction *action = menu->addAction(button->icon(), button->text(), button, &QPushButton::click);
+        action->setObjectName(button->objectName() + "Action"_L1);
+        action->setEnabled(button->isEnabled());
+    }
+    menu->addSeparator();
+    QAction *copy = menu->addAction(QIcon::fromTheme(u"edit-copy"_s), tr("&Copy name"), this,
+                                    [name = m_package.name] { QGuiApplication::clipboard()->setText(name); });
+    copy->setObjectName("copyName"_L1);
 }
 
 void DetailsPane::setBusy(bool busy)

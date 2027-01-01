@@ -32,11 +32,17 @@ void SideButton::setBadge(const QString &badge)
     update();
 }
 
+// At least a circle
+int SideButton::badgeWidth() const
+{
+    return qMax(fontMetrics().height() + 2, fontMetrics().horizontalAdvance(m_badge) + Space);
+}
+
 QSize SideButton::sizeHint() const
 {
     const QFontMetrics metrics = fontMetrics();
     int width = Space + IconSize + Space + metrics.size(Qt::TextShowMnemonic, text()).width() + Space;
-    if (!m_badge.isEmpty()) width += metrics.horizontalAdvance(m_badge) + 2 * Space;
+    if (!m_badge.isEmpty()) width += badgeWidth() + Space;
     return {width, qMax(IconSize, metrics.height()) + 14};
 }
 
@@ -71,7 +77,7 @@ void SideButton::paintEvent(QPaintEvent *)
     int right = width() - Space;
     if (!m_badge.isEmpty()) {
         const int size = fontMetrics().height() + 2;
-        const int wide = qMax(size, fontMetrics().horizontalAdvance(m_badge) + Space);
+        const int wide = badgeWidth();
         const QRect area = place({right - wide, (height() - size) / 2, wide, size});
         painter.setPen(Qt::NoPen);
         painter.setBrush(highlight);

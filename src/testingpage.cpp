@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
@@ -16,6 +17,7 @@ enum Role { InUseRole = Qt::UserRole, UninstalledRole };
 TestingPage::TestingPage(Kind kind, QWidget *parent)
     : QWidget(parent), m_kind(kind), m_list(new QTreeWidget), m_status(new QLabel),
       m_select(new QPushButton(tr("Select &not installed"))),
+      m_edit(new QPushButton(QIcon::fromTheme(u"document-edit"_s), tr("&Change flags…"))),
       m_remove(new QPushButton(QIcon::fromTheme(u"edit-delete"_s), tr("&Remove from the list…")))
 {
     const bool testing = kind == Testing;
@@ -35,11 +37,16 @@ TestingPage::TestingPage(Kind kind, QWidget *parent)
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
     m_select->setObjectName(testing ? "selectUninstalled"_L1 : "selectUninstalledUse"_L1);
+    m_edit->setObjectName(testing ? "editTesting"_L1 : "editUse"_L1);
+    m_edit->setToolTip(tr("Shows all USE flags of the selected package, to turn them on and off. Not for entries with a "
+                          "version, a slot or a *."));
+    m_edit->setVisible(!testing);
     m_remove->setObjectName(testing ? "removeTesting"_L1 : "removeUse"_L1);
 
     auto *buttons = new QHBoxLayout;
     buttons->addWidget(m_status, 1);
     buttons->addWidget(m_select);
+    buttons->addWidget(m_edit);
     buttons->addWidget(m_remove);
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(text);
@@ -49,6 +56,12 @@ TestingPage::TestingPage(Kind kind, QWidget *parent)
     connect(m_list, &QTreeWidget::itemSelectionChanged, this, &TestingPage::updateButtons);
     connect(m_select, &QPushButton::clicked, this, &TestingPage::selectUninstalled);
     connect(m_remove, &QPushButton::clicked, this, &TestingPage::confirmRemoval);
+    connect(m_edit, &QPushButton::clicked, this, &TestingPage::edit);
+    if (!testing) {
+        connect(m_list, &QTreeWidget::itemDoubleClicked, this, [this](const QTreeWidgetItem *item) {
+            if (item->parent()) edit();
+        });
+    }
     connect(&m_altpkg, &Altpkg::finished, this, &TestingPage::showEntries);
     connect(&m_altpkg, &Altpkg::failed, this, [this](const QString &message) {
         showEntries({});
@@ -148,6 +161,7 @@ void TestingPage::updateButtons()
     }
     m_select->setEnabled(ready && uninstalled);
     m_remove->setEnabled(ready && !selectedNames().isEmpty());
+    m_edit->setEnabled(!editableName().isEmpty());  // the window itself waits before it saves
 }
 
 void TestingPage::selectUninstalled()
@@ -160,6 +174,21 @@ void TestingPage::selectUninstalled()
         }
     }
     m_list->setFocus();
+}
+
+// The selected package, if it is only one. The window of a package knows nothing of entries
+// like "=category/name-1" and "*/*".
+QString TestingPage::editableName() const
+{
+    static const QRegularExpression plain(u"^\\w[\\w+.-]*/\\w[\\w+-]*$"_s);
+    const QStringList names = selectedNames();
+    return m_kind == UseFlags && names.size() == 1 && plain.match(names.first()).hasMatch() ? names.first() : QString();
+}
+
+void TestingPage::edit()
+{
+    const QString name = editableName();
+    if (!name.isEmpty()) emit editRequested(name, !selectedNames(true).isEmpty());
 }
 
 void TestingPage::confirmRemoval()

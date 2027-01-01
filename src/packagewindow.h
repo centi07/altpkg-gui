@@ -23,6 +23,7 @@ public:
     explicit PackageWindow(QWidget *parent = nullptr);
 
     void setPackage(const QString &name, bool installed);
+    void showFlags(const QString &name, bool installed);
     void reload();
     // Packages have changed. The history stays, because it may need the password.
     void refresh();

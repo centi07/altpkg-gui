@@ -71,7 +71,9 @@ FlagsPage::FlagsPage(QWidget *parent)
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
         if (!success) {
             if (m_saving != m_package) reload();
-            m_status->setText(tr("Not saved: %1").arg(reason));
+            const QString conflict = Altpkg::flagConflict(reason);
+            m_status->setText(conflict.isEmpty() ? tr("Not saved: %1").arg(reason) : tr("Not saved"));
+            if (!conflict.isEmpty()) refuse(conflict);
             return updateButtons();  // keep the changes, so that one can try again
         }
         const QString name = m_saving;
@@ -292,6 +294,7 @@ void FlagsPage::explain(const QString &errors)
     m_works = false;
     showCount();
     updateButtons();
+    if (const QString conflict = Altpkg::flagConflict(errors); !conflict.isEmpty()) return refuse(conflict);
     auto *box = new QMessageBox(QMessageBox::Warning, tr("USE flags"), tr("emerge cannot install %1 with these flags.").arg(m_package),
                                 QMessageBox::Cancel, this);
     box->setObjectName("flagProblem"_L1);
@@ -304,6 +307,19 @@ void FlagsPage::explain(const QString &errors)
     auto *anyway = box->addButton(tr("Save anyway"), QMessageBox::DestructiveRole);
     box->setDefaultButton(QMessageBox::Cancel);
     connect(anyway, &QPushButton::clicked, this, &FlagsPage::save);
+    box->open();
+}
+
+// Here saving anyway would fail too
+void FlagsPage::refuse(const QString &conflict)
+{
+    auto *box = new QMessageBox(QMessageBox::Warning, tr("USE flags"), tr("These flags of %1 cannot be saved.").arg(m_package),
+                                QMessageBox::Close, this);
+    box->setObjectName("flagConflict"_L1);
+    box->setTextFormat(Qt::PlainText);
+    box->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    box->setInformativeText(conflict);
+    box->setAttribute(Qt::WA_DeleteOnClose);
     box->open();
 }
 

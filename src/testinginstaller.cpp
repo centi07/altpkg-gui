@@ -12,7 +12,7 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
     connect(&m_altpkg, &Altpkg::finished, this, &TestingInstaller::confirm);
     connect(&m_altpkg, &Altpkg::failed, this,
             [this](const QString &message) {
-                if (!m_isTesting) return install();  // the terminal shows what is wrong
+                if (!m_isTesting && Altpkg::flagConflict(message).isEmpty()) return install();  // the terminal shows what is wrong
                 fail(tr("%1 cannot be installed.").arg(names()), message);
             });
     connect(&m_plan, &Altpkg::finished, this, [this](const QJsonArray &installs) {
@@ -138,10 +138,11 @@ void TestingInstaller::confirm(const QJsonArray &needed)
 void TestingInstaller::fail(const QString &text, const QString &reason)
 {
     emit busyChanged(false);
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Testing branch"), text, QMessageBox::Close, m_window);
+    const QString conflict = Altpkg::flagConflict(reason);
+    auto *box = new QMessageBox(QMessageBox::Warning, conflict.isEmpty() ? tr("Testing branch") : tr("USE flags"), text, QMessageBox::Close, m_window);
     box->setObjectName("testingError"_L1);
     box->setTextFormat(Qt::PlainText);
-    box->setInformativeText(reason);
+    box->setInformativeText(conflict.isEmpty() ? reason : conflict);
     box->setAttribute(Qt::WA_DeleteOnClose);
     box->open();
 }

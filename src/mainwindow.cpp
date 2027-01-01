@@ -99,6 +99,13 @@ MainWindow::MainWindow(QWidget *parent)
         connect(page, &PackagePage::selectionChanged, this, [this, page] {
             if (page == currentPackages()) showDetails();
         });
+        connect(page, &PackagePage::menuRequested, this, [this](const QPoint &position) {
+            auto *menu = new QMenu(this);
+            menu->setObjectName("packageMenu"_L1);
+            menu->setAttribute(Qt::WA_DeleteOnClose);
+            m_details->addActions(menu);
+            menu->popup(position);
+        });
     }
     const auto nextPage = [this](int step) {
         int index = m_tabs->currentIndex();
@@ -119,6 +126,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_accepted, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_useFlags, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_useFlags, &TestingPage::editRequested, this, [this](const QString &name, bool isInstalled) {
+        openWindow(m_more);
+        m_more->showFlags(name, isInstalled);
+    });
     connect(m_security, &SecurityPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(new QShortcut(QKeySequence::Refresh, m_security), &QShortcut::activated, m_security, &SecurityPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);

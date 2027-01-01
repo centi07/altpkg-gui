@@ -32,7 +32,8 @@ is finished.
 - where a package comes from: a binary package or source on Gentoo, pacman or the
   AUR on Arch
 - versions, repository, description and homepage of the selected package
-- **Install**, **Update** and **Remove** the selected package
+- **Install**, **Update** and **Remove** the selected package, also with a right click on it in
+  the list, where you can copy its name too
 - **More** (Gentoo): a window with all USE flags of the selected package and what they do. You
   can turn them on and off, and go back to the default. Before anything is written to
   `package.use`, emerge has to say whether the package can be installed with them. It can be
@@ -43,7 +44,8 @@ is finished.
   what has to be added to `package.accept_keywords` and `package.use` and what is installed
   again because of it, adds it and installs them
 - **Testing** and **USE flags** (Gentoo): these entries by category, to remove them after
-  uninstalling a package. Removing a package also asks about them.
+  uninstalling a package. Removing a package also asks about them. **Change flags** or a double
+  click opens all USE flags of a package, to turn them on and off.
 
 **Menu** at the bottom of the side bar has the rest:
 

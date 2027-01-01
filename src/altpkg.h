@@ -18,6 +18,9 @@ public:
 
     // The ALTPKG variable selects another program, for example a fresh build
     static QString program();
+    // If altpkg refuses USE flags because another file of package.use says the opposite: which
+    // one and what to do. Else empty.
+    static QString flagConflict(const QString &errors);
 
     void query(const QStringList &command, const QStringList &arguments = {});
     void cancel();

@@ -32,10 +32,11 @@ case "$1" in
             list)
                 [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
                 [ ! -e "$FAKE_STATE.use" ] || { echo "[]"; exit 0; }
-                echo '[{"name": "dev-libs/a", "use": "x -y", "group": "dev-libs", "installed": false}, {"name": "dev-libs/a", "use": "VIDEO: z", "group": "dev-libs", "installed": false}]' ;;
+                echo '[{"name": "dev-libs/a", "use": "x -y", "group": "dev-libs", "installed": false}, {"name": "dev-libs/a", "use": "VIDEO: z", "group": "dev-libs", "installed": false},'
+                echo '{"name": "=dev-libs/v-1", "use": "x", "group": "dev-libs", "installed": false}]' ;;
             remove) : > "$FAKE_STATE.use" ;;
             --json)
-                [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "masked <b>" >&2; exit 1; }
+                [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "${FAKE_FLAGS:-masked <b>}" >&2; exit 1; }
                 [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }
                 case "$3" in
                     */multi-*) echo '[{"name": "dev-libs/y", "version": "1", "repository": "gentoo", "keyword": null, "use": "a", "rebuild": false, "source": "source"}]' ;;

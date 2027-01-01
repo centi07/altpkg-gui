@@ -46,6 +46,7 @@ private:
     void check(bool rebuild);
     void confirm(const QJsonArray &installs);
     void explain(const QString &errors);
+    void refuse(const QString &conflict);
     void save();
 
     QString m_package;

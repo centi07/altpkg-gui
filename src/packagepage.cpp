@@ -136,6 +136,13 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     });
     connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             &PackagePage::selectionChanged);
+    m_table->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_table, &QWidget::customContextMenuRequested, this, [this](const QPoint &position) {
+        const QModelIndex index = m_table->indexAt(position);
+        if (!index.isValid()) return;
+        m_table->selectRow(index.row());
+        emit menuRequested(m_table->viewport()->mapToGlobal(position));
+    });
     if (mode == Search) showPrompt();
 }
 

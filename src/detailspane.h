@@ -8,6 +8,7 @@
 
 class QFormLayout;
 class QLabel;
+class QMenu;
 
 // Shows everything known about one package
 class DetailsPane : public QWidget
@@ -26,6 +27,8 @@ public:
     void setUpdatable(bool updatable);
     // Not on every distribution
     void showMore(bool possible) { m_more->setVisible(possible); }
+    // What the buttons do, and to copy the name
+    void addActions(QMenu *menu);
 
 signals:
     void installRequested(const QString &name);

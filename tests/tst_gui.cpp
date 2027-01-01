@@ -9,6 +9,8 @@
 
 #include <qtermwidget.h>
 
+#include <QGuiApplication>
+#include <QClipboard>
 #include <QAbstractButton>
 #include <QAction>
 #include <QCheckBox>
@@ -1029,6 +1031,63 @@ private slots:
             if (choice->text() == "Save anyway"_L1) choice->click();
         }
         QTRY_VERIFY(log().contains(u"use --json app-shells/bash"_s));
+
+        // A later file would win, so there is no way to save it anyway
+        QTRY_VERIFY(m_window->findChild<QMessageBox *>(u"testingDialog"_s));
+        m_window->findChild<QMessageBox *>(u"testingDialog"_s)->reject();
+        QTRY_COMPARE(state(), u"USE flags: 3"_s);
+        list->topLevelItem(0)->setCheckState(0, Qt::Checked);
+        qputenv("FAKE_FLAGS", "Error: app-shells/bash needs 'X', but /etc/portage/package.use/zz says the opposite, and more.");
+        QTRY_VERIFY(button(u"saveFlags"_s)->isEnabled());
+        click(u"saveFlags"_s);
+        const auto conflict = [this] { return m_window->findChild<QMessageBox *>(u"flagConflict"_s); };
+        QTRY_VERIFY(conflict());
+        QVERIFY(conflict()->informativeText().contains(u"\n\n/etc/portage/package.use/zz\napp-shells/bash needs: X\n\n"_s));
+        QVERIFY(!problem() && conflict()->buttons().size() == 1);
+        conflict()->reject();
+        QCOMPARE(state(), u"USE flags: 3 · changes that are not saved: 1"_s);
+        qunsetenv("FAKE_FLAGS");
+    }
+
+    void contextMenu()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QTRY_VERIFY(!button(u"more"_s)->isHidden());  // once the distribution is known
+        const auto menu = [this] { return m_window->findChild<QMenu *>(u"packageMenu"_s); };
+        const auto point = [this](int row) { return table()->visualRect(table()->model()->index(row, 1)).center(); };
+        const auto names = [&] {
+            QStringList names;
+            for (const QAction *action : menu()->actions()) {
+                if (!action->isSeparator()) names.append(action->objectName());
+            }
+            return names.join(u' ');
+        };
+        emit table()->customContextMenuRequested(QPoint(5, table()->viewport()->height() - 2));
+        QVERIFY(!menu());  // below the packages
+        emit table()->customContextMenuRequested(point(1));
+        QVERIFY(menu() && menu()->isVisible());
+        QCOMPARE(detail(u"name"_s), u"python"_s);
+        QCOMPARE(names(), u"removeAction moreAction copyName"_s);
+        menu()->findChild<QAction *>(u"copyName"_s)->trigger();
+        QCOMPARE(QGuiApplication::clipboard()->text(), u"dev-lang/python"_s);
+        menu()->close();
+        QTRY_VERIFY(!menu());
+        emit table()->customContextMenuRequested(point(0));
+        menu()->findChild<QAction *>(u"moreAction"_s)->trigger();
+        auto *window = m_window->findChild<QWidget *>(u"packageWindow"_s);
+        QVERIFY(window->isVisible());
+        QCOMPARE(window->windowTitle(), u"app-shells/bash"_s);
+        menu()->findChild<QAction *>(u"removeAction"_s)->trigger();
+        QVERIFY(m_window->findChild<QMessageBox *>()->text().contains(u"app-shells/bash"_s));
+        m_window->findChild<QMessageBox *>()->reject();
+
+        openTool();
+        emit table()->customContextMenuRequested(point(0));
+        QVERIFY(names().startsWith("installAction"_L1));
+        menu()->findChild<QAction *>(u"installAction"_s)->trigger();
+        answer(u"n\r"_s);
+        QVERIFY(log().contains(u"install tool"_s));
     }
 
     void plainOutput()
@@ -1576,18 +1635,46 @@ private slots:
         click(u"install"_s);
         answer(u"n\r"_s);
         QVERIFY(!m_window->findChild<QMessageBox *>());
+        // but not why altpkg does not set the flags
+        qputenv("FAKE_FLAGS", "Error: dev-libs/y needs '-b', but /etc/portage/package.use/zz says the opposite, and more.");
+        QTRY_VERIFY(button(u"install"_s)->isEnabled());
+        click(u"install"_s);
+        const auto refusal = [this] { return m_window->findChild<QMessageBox *>(u"testingError"_s); };
+        QTRY_VERIFY(refusal());
+        QVERIFY(refusal()->informativeText().contains(u"package.use/zz\ndev-libs/y needs: -b"_s));
+        refusal()->reject();
+        qunsetenv("FAKE_FLAGS");
         qunsetenv("FAKE_FAIL");
 
         showPage(u"usePage"_s);
         m_page = m_window->findChild<QWidget *>(u"usePage"_s);
-        QTRY_COMPARE(status(), u"Entries: 2"_s);
+        QTRY_COMPARE(status(), u"Entries: 3"_s);
         auto *list = m_window->findChild<QTreeWidget *>(u"useList"_s);
-        QCOMPARE(list->topLevelItem(0)->child(0)->text(1), u"x -y"_s);
+        // The window of a package changes its flags, but not for a single version
+        QVERIFY(!button(u"editUse"_s)->isEnabled());
+        for (int i = 0; i < 3; i++) {
+            QTreeWidgetItem *item = list->topLevelItem(0)->child(i);
+            list->setCurrentItem(item);
+            QCOMPARE(button(u"editUse"_s)->isEnabled(), item->text(0) == "dev-libs/a"_L1);
+        }
+        list->setCurrentItem(list->topLevelItem(0)->child(1));
+        auto *window = m_window->findChild<QWidget *>(u"packageWindow"_s);
+        window->findChild<QTabWidget *>()->setCurrentIndex(3);
+        click(u"editUse"_s);
+        QVERIFY(window->isVisible() && window->windowTitle() == "dev-libs/a"_L1);
+        QCOMPARE(window->findChild<QTabWidget *>()->currentIndex(), 0);
+        QTRY_VERIFY(log().contains(u"use flags --json dev-libs/a"_s));
+        QVERIFY(log().filter(u"history"_s).isEmpty());  // it may need the password
+        window->close();
+        emit list->itemDoubleClicked(list->topLevelItem(0)->child(1), 0);
+        QVERIFY(window->isVisible());
+        window->close();
+        QCOMPARE(list->topLevelItem(0)->child(1)->text(1), u"x -y"_s);
         QTRY_VERIFY(button(u"selectUninstalledUse"_s)->isEnabled());
         click(u"selectUninstalledUse"_s);
         click(u"removeUse"_s);
         QTRY_COMPARE(status(), u"No USE flags are set for single packages."_s);
-        QCOMPARE(log().count(u"use remove dev-libs/a"_s), 1);
+        QCOMPARE(log().count(u"use remove =dev-libs/v-1 dev-libs/a"_s), 1);
     }
 
     void overlays()

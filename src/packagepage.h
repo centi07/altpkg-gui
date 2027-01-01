@@ -54,6 +54,8 @@ signals:
     void loading();
     void loaded();
     void checkedChanged();
+    // A right click on a package, which is selected then
+    void menuRequested(const QPoint &position);
 
 private:
     void textChanged();

@@ -104,6 +104,15 @@ void PackageWindow::setPackage(const QString &name, bool installed)
     load();
 }
 
+void PackageWindow::showFlags(const QString &name, bool installed)
+{
+    // Without loading the old package again
+    m_tabs->blockSignals(true);
+    m_tabs->setCurrentIndex(Flags);
+    m_tabs->blockSignals(false);
+    setPackage(name, installed);
+}
+
 void PackageWindow::reload()
 {
     m_loaded[m_tabs->currentIndex()] = false;
