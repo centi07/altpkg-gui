@@ -57,6 +57,28 @@ and `Ctrl+Shift+V` copy and paste.
 `Ctrl+F` goes to the text field, `F5` loads the list again. The lists also notice
 when you install, remove or sync something in another terminal.
 
+## Installation
+
+On Gentoo it is in the overlay [gentoo-centi07](https://github.com/centi07/gentoo-centi07),
+together with altpkg:
+
+```sh
+sudo emerge --ask --noreplace app-eselect/eselect-repository dev-vcs/git
+sudo eselect repository add gentoo-centi07 git https://github.com/centi07/gentoo-centi07.git
+sudo emaint sync -r gentoo-centi07
+sudo emerge --ask app-portage/altpkg-gui
+```
+
+This installs the stable version. For the newest one, accept the testing branch first:
+
+```sh
+echo 'app-portage/altpkg ~amd64' | sudo tee -a /etc/portage/package.accept_keywords/altpkg
+echo 'app-portage/altpkg-gui ~amd64' | sudo tee -a /etc/portage/package.accept_keywords/altpkg
+```
+
+New versions then come with `altpkg update` and `altpkg upgrade`, like for any other package.
+On other distributions, build it from source.
+
 ## Build
 
 Needs Qt 6.4 or newer (with Linguist tools),
