@@ -17,6 +17,8 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPainter>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QStackedWidget>
@@ -30,6 +32,24 @@
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
+
+// Like Breeze: fills every second item, with a clip of its own
+class AlternateStyle : public QProxyStyle
+{
+public:
+    AlternateStyle() : QProxyStyle(u"Fusion"_s) {}
+    void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
+    {
+        const auto *item = qstyleoption_cast<const QStyleOptionViewItem *>(option);
+        if (element == CE_ItemViewItem && item && item->features.testFlag(QStyleOptionViewItem::Alternate)) {
+            painter->save();
+            painter->setClipRect(item->rect);
+            painter->fillRect(item->rect, item->palette.alternateBase());
+            painter->restore();
+        }
+        QProxyStyle::drawControl(element, option, painter, widget);
+    }
+};
 
 class TestGui : public QObject
 {
@@ -66,6 +86,30 @@ private:
     QString detail(const QString &name) { return m_window->findChild<QLabel *>(name)->text(); }
     QWidget *button(const QString &name) { return m_window->findChild<QAbstractButton *>(name); }
     void click(const QString &name) { QTest::mouseClick(button(name), Qt::LeftButton); }
+    // The color of the check box in a row
+    static QString boxColor(QAbstractItemView *view, int row)
+    {
+        const QImage image = view->grab().toImage();
+        const QRect rect = view->visualRect(view->model()->index(row, 0)).translated(view->viewport()->pos());
+        QMap<QString, int> counts;
+        for (int y = rect.top(); y <= rect.bottom(); y++) {
+            for (int x = rect.left(); x < rect.left() + 30; x++) {
+                const QColor color = image.pixelColor(x, y);
+                // Near enough: the edges are blended with the background
+                const auto isLike = [&](int red, int green, int blue) {
+                    return qAbs(color.red() - red) + qAbs(color.green() - green) + qAbs(color.blue() - blue) < 60;
+                };
+                if (isLike(0x38, 0x8e, 0x3c)) counts[u"green"_s]++;
+                if (isLike(0x19, 0x76, 0xd2)) counts[u"blue"_s]++;
+                if (isLike(0xd3, 0x2f, 0x2f)) counts[u"red"_s]++;
+            }
+        }
+        QStringList found;
+        for (const auto &[name, count] : counts.asKeyValueRange()) {
+            if (count > 15) found.append(name);
+        }
+        return found.join(u' ');
+    }
     QDialog *plan() { return m_window->findChild<QDialog *>(u"planDialog"_s); }
     // Changes the check box of a package, if it has one
     bool check(const QString &name, bool on = true)
@@ -178,8 +222,8 @@ private slots:
         table()->selectRow(0);
         QVERIFY(m_window->findChild<QLabel *>(u"name"_s)->isVisible());
         QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
-        QCOMPARE(detail(u"installed"_s), u"5.3 (built from source)"_s);
-        QCOMPARE(detail(u"available"_s), u"5.3 (binary package)"_s);
+        QCOMPARE(detail(u"installed"_s), u"5.3 (src)"_s);
+        QCOMPARE(detail(u"available"_s), u"5.3 (bin)"_s);
         QCOMPARE(m_window->findChild<QLabel *>(u"description"_s)->textFormat(), Qt::PlainText);
         QCOMPARE(detail(u"homepage"_s).remove(u'\u200B'), u"<a href=\"https://e.org/?a&amp;b\">https://e.org/?a&amp;b</a>"_s);
         table()->selectRow(1);
@@ -426,6 +470,8 @@ private slots:
         QCOMPARE(upgrade->text(), u"Update &checked (1)"_s);
         toggle(1);
         QCOMPARE(upgrade->text(), u"Update &checked (2)"_s);
+        QCOMPARE(boxColor(table(), 0), u"blue"_s);
+        QCOMPARE(boxColor(table(), 1), u"blue"_s);
         toggle(1);
         QVERIFY(upgrade->isEnabled());
         click(u"upgradeChecked"_s);
@@ -967,6 +1013,34 @@ private slots:
         QTRY_VERIFY(bar->text().startsWith("Check"_L1));
     }
 
+    void namesAreVisible()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QTRY_VERIFY(m_window->findChild<QWidget *>(u"queueBar"_s)->isVisible());
+        AlternateStyle style;
+        table()->setStyle(&style);
+        table()->viewport()->setStyle(&style);
+        const auto textPixels = [this](int row) {
+            const QRect rect = table()->visualRect(table()->model()->index(row, 0)).adjusted(30, 2, -2, -2);
+            const QImage image = table()->viewport()->grab(rect).toImage();
+            int count = 0;
+            for (int y = 0; y < image.height(); y++) {
+                for (int x = 0; x < image.width(); x++) count += qAbs(image.pixelColor(x, y).lightness() - image.pixelColor(0, 0).lightness()) > 80;
+            }
+            return count;
+        };
+        for (const bool selected : {false, true}) {
+            for (int row = 0; row < 2; row++) {
+                if (selected) table()->selectRow(row);
+                QVERIFY2(textPixels(row) > 50, qPrintable(QString::number(row)));
+                QVERIFY(boxColor(table(), row).contains(u"red"_s));  // the selection is blue
+            }
+        }
+        table()->viewport()->setStyle(nullptr);
+        table()->setStyle(nullptr);
+    }
+
     void removeFromSearch()
     {
         open();
@@ -984,16 +1058,8 @@ private slots:
         QCOMPARE(text(), u"To remove: 1"_s);
         QCOMPARE(state(installed), int(Qt::Checked));
         QCOMPARE(state(table()), int(Qt::Checked));
-        // Red, unlike the box of a package to install
-        const auto red = [](QTableView *view, int row) {
-            const QImage image = view->viewport()->grab(view->visualRect(view->model()->index(row, 0))).toImage();
-            int count = 0;
-            for (int y = 0; y < image.height(); y++) {
-                for (int x = 0; x < image.width(); x++) count += image.pixelColor(x, y) == QColor(0xd3, 0x2f, 0x2f);
-            }
-            return count;
-        };
-        QVERIFY(red(table(), 0) > 40);
+        QCOMPARE(boxColor(table(), 0), u"red"_s);
+        QCOMPARE(boxColor(installed, 1), u"red"_s);  // also if it is not checked
         // Both ways
         QVERIFY(installed->model()->setData(installed->model()->index(0, 0), Qt::Unchecked, Qt::CheckStateRole));
         QCOMPARE(state(table()), int(Qt::Unchecked));
@@ -1003,7 +1069,11 @@ private slots:
         type(u"multi-a"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-a"_s);
         QVERIFY(check(u"x/multi-a"_s));
-        QCOMPARE(red(table(), 1), 0);
+        QCOMPARE(boxColor(table(), 1), u"green"_s);
+        click(u"showQueue"_s);
+        auto *queue = m_window->findChild<QListWidget *>(u"queue"_s);
+        QCOMPARE(boxColor(queue, 0), u"green"_s);
+        QCOMPARE(boxColor(queue, 1), u"red"_s);
         QCOMPARE(text(), u"To install: 1 · To remove: 1"_s);
         // With the keyboard
         table()->setFocus();

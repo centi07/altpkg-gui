@@ -149,7 +149,10 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
     if (role == Qt::ToolTipRole && index.column() == Name && m_checks != CheckUpdates && isCheckable(package)) {
         return m_checks == CheckRemovals || isRemoval(package) ? tr("Check it to remove it") : tr("Check it to install it");
     }
-    if (role == CheckDelegate::RemovalRole) return m_checks == CheckRemovals || isRemoval(package);
+    if (role == CheckDelegate::ActionRole) {
+        if (m_checks == CheckUpdates) return CheckDelegate::Update;
+        return m_checks == CheckRemovals || isRemoval(package) ? CheckDelegate::Remove : CheckDelegate::Install;
+    }
     if (role == Qt::CheckStateRole && index.column() == Name && isCheckable(package)) {
         return (isRemoval(package) ? m_removals : this)->m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
     }

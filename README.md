@@ -11,7 +11,7 @@ is finished.
   several packages to remove them together.
 - **Search**: packages from the repositories. On Gentoo you can check several packages,
   also in different searches, to install them together, or to remove those that are
-  installed, which have a red check box.
+  installed.
 - **Queue** (Gentoo): the packages you checked on these two pages wait at the bottom of the
   window. **Apply** shows everything that would be installed, with the dependencies, and
   what would be removed, and asks once for all of it. **Cancel** empties the queue.
@@ -19,6 +19,8 @@ is finished.
   packages you check.
   Newer versions that are held back are gray, on Gentoo with the packages that
   hold them back.
+- The color of a check box shows what it does: green installs, blue updates and red
+  removes a package.
 - **Categories** (Gentoo and Debian): only games, internet and so on, also to browse
   everything in the repositories
 - a reminder of unread news of Gentoo, with a window to read them

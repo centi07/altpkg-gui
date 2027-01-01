@@ -116,16 +116,6 @@
         <translation>&amp;Usuń</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="121"/>
-        <source>%1 (binary package)</source>
-        <translation>%1 (paczka binarna)</translation>
-    </message>
-    <message>
-        <location filename="../src/detailspane.cpp" line="122"/>
-        <source>%1 (built from source)</source>
-        <translation>%1 (ze źródeł)</translation>
-    </message>
-    <message>
         <location filename="../src/detailspane.cpp" line="127"/>
         <source>no</source>
         <translation>nie</translation>
@@ -623,42 +613,42 @@
         <translation>Zaznacz, aby zainstalować</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="171"/>
+        <location filename="../src/packagemodel.cpp" line="174"/>
         <source>Where the installed version came from</source>
         <translation>Skąd pochodzi zainstalowana wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="172"/>
+        <location filename="../src/packagemodel.cpp" line="175"/>
         <source>Where the available version would come from</source>
         <translation>Skąd będzie pochodzić dostępna wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="176"/>
+        <location filename="../src/packagemodel.cpp" line="179"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="177"/>
+        <location filename="../src/packagemodel.cpp" line="180"/>
         <source>Installed</source>
         <translation>Zainstalowana</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="178"/>
+        <location filename="../src/packagemodel.cpp" line="181"/>
         <source>Available</source>
         <translation>Dostępna</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="179"/>
+        <location filename="../src/packagemodel.cpp" line="182"/>
         <source>Origin</source>
         <translation>Pochodzenie</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="180"/>
+        <location filename="../src/packagemodel.cpp" line="183"/>
         <source>Repository</source>
         <translation>Repozytorium</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="181"/>
+        <location filename="../src/packagemodel.cpp" line="184"/>
         <source>Description</source>
         <translation>Opis</translation>
     </message>

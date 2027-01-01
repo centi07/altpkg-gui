@@ -118,8 +118,8 @@ void DetailsPane::show(const Package &package)
     m_package = package;
     const auto orDash = [](const QString &text) { return text.isEmpty() ? u"–"_s : text; };
     const auto withOrigin = [](const QString &version, const QString &origin) {
-        if (origin == "binary"_L1) return tr("%1 (binary package)").arg(version);
-        if (origin == "source"_L1) return tr("%1 (built from source)").arg(version);
+        if (origin == "binary"_L1) return u"%1 (bin)"_s.arg(version);
+        if (origin == "source"_L1) return u"%1 (src)"_s.arg(version);
         return origin.isEmpty() ? version : u"%1 (%2)"_s.arg(version, originName(origin));
     };
     m_name->setText(package.name);

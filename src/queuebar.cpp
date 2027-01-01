@@ -58,16 +58,16 @@ void QueueBar::setPackages(const QStringList &installs, const QStringList &remov
     m_removals = removals;
     const QSignalBlocker blocker(m_list);
     m_list->clear();
-    const auto add = [this](const QStringList &names, const QString &icon, const QString &text, bool isRemoval) {
+    const auto add = [this](const QStringList &names, const QString &icon, const QString &text, CheckDelegate::Action action) {
         for (const QString &name : names) {
             auto *item = new QListWidgetItem(QIcon::fromTheme(icon), text.arg(name), m_list);
             item->setData(Qt::UserRole, name);
-            item->setData(CheckDelegate::RemovalRole, isRemoval);
+            item->setData(CheckDelegate::ActionRole, action);
             item->setCheckState(Qt::Checked);
         }
     };
-    add(installs, u"list-add"_s, tr("Install %1"), false);
-    add(removals, u"list-remove"_s, tr("Remove %1"), true);
+    add(installs, u"list-add"_s, tr("Install %1"), CheckDelegate::Install);
+    add(removals, u"list-remove"_s, tr("Remove %1"), CheckDelegate::Remove);
     update();
 }
 
