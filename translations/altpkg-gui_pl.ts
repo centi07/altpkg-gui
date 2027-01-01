@@ -169,58 +169,58 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="42"/>
+        <location filename="../src/mainwindow.cpp" line="43"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="43"/>
+        <location filename="../src/mainwindow.cpp" line="44"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="46"/>
+        <location filename="../src/mainwindow.cpp" line="48"/>
         <source>C&amp;leaning</source>
         <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="215"/>
-        <location filename="../src/mainwindow.cpp" line="218"/>
+        <location filename="../src/mainwindow.cpp" line="210"/>
+        <location filename="../src/mainwindow.cpp" line="213"/>
         <source>&amp;Updates</source>
         <translation>&amp;Aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="218"/>
+        <location filename="../src/mainwindow.cpp" line="213"/>
         <source>&amp;Updates (%1)</source>
         <translation>&amp;Aktualizacje (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="267"/>
+        <location filename="../src/mainwindow.cpp" line="262"/>
         <source>Looks for updates in the package lists you already have, without downloading anything</source>
         <translation>Szuka aktualizacji w pobranych już listach pakietów, niczego nie pobiera</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="273"/>
+        <location filename="../src/mainwindow.cpp" line="268"/>
         <source>S&amp;ynchronize repositories</source>
         <translation>S&amp;ynchronizuj repozytoria</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="274"/>
+        <location filename="../src/mainwindow.cpp" line="269"/>
         <source>Downloads the current package lists (altpkg update), then checks for updates</source>
         <translation>Pobiera aktualne listy pakietów (altpkg update), a potem sprawdza aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="227"/>
+        <location filename="../src/mainwindow.cpp" line="222"/>
         <source>Updates only the checked packages and what they need</source>
         <translation>Aktualizuje tylko zaznaczone pakiety i to, czego potrzebują</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="47"/>
+        <location filename="../src/mainwindow.cpp" line="46"/>
         <source>&amp;Testing</source>
         <translation>&amp;Testowe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="48"/>
+        <location filename="../src/mainwindow.cpp" line="47"/>
         <source>USE &amp;flags</source>
         <translation>&amp;Flagi USE</translation>
     </message>
@@ -240,128 +240,108 @@
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="177"/>
-        <source>Uncheck all</source>
-        <translation>Odznacz wszystkie</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="181"/>
-        <source>Installs the checked packages together, also those of earlier searches</source>
-        <translation>Instaluje razem zaznaczone pakiety, także te z wcześniejszych wyszukiwań</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="205"/>
-        <source>Checked: %1</source>
-        <translation>Zaznaczone: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="206"/>
-        <source>Install chec&amp;ked (%1)</source>
-        <translation>Zainstaluj zaz&amp;naczone (%1)</translation>
-    </message>
-    <message>
-        <location filename="../src/mainwindow.cpp" line="235"/>
+        <location filename="../src/mainwindow.cpp" line="230"/>
         <source>Update &amp;all</source>
         <translation>Zaktualizuj &amp;wszystko</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="237"/>
+        <location filename="../src/mainwindow.cpp" line="232"/>
         <source>Updates all packages (altpkg upgrade)</source>
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="266"/>
+        <location filename="../src/mainwindow.cpp" line="261"/>
         <source>&amp;Check for updates</source>
         <translation>&amp;Sprawdź aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="278"/>
+        <location filename="../src/mainwindow.cpp" line="273"/>
         <source>&amp;Overlays…</source>
         <translation>&amp;Overlaye…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="286"/>
+        <location filename="../src/mainwindow.cpp" line="281"/>
         <source>&amp;News of Gentoo…</source>
         <translation>&amp;Newsy Gentoo…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="289"/>
+        <location filename="../src/mainwindow.cpp" line="284"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Ustawienia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="295"/>
-        <location filename="../src/mainwindow.cpp" line="296"/>
+        <location filename="../src/mainwindow.cpp" line="290"/>
+        <location filename="../src/mainwindow.cpp" line="291"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="354"/>
+        <location filename="../src/mainwindow.cpp" line="349"/>
         <source>&amp;Read…</source>
         <translation>&amp;Czytaj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="357"/>
+        <location filename="../src/mainwindow.cpp" line="352"/>
         <source>Unread news of Gentoo: %1</source>
         <translation>Nieprzeczytane newsy Gentoo: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="378"/>
+        <location filename="../src/mainwindow.cpp" line="373"/>
         <source>Re&amp;view…</source>
         <translation>Prze&amp;jrzyj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="379"/>
+        <location filename="../src/mainwindow.cpp" line="374"/>
         <source>Shows the changes and asks what to do with them (altpkg config)</source>
         <translation>Pokazuje zmiany i pyta, co z nimi zrobić (altpkg config)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="386"/>
+        <location filename="../src/mainwindow.cpp" line="381"/>
         <source>Configuration files with a new version to review: %1</source>
         <translation>Pliki konfiguracyjne z nową wersją do przejrzenia: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="479"/>
+        <location filename="../src/mainwindow.cpp" line="476"/>
         <source>Update &amp;checked (%1)</source>
         <translation>Zaktualizuj za&amp;znaczone (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="479"/>
+        <location filename="../src/mainwindow.cpp" line="476"/>
         <source>Update &amp;checked</source>
         <translation>Zaktualizuj za&amp;znaczone</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="532"/>
+        <location filename="../src/mainwindow.cpp" line="529"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="532"/>
+        <location filename="../src/mainwindow.cpp" line="529"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="536"/>
+        <location filename="../src/mainwindow.cpp" line="533"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="545"/>
+        <location filename="../src/mainwindow.cpp" line="542"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="546"/>
+        <location filename="../src/mainwindow.cpp" line="543"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="548"/>
+        <location filename="../src/mainwindow.cpp" line="545"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="549"/>
+        <location filename="../src/mainwindow.cpp" line="546"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -721,60 +701,216 @@
         <translation>Pokazuje też pakiety, które są tylko w gałęzi testowej Gentoo. Ich wersja zaczyna się od ~.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="172"/>
+        <location filename="../src/packagepage.cpp" line="171"/>
         <source>Type at least two characters.</source>
         <translation>Wpisz co najmniej dwa znaki.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="173"/>
+        <location filename="../src/packagepage.cpp" line="172"/>
         <source>Type at least two characters or choose a category.</source>
         <translation>Wpisz co najmniej dwa znaki albo wybierz kategorię.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="205"/>
+        <location filename="../src/packagepage.cpp" line="204"/>
         <source>Updates have not been checked yet.</source>
         <translation>Aktualizacje nie były jeszcze sprawdzane.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="213"/>
-        <location filename="../src/packagepage.cpp" line="224"/>
+        <location filename="../src/packagepage.cpp" line="212"/>
+        <location filename="../src/packagepage.cpp" line="223"/>
         <source>Loading…</source>
         <translation>Wczytywanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="213"/>
+        <location filename="../src/packagepage.cpp" line="212"/>
         <source>Checking for updates… This can take up to a minute.</source>
         <translation>Sprawdzanie aktualizacji… Może to potrwać do minuty.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="238"/>
+        <location filename="../src/packagepage.cpp" line="237"/>
         <source>Searching…</source>
         <translation>Szukanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="277"/>
+        <location filename="../src/packagepage.cpp" line="276"/>
         <source>No updates. Synchronize the repositories to look for newer versions.</source>
         <translation>Brak aktualizacji. Zsynchronizuj repozytoria, żeby poszukać nowszych wersji.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="279"/>
+        <location filename="../src/packagepage.cpp" line="278"/>
         <source>No packages found.</source>
         <translation>Nie znaleziono pakietów.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="281"/>
+        <location filename="../src/packagepage.cpp" line="280"/>
         <source>Packages: %1</source>
         <translation>Pakiety: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="283"/>
+        <location filename="../src/packagepage.cpp" line="282"/>
         <source>Packages: %1 of %2</source>
         <translation>Pakiety: %1 z %2</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="285"/>
+        <location filename="../src/packagepage.cpp" line="284"/>
         <source>%1 · Held back: %2</source>
         <translation>%1 · Wstrzymane: %2</translation>
+    </message>
+</context>
+<context>
+    <name>PlanDialog</name>
+    <message>
+        <location filename="../src/plandialog.cpp" line="16"/>
+        <source>Update from %1</source>
+        <translation>Aktualizacja z %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="17"/>
+        <source>Older version, instead of %1</source>
+        <translation>Starsza wersja zamiast %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="18"/>
+        <source>Installed again</source>
+        <translation>Ponowna instalacja</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="19"/>
+        <source>New</source>
+        <translation>Nowy</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="26"/>
+        <source>Apply the queue</source>
+        <translation>Zastosuj kolejkę</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="32"/>
+        <source>Package</source>
+        <translation>Pakiet</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="32"/>
+        <source>Version</source>
+        <translation>Wersja</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="32"/>
+        <source>Change</source>
+        <translation>Zmiana</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="32"/>
+        <source>Origin</source>
+        <translation>Pochodzenie</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="40"/>
+        <source>Binary package</source>
+        <translation>Pakiet binarny</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="41"/>
+        <source>Built from source</source>
+        <translation>Budowany ze źródeł</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="53"/>
+        <source>To install: %1</source>
+        <translation>Do zainstalowania: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="54"/>
+        <source>Dependencies, also to install: %1</source>
+        <translation>Zależności, też do zainstalowania: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="55"/>
+        <source>To remove: %1</source>
+        <translation>Do usunięcia: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="59"/>
+        <source>Apply these changes?</source>
+        <translation>Wprowadzić te zmiany?</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="60"/>
+        <source>Only these packages are removed, not their dependencies. A package that others still need stays.</source>
+        <translation>Usunięte zostaną tylko te pakiety, bez ich zależności. Pakiet, którego potrzebują inne, zostanie.</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="65"/>
+        <source>Apply</source>
+        <translation>Zastosuj</translation>
+    </message>
+    <message>
+        <location filename="../src/plandialog.cpp" line="66"/>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+</context>
+<context>
+    <name>QueueBar</name>
+    <message>
+        <location filename="../src/queuebar.cpp" line="14"/>
+        <source>&amp;Cancel</source>
+        <translation>Anu&amp;luj</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="15"/>
+        <source>&amp;Apply</source>
+        <translation>&amp;Zastosuj</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="21"/>
+        <source>Shows the packages in the queue</source>
+        <translation>Pokazuje pakiety w kolejce</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="27"/>
+        <source>Uncheck a package to take it out of the queue</source>
+        <translation>Odznacz pakiet, aby wyjąć go z kolejki</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="29"/>
+        <source>Empties the queue and changes nothing</source>
+        <translation>Opróżnia kolejkę i niczego nie zmienia</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="31"/>
+        <source>Installs and removes all packages in the queue, also those of earlier searches</source>
+        <translation>Instaluje i usuwa wszystkie pakiety z kolejki, także te z wcześniejszych wyszukiwań</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="65"/>
+        <source>Install %1</source>
+        <translation>Zainstaluj %1</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="66"/>
+        <source>Remove %1</source>
+        <translation>Usuń %1</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="86"/>
+        <source>To install: %1</source>
+        <translation>Do zainstalowania: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="87"/>
+        <source>To remove: %1</source>
+        <translation>Do usunięcia: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="88"/>
+        <source>Looking for dependencies…</source>
+        <translation>Sprawdzanie zależności…</translation>
+    </message>
+    <message>
+        <location filename="../src/queuebar.cpp" line="89"/>
+        <source>Check the packages to install or remove.</source>
+        <translation>Zaznacz pakiety do zainstalowania lub usunięcia.</translation>
     </message>
 </context>
 <context>
@@ -1007,42 +1143,42 @@
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="84"/>
+        <location filename="../src/terminalwindow.cpp" line="95"/>
         <source>Running: %1</source>
         <translation>Trwa: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="108"/>
+        <location filename="../src/terminalwindow.cpp" line="119"/>
         <source>Interrupted: %1</source>
         <translation>Przerwano: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="110"/>
+        <location filename="../src/terminalwindow.cpp" line="121"/>
         <source>Finished: %1</source>
         <translation>Zakończono: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="112"/>
+        <location filename="../src/terminalwindow.cpp" line="123"/>
         <source>Failed or cancelled (exit code %1): %2</source>
         <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="122"/>
+        <location filename="../src/terminalwindow.cpp" line="133"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="122"/>
+        <location filename="../src/terminalwindow.cpp" line="133"/>
         <source>The package manager is still running.</source>
         <translation>Menedżer pakietów jeszcze działa.</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="124"/>
+        <location filename="../src/terminalwindow.cpp" line="135"/>
         <source>Interrupt</source>
         <translation>Przerwij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="125"/>
+        <location filename="../src/terminalwindow.cpp" line="136"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -1050,37 +1186,37 @@
 <context>
     <name>TestingInstaller</name>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="14"/>
+        <location filename="../src/testinginstaller.cpp" line="16"/>
         <source>%1 cannot be installed.</source>
         <translation>Nie można zainstalować %1.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="20"/>
+        <location filename="../src/testinginstaller.cpp" line="28"/>
         <source>Nothing was added or installed.</source>
         <translation>Niczego nie dopisano ani nie zainstalowano.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="36"/>
+        <location filename="../src/testinginstaller.cpp" line="57"/>
         <source>Testing packages are needed, which are less tested than stable ones and may have bugs, to install: %1</source>
         <translation>Potrzebne są pakiety testowe, słabiej sprawdzone niż stabilne i mogące zawierać błędy, aby zainstalować: %1</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="38"/>
+        <location filename="../src/testinginstaller.cpp" line="59"/>
         <source>Other USE flags are needed to install: %1</source>
         <translation>Potrzebne są inne flagi USE, aby zainstalować: %1</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="63"/>
+        <location filename="../src/testinginstaller.cpp" line="84"/>
         <source>%1 (binary package)</source>
         <translation>%1 (paczka binarna)</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="64"/>
+        <location filename="../src/testinginstaller.cpp" line="85"/>
         <source>%1 (built from source)</source>
         <translation>%1 (budowany ze źródeł)</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="78"/>
+        <location filename="../src/testinginstaller.cpp" line="99"/>
         <source>These USE flags will be set in package.use:
 
 %1
@@ -1093,12 +1229,12 @@ You find them in the tab USE flags.</source>
 Znajdziesz je w zakładce Flagi USE.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="84"/>
+        <location filename="../src/testinginstaller.cpp" line="105"/>
         <source>and %1 more</source>
         <translation>i jeszcze %1</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="85"/>
+        <location filename="../src/testinginstaller.cpp" line="106"/>
         <source>These installed packages will be installed again:
 
 %1</source>
@@ -1107,22 +1243,22 @@ Znajdziesz je w zakładce Flagi USE.</translation>
 %1</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="87"/>
+        <location filename="../src/testinginstaller.cpp" line="108"/>
         <source>Testing package</source>
         <translation>Pakiet testowy</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="87"/>
+        <location filename="../src/testinginstaller.cpp" line="108"/>
         <source>USE flags</source>
         <translation>Flagi USE</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="41"/>
+        <location filename="../src/testinginstaller.cpp" line="62"/>
         <source>%1 is a testing package. It is less tested than stable ones and may have bugs.</source>
         <translation>%1 to pakiet testowy. Jest słabiej sprawdzony niż stabilne i może zawierać błędy.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="72"/>
+        <location filename="../src/testinginstaller.cpp" line="93"/>
         <source>This will be added to package.accept_keywords:
 
 %1
@@ -1135,22 +1271,22 @@ Later testing versions will be accepted too. You find these entries in the tab T
 Dotyczy to też późniejszych wersji testowych. Te wpisy znajdziesz w zakładce Testowe, gdzie możesz je usunąć po odinstalowaniu pakietu.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="43"/>
+        <location filename="../src/testinginstaller.cpp" line="64"/>
         <source>%1 needs other USE flags.</source>
         <translation>%1 wymaga innych flag USE.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="42"/>
+        <location filename="../src/testinginstaller.cpp" line="63"/>
         <source>%1 needs testing packages. They are less tested than stable ones and may have bugs.</source>
         <translation>%1 wymaga pakietów testowych. Są słabiej sprawdzone niż stabilne i mogą zawierać błędy.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="113"/>
+        <location filename="../src/testinginstaller.cpp" line="134"/>
         <source>Testing branch</source>
         <translation>Gałąź testowa</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="93"/>
+        <location filename="../src/testinginstaller.cpp" line="114"/>
         <source>Add and install…</source>
         <translation>Dopisz i zainstaluj…</translation>
     </message>

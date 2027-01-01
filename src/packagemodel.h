@@ -16,9 +16,9 @@ public:
     // The origin of a package is the one of its installed or of its available version
     explicit PackageModel(bool installedOrigin) : m_installedOrigin(installedOrigin) {}
 
-    // Which packages get a check box: updates that are not held back, or packages that can
-    // be installed. Marks for an installation stay while other packages are shown.
-    enum Checks { NoChecks, CheckUpdates, CheckInstalls };
+    // Which packages get a check box: updates that are not held back, packages that can be
+    // installed, or installed ones. Marks for an installation stay while other packages are shown.
+    enum Checks { NoChecks, CheckUpdates, CheckInstalls, CheckRemovals };
     void setChecks(Checks checks);
     QStringList checkedNames() const;
     // Whether one of the checked packages is only in the testing branch

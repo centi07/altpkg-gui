@@ -20,9 +20,8 @@ void PackageModel::setPackages(const QList<Package> &packages)
 
 void PackageModel::setChecks(Checks checks)
 {
-    beginResetModel();
     m_checks = checks;
-    endResetModel();
+    if (!m_packages.isEmpty()) emit dataChanged(index(0, Name), index(rowCount() - 1, Name), {Qt::CheckStateRole});
 }
 
 bool PackageModel::isCheckable(const Package &package) const
@@ -31,6 +30,7 @@ bool PackageModel::isCheckable(const Package &package) const
     case NoChecks: return false;
     case CheckUpdates: return !package.held;
     case CheckInstalls: return package.installed.isEmpty() && !(package.available.isEmpty() && package.testing.isEmpty());
+    case CheckRemovals: return !package.installed.isEmpty();
     }
     return false;
 }

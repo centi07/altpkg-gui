@@ -26,6 +26,8 @@ add_library(gui STATIC
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
+    src/plandialog.cpp src/plandialog.h
+    src/queuebar.cpp src/queuebar.h
     src/rootcommand.cpp src/rootcommand.h
     src/settings.cpp src/settings.h
     src/settingspage.cpp src/settingspage.h

@@ -18,7 +18,9 @@ public:
     explicit TerminalWindow(QWidget *parent = nullptr);
     ~TerminalWindow() override;
 
-    void run(const QStringList &arguments);
+    void run(const QStringList &arguments) { runAll({arguments}); }
+    // One after the other, until one fails
+    void runAll(const QList<QStringList> &commands);
     bool isRunning() const { return m_running; }
 
 signals:

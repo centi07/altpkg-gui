@@ -7,9 +7,13 @@ search packages on Gentoo, Debian/Ubuntu and Arch Linux.
 it stays as it is, but gets few tests on real systems and no new features until Gentoo
 is finished.
 
-- **Installed**: all installed packages, filtered as you type
+- **Installed**: all installed packages, filtered as you type. On Gentoo you can check
+  several packages to remove them together.
 - **Search**: packages from the repositories. On Gentoo you can check several packages,
   also in different searches, and install them together.
+- **Queue** (Gentoo): the packages you checked on these two pages wait at the bottom of the
+  window. **Apply** shows everything that would be installed, with the dependencies, and
+  what would be removed, and asks once for all of it. **Cancel** empties the queue.
 - **Updates**: packages with a newer version; update everything or only the
   packages you check.
   Newer versions that are held back are gray, on Gentoo with the packages that
@@ -54,7 +58,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.3 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.6 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

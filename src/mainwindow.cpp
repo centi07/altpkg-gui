@@ -5,6 +5,7 @@
 #include "newspage.h"
 #include "overlaypage.h"
 #include "packagepage.h"
+#include "queuebar.h"
 #include "settings.h"
 #include "settingspage.h"
 #include "systemwatcher.h"
@@ -41,11 +42,10 @@ MainWindow::MainWindow(QWidget *parent)
     auto *search = m_search = new PackagePage(PackagePage::Search);
     addPage(installed, u"installedPage"_s, tr("&Installed"));
     addPage(search, u"searchPage"_s, tr("&Search"));
-    search->addBar(createInstallBar());
     PackagePage *updates = createUpdatesPage();
-    addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
     m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
     m_tabs->setTabVisible(addPage(m_useFlags, u"usePage"_s, tr("USE &flags")), false);
+    addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
@@ -71,6 +71,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(createNewsBar());
     layout->addWidget(createConfigBar());
     layout->addWidget(splitter, 1);
+    layout->addWidget(createQueue());
     setCentralWidget(central);
     setWindowTitle(u"AltPkg"_s);
     resize(1100, 650);
@@ -79,6 +80,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_pages->setCurrentIndex(index);
         reloadEntries();
         showDetails();
+        showQueue();
         focusCurrent();
     });
     for (PackagePage *page : {installed, search, updates}) {
@@ -118,6 +120,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_details, &DetailsPane::testingRequested, this, [this](const QString &name) { m_testing->start({name}, true); });
     connect(m_testing, &TestingInstaller::busyChanged, this, [this](bool busy) {
         m_details->setChecking(busy);
+        m_queue->setChecking(busy);
         setBusy(busy);
         // emerge needs some seconds to answer
         if (busy) {
@@ -126,7 +129,7 @@ MainWindow::MainWindow(QWidget *parent)
             unsetCursor();
         }
     });
-    connect(m_testing, &TestingInstaller::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_testing, &TestingInstaller::commandsRequested, m_terminal, &TerminalWindow::runAll);
     connect(m_details, &DetailsPane::updateRequested, this,
             [this](const QString &name) { m_terminal->run({u"upgrade"_s, name}); });
     connect(m_details, &DetailsPane::removeRequested, this, &MainWindow::confirmRemoval);
@@ -167,45 +170,37 @@ MainWindow::~MainWindow()
     if (m_distribution) m_distribution->disconnect(this);
 }
 
-QWidget *MainWindow::createInstallBar()
+QueueBar *MainWindow::createQueue()
 {
-    m_installBar = new QWidget;
-    m_installNames = new QLabel;
-    m_installNames->setObjectName("checkedNames"_L1);
-    m_installNames->setTextFormat(Qt::PlainText);
-    m_installNames->setWordWrap(true);
-    m_uncheck = new QPushButton(tr("Uncheck all"));
-    m_uncheck->setObjectName("uncheckAll"_L1);
-    m_installChecked = new QPushButton(QIcon::fromTheme(u"list-add"_s), QString());
-    m_installChecked->setObjectName("installChecked"_L1);
-    m_installChecked->setToolTip(tr("Installs the checked packages together, also those of earlier searches"));
-    auto *layout = new QHBoxLayout(m_installBar);
-    layout->setContentsMargins({});
-    layout->addWidget(m_installNames, 1);
-    layout->addWidget(m_uncheck);
-    layout->addWidget(m_installChecked);
-    connect(m_uncheck, &QPushButton::clicked, this, [this] { m_search->uncheck(m_search->checkedNames()); });
-    connect(m_installChecked, &QPushButton::clicked, this,
-            [this] { m_testing->start(m_search->checkedNames(), m_search->hasCheckedTesting()); });
-    connect(m_search, &PackagePage::checkedChanged, this, &MainWindow::showInstallBar);
+    m_queue = new QueueBar;
+    m_queue->setObjectName("queueBar"_L1);
+    m_queue->hide();
+    connect(m_queue, &QueueBar::applied, this, [this] {
+        m_testing->startQueue(m_search->checkedNames(), m_search->hasCheckedTesting(), m_installed->checkedNames());
+    });
+    connect(m_queue, &QueueBar::cancelled, this, [this] {
+        for (PackagePage *page : {m_search, m_installed}) page->uncheck(page->checkedNames());
+    });
+    connect(m_queue, &QueueBar::unqueued, this, [this](const QString &name) {
+        for (PackagePage *page : {m_search, m_installed}) page->uncheck({name});
+    });
+    for (PackagePage *page : {m_search, m_installed}) {
+        connect(page, &PackagePage::checkedChanged, this, &MainWindow::showQueue);
+    }
     // Whoever installed them: they are done
     connect(m_installed, &PackagePage::loaded, this, [this] {
         QStringList done = m_search->checkedNames();
         done.removeIf([this](const QString &name) { return !m_installed->contains(name); });
         if (!done.isEmpty()) m_search->uncheck(done);
     });
-    showInstallBar();
-    return m_installBar;
+    return m_queue;
 }
 
-void MainWindow::showInstallBar()
+void MainWindow::showQueue()
 {
-    const QStringList names = m_search->checkedNames();
-    m_installBar->setVisible(!names.isEmpty());
-    m_installNames->setText(tr("Checked: %1").arg(names.join(", "_L1)));
-    m_installChecked->setText(tr("Install chec&ked (%1)").arg(names.size()));
-    m_installChecked->setEnabled(!m_busy);
-    m_uncheck->setEnabled(!m_busy);
+    const PackagePage *page = currentPackages();
+    m_queue->setVisible(m_gentoo && (page == m_search || page == m_installed));
+    m_queue->setPackages(m_search->checkedNames(), m_installed->checkedNames());
 }
 
 PackagePage *MainWindow::createUpdatesPage()
@@ -429,6 +424,8 @@ void MainWindow::detectDistribution()
         m_cleaning->showKernels(true);
         m_gentoo = true;
         m_search->enableChecks();
+        m_installed->enableChecks();
+        showQueue();
         m_tabs->setTabVisible(m_pages->indexOf(m_accepted), true);
         m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);
         m_openOverlays->setVisible(true);
@@ -484,7 +481,7 @@ void MainWindow::setBusy(bool busy)
 {
     m_busy = busy;
     showCheckedCount();
-    showInstallBar();
+    m_queue->setBusy(busy);
     m_details->setBusy(busy);
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);

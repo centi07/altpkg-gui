@@ -118,12 +118,22 @@ LIST
         if [ $# = 1 ]; then : > "$FAKE_STATE.up"; else : > "$FAKE_STATE.one"; fi
         exit 0 ;;
     install|remove)
+        if [ "$2" = --json ]; then
+            [ -z "$FAKE_NOPLAN" ] || { echo "[]"; echo "no plan" >&2; exit 1; }
+            shift 3
+            for name; do printf '%s{"name": "%s", "version": "1", "repository": "gentoo", "action": "new", "installed": null, "source": "binary"}' "${separator-[}" "$name"; separator=,; done
+            echo ', {"name": "dev-libs/dep", "version": "2", "repository": "gentoo", "action": "update", "installed": "1", "source": "source"}]'
+            exit 0
+        fi
         [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
-        printf 'Continue with %s? ' "$2"
-        echo asked >> "$FAKE_LOG"
-        read -r answer
+        case "$*" in
+            *" --yes "*|*" --ask=n") answer=y; [ -z "$FAKE_BREAK" ] || exit 3 ;;
+            *) printf 'Continue with %s? ' "$2"
+                echo asked >> "$FAKE_LOG"
+                read -r answer ;;
+        esac
         [ "$answer" = y ] || exit 3
-        if [ "$1" = install ]; then : > "$FAKE_STATE"; else rm -f "$FAKE_STATE"; fi
+        if [ "$1" = install ]; then : > "$FAKE_STATE"; elif [ "$2" = tool ]; then rm -f "$FAKE_STATE"; else : > "$FAKE_STATE.nobash"; fi
         exit 0 ;;
 esac
 [ -e "$FAKE_STATE" ] && version='"1"' || version=
@@ -143,7 +153,8 @@ case "$*" in
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
         echo ']' ;;
     "list --json") [ -e "$FAKE_STATE" ] && more=', {"name": "x/multi-a", "installed": ["1"]}, {"name": "x/multi-b", "installed": ["1"]}' || more=
-        echo "[$python, $bash$more]" ;;
+        [ -e "$FAKE_STATE.nobash" ] || more=", $bash$more"
+        echo "[$python$more]" ;;
     "category --json games") echo '[{"name": "games-fps/quake", "installed": [], "available": "1", "description": "A shooter", "category": "games"},
         {"name": "games-fps/testing", "installed": [], "available": null, "testing": "0.9", "description": null, "category": "games"},
         {"name": "games-fps/masked", "installed": [], "available": null, "description": null, "category": "games"},

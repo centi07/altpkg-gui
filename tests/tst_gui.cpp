@@ -14,6 +14,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
@@ -65,6 +66,18 @@ private:
     QString detail(const QString &name) { return m_window->findChild<QLabel *>(name)->text(); }
     QWidget *button(const QString &name) { return m_window->findChild<QAbstractButton *>(name); }
     void click(const QString &name) { QTest::mouseClick(button(name), Qt::LeftButton); }
+    QDialog *plan() { return m_window->findChild<QDialog *>(u"planDialog"_s); }
+    // Changes the check box of a package, if it has one
+    bool check(const QString &name, bool on = true)
+    {
+        for (int row = 0; row < table()->model()->rowCount(); row++) {
+            const QModelIndex index = table()->model()->index(row, 0);
+            if (index.data().toString() != name) continue;
+            return index.flags().testFlag(Qt::ItemIsUserCheckable)
+                   && table()->model()->setData(index, on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
+        }
+        return false;
+    }
     QString terminalStatus() { return detail(u"terminalStatus"_s); }
     // Types into the terminal once the package manager has asked
     void answer(const QString &text)
@@ -118,7 +131,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.news"_s));
         QFile::remove(m_dir.filePath(u"state.testing"_s));
         QFile::remove(m_dir.filePath(u"state.use"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE"}) qunsetenv(name);
+        QFile::remove(m_dir.filePath(u"state.nobash"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -423,9 +437,6 @@ private slots:
         QTRY_COMPARE(table()->model()->rowCount(), 1);
         QCOMPARE(upgrade->text(), u"Update &checked (1)"_s);  // the other one is still marked
         QVERIFY(upgrade->isEnabled());
-        // No boxes on the other pages
-        m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
-        QVERIFY(!table()->model()->index(0, 0).data(Qt::CheckStateRole).isValid());
     }
 
     void updateOne()
@@ -851,7 +862,7 @@ private slots:
     {
         open();
         auto *tabs = m_window->findChild<QTabBar *>();
-        const int index = tabs->count() - 2;
+        const int index = tabs->count() - 3;
         QTRY_VERIFY(tabs->isTabVisible(index));
         QVERIFY(!log().contains(u"testing list --json"_s));  // only when it is needed
         showPage(u"testingPage"_s);
@@ -903,38 +914,29 @@ private slots:
     void installSeveral()
     {
         open(u"searchPage"_s);
-        auto *bar = m_window->findChild<QLabel *>(u"checkedNames"_s);
-        const auto check = [this](const QString &name, bool on = true) {
-            for (int row = 0; row < table()->model()->rowCount(); row++) {
-                const QModelIndex index = table()->model()->index(row, 0);
-                if (index.data().toString() != name) continue;
-                return index.flags().testFlag(Qt::ItemIsUserCheckable)
-                       && table()->model()->setData(index, on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
-            }
-            return false;
-        };
+        auto *bar = m_window->findChild<QLabel *>(u"queueText"_s);
         QTRY_VERIFY(m_window->findChild<QTabBar *>()->isTabVisible(4));  // it is Gentoo
         type(u"multi-b"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
-        QVERIFY(!bar->isVisible());
+        QVERIFY(bar->isVisible() && !button(u"applyQueue"_s)->isEnabled() && !button(u"cancelQueue"_s)->isEnabled());
         QVERIFY(!check(u"x/old-b"_s) && !check(u"x/masked-b"_s));
         QVERIFY(check(u"x/multi-b"_s));
-        QVERIFY(bar->isVisible());
+        QVERIFY(button(u"applyQueue"_s)->isEnabled());
         type(u"multi-a"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-a"_s);
-        QCOMPARE(bar->text(), u"Checked: x/multi-b"_s);  // from the other search
+        QCOMPARE(bar->text(), u"To install: 1"_s);  // from the other search
         QVERIFY(check(u"x/multi-a"_s));
-        QCOMPARE(bar->text(), u"Checked: x/multi-a, x/multi-b"_s);
-        click(u"uncheckAll"_s);
-        QVERIFY(!bar->isVisible());
+        QCOMPARE(bar->text(), u"To install: 2"_s);
+        click(u"cancelQueue"_s);
+        QVERIFY(bar->text().startsWith("Check"_L1));
         QCOMPARE(table()->model()->index(1, 0).data(Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
         QVERIFY(check(u"x/multi-a"_s));
         type(u"multi-b"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
         QVERIFY(check(u"x/multi-b"_s));
 
-        click(u"installChecked"_s);
-        QVERIFY(!button(u"installChecked"_s)->isEnabled());
+        click(u"applyQueue"_s);
+        QVERIFY(!button(u"applyQueue"_s)->isEnabled());
         const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
         QTRY_VERIFY(dialog());
         QCOMPARE(dialog()->text(), u"Other USE flags are needed to install: x/multi-a, x/multi-b"_s);
@@ -942,21 +944,122 @@ private slots:
         for (auto *choice : dialog()->buttons()) {
             if (choice->text().contains("Add"_L1)) choice->click();
         }
-        answer(u"n\r"_s);
-        QTRY_VERIFY(button(u"installChecked"_s)->isEnabled());
-        QVERIFY(bar->isVisible());  // nothing was installed
+        QTRY_VERIFY(plan());
+        QCOMPARE(bar->text(), u"Looking for dependencies…"_s);
+        click(u"rejectPlan"_s);
+        QTRY_VERIFY(!plan());
+        QVERIFY(button(u"applyQueue"_s)->isEnabled());
+        QCOMPARE(bar->text(), u"To install: 2"_s);  // nothing was installed
         qputenv("FAKE_ACCEPTED", "1");
-        click(u"installChecked"_s);
-        answer(u"y\r"_s);
-        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a x/multi-b"_s);
-        QTRY_VERIFY(!bar->isVisible());
+        click(u"applyQueue"_s);
+        QTRY_VERIFY(plan());
+        auto *list = plan()->findChild<QTreeWidget *>();
+        QCOMPARE(list->topLevelItemCount(), 2);
+        QCOMPARE(list->topLevelItem(0)->text(0), u"To install: 2"_s);
+        QCOMPARE(list->topLevelItem(1)->text(0), u"Dependencies, also to install: 1"_s);
+        QCOMPARE(list->topLevelItem(1)->child(0)->text(0), u"dev-libs/dep"_s);
+        QCOMPARE(list->topLevelItem(1)->child(0)->text(2), u"Update from 1"_s);
+        QVERIFY(!plan()->findChild<QLabel *>(u"planNote"_s)->isVisible());
+        QVERIFY(plan()->findChild<QPushButton *>(u"acceptPlan"_s)->isDefault());
+        click(u"acceptPlan"_s);  // emerge does not ask again
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install --yes x/multi-a x/multi-b"_s);
+        QTRY_VERIFY(bar->text().startsWith("Check"_L1));
+    }
+
+    void queue()
+    {
+        open();
+        auto *bar = m_window->findChild<QWidget *>(u"queueBar"_s);
+        const auto text = [this] { return detail(u"queueText"_s); };
+        QTRY_VERIFY(bar->isVisible());
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QVERIFY(check(u"app-shells/bash"_s) && check(u"dev-lang/python"_s));
+        QCOMPARE(text(), u"To remove: 2"_s);
+        type(u"python"_s);  // the filter does not change the queue
+        QCOMPARE(text(), u"To remove: 2"_s);
+        type(QString());
+
+        // One is taken out in the list
+        auto *list = m_window->findChild<QListWidget *>(u"queue"_s);
+        QVERIFY(!list->isVisible());
+        click(u"showQueue"_s);
+        QVERIFY(list->isVisible());
+        QCOMPARE(list->count(), 2);
+        for (int row = 0; row < 2; row++) {
+            if (list->item(row)->text() == "Remove dev-lang/python"_L1) {
+                list->item(row)->setCheckState(Qt::Unchecked);
+                break;
+            }
+        }
+        QTRY_COMPARE(text(), u"To remove: 1"_s);
+        QCOMPARE(list->count(), 1);
+
+        showPage(u"updatesPage"_s);
+        QVERIFY(!bar->isVisible());
+        showPage(u"searchPage"_s);
+        QVERIFY(bar->isVisible());
+        m_page = m_window->findChild<QWidget *>(u"searchPage"_s);
+        type(u"multi-a"_s);
+        QTRY_COMPARE(cell(1, 0), u"x/multi-a"_s);
+        QVERIFY(check(u"x/multi-a"_s));
+        QCOMPARE(text(), u"To install: 1 · To remove: 1"_s);
+
+        qputenv("FAKE_ACCEPTED", "1");
+        click(u"applyQueue"_s);
+        QTRY_VERIFY(plan());
+        auto *shown = plan()->findChild<QTreeWidget *>();
+        QCOMPARE(shown->topLevelItemCount(), 3);
+        QCOMPARE(shown->topLevelItem(2)->text(0), u"To remove: 1"_s);
+        QCOMPARE(shown->topLevelItem(2)->child(0)->text(0), u"app-shells/bash"_s);
+        QVERIFY(plan()->findChild<QLabel *>(u"planNote"_s)->isVisible());
+        QVERIFY(plan()->findChild<QPushButton *>(u"rejectPlan"_s)->isDefault());
+        QTest::keyClick(plan(), Qt::Key_Escape);
+        QTRY_VERIFY(!plan());
+        QVERIFY(log().filter(u"install --yes"_s).isEmpty());
+        QCOMPARE(text(), u"To install: 1 · To remove: 1"_s);
+
+        // Nothing is removed if the installation fails
+        qputenv("FAKE_BREAK", "1");
+        click(u"applyQueue"_s);
+        QTRY_VERIFY(plan());
+        click(u"acceptPlan"_s);
+        QTRY_VERIFY(terminalStatus().startsWith("Failed"_L1));
+        QVERIFY(log().filter(u"remove "_s).isEmpty());
+        QCOMPARE(text(), u"To install: 1 · To remove: 1"_s);
+        qunsetenv("FAKE_BREAK");
+
+        // Without a plan the package manager asks for both
+        qputenv("FAKE_NOPLAN", "1");
+        QTRY_VERIFY(!plan());
+        click(u"applyQueue"_s);
+        answer(u"n\r"_s);
+        QTRY_VERIFY(terminalStatus().contains(u"install x/multi-a && altpkg remove app-shells/bash"_s) && terminalStatus().startsWith("Failed"_L1));
+        QVERIFY(!plan());
+        qunsetenv("FAKE_NOPLAN");
+
+        click(u"applyQueue"_s);
+        QTRY_VERIFY(plan());
+        click(u"acceptPlan"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install --yes x/multi-a && altpkg remove app-shells/bash -- --ask=n"_s);
+        QTRY_VERIFY(text().startsWith("Check"_L1));
+        QVERIFY(!list->isVisible() && !button(u"applyQueue"_s)->isEnabled());
+
+        // Only a removal
+        showPage(u"installedPage"_s);
+        m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
+        QTRY_VERIFY(check(u"dev-lang/python"_s));
+        click(u"applyQueue"_s);
+        QVERIFY(plan());
+        QCOMPARE(plan()->findChild<QTreeWidget *>()->topLevelItemCount(), 1);
+        click(u"rejectPlan"_s);
+        QVERIFY(button(u"applyQueue"_s)->isEnabled());
     }
 
     void useFlags()
     {
         openTool();
         auto *tabs = m_window->findChild<QTabBar *>();
-        QTRY_VERIFY(tabs->isTabVisible(tabs->count() - 1));
+        QTRY_VERIFY(tabs->isTabVisible(tabs->count() - 2));
         const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
         qputenv("FAKE_USE", "1");
         click(u"install"_s);
@@ -1060,11 +1163,11 @@ private slots:
         QVERIFY(!log().contains(u"news --json"_s));
         // A hidden tab is skipped
         auto *tabs = m_window->findChild<QTabBar *>();
-        QVERIFY(!tabs->isTabVisible(tabs->count() - 1) && !tabs->isTabVisible(tabs->count() - 2));
+        QVERIFY(!tabs->isTabVisible(tabs->count() - 2) && !tabs->isTabVisible(tabs->count() - 3));
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(tabs->currentIndex(), 0);
         QTest::keyClick(m_window.get(), Qt::Key_Backtab, Qt::ControlModifier | Qt::ShiftModifier);
-        QCOMPARE(tabs->currentIndex(), tabs->count() - 3);
+        QCOMPARE(tabs->currentIndex(), tabs->count() - 1);
         QVERIFY(m_window->findChild<QWidget *>(u"searchPage"_s)->findChild<QComboBox *>()->isHidden());
         QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
         QVERIFY(!log().contains(u"overlay list --json --all"_s));

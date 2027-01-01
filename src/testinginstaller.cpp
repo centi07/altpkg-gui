@@ -1,5 +1,7 @@
 #include "testinginstaller.h"
 
+#include "plandialog.h"
+
 #include <QMessageBox>
 #include <QPushButton>
 
@@ -13,6 +15,12 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
                 if (!m_isTesting) return install();  // the terminal shows what is wrong
                 fail(tr("%1 cannot be installed.").arg(names()), message);
             });
+    connect(&m_plan, &Altpkg::finished, this, [this](const QJsonArray &installs) {
+        if (installs.isEmpty()) return runQueue(false);
+        showPlan(installs);
+    });
+    // The terminal shows what is wrong, and asks
+    connect(&m_plan, &Altpkg::failed, this, [this] { runQueue(false); });
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
         if (success) {
             install();
@@ -24,10 +32,23 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
 
 void TestingInstaller::start(const QStringList &packages, bool testing)
 {
+    m_isQueue = false;
     m_packages = packages;
     m_isTesting = testing;
     emit busyChanged(true);
     m_altpkg.query({u"use"_s}, packages);
+}
+
+void TestingInstaller::startQueue(const QStringList &packages, bool testing, const QStringList &removals)
+{
+    if (!packages.isEmpty()) start(packages, testing);
+    m_isQueue = true;
+    m_packages = packages;
+    m_removals = removals;
+    if (packages.isEmpty()) {
+        emit busyChanged(true);
+        showPlan({});
+    }
 }
 
 QString TestingInstaller::title(bool needsTesting) const
@@ -101,7 +122,7 @@ void TestingInstaller::confirm(const QJsonArray &needed)
             // Without polkit the terminal asks for everything. The package can be
             // installed after that.
             emit busyChanged(false);
-            emit commandRequested(QStringList{u"use"_s} + m_packages);
+            emit commandsRequested({QStringList{u"use"_s} + m_packages});
         }
     });
     box->open();
@@ -120,6 +141,34 @@ void TestingInstaller::fail(const QString &text, const QString &reason)
 
 void TestingInstaller::install()
 {
+    if (m_isQueue) return m_plan.query({u"install"_s}, QStringList{u"--pretend"_s} + m_packages);
     emit busyChanged(false);
-    emit commandRequested(QStringList{u"install"_s} + m_packages);
+    emit commandsRequested({QStringList{u"install"_s} + m_packages});
+}
+
+void TestingInstaller::showPlan(const QJsonArray &installs)
+{
+    auto *dialog = new PlanDialog(installs, m_packages, m_removals, m_window);
+    connect(dialog, &QDialog::accepted, this, [this] { runQueue(true); });
+    connect(dialog, &QDialog::rejected, this, [this] { emit busyChanged(false); });
+    dialog->open();
+}
+
+// The installation is first, so that nothing is removed if it fails. confirmed: emerge
+// does not have to ask again.
+void TestingInstaller::runQueue(bool confirmed)
+{
+    QList<QStringList> commands;
+    if (!m_packages.isEmpty()) {
+        commands.append({u"install"_s});
+        if (confirmed) commands.last().append(u"--yes"_s);
+        commands.last().append(m_packages);
+    }
+    if (!m_removals.isEmpty()) {
+        commands.append(QStringList{u"remove"_s} + m_removals);
+        // Not --yes: altpkg still has to ask about the entries of the removed packages
+        if (confirmed) commands.last() << u"--"_s << u"--ask=n"_s;
+    }
+    emit busyChanged(false);
+    emit commandsRequested(commands);
 }

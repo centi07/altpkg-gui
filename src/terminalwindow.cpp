@@ -21,7 +21,7 @@ using namespace Qt::StringLiterals;
 
 // The terminal does not tell the exit code, so the shell writes it to a file.
 // The trap keeps the shell alive when Ctrl+C stops the command.
-static constexpr auto Script = R"(trap : INT QUIT; "$0" "$@"; echo $? > "$ALTPKG_GUI_RESULT")"_L1;
+static constexpr auto Script = R"(trap : INT QUIT; %1; echo $? > "$ALTPKG_GUI_RESULT")"_L1;
 
 TerminalWindow::TerminalWindow(QWidget *parent)
     : QWidget(parent, Qt::Window), m_layout(new QVBoxLayout(this)), m_status(new QLabel), m_close(new QPushButton(tr("&Close")))
@@ -46,11 +46,22 @@ TerminalWindow::~TerminalWindow()
     delete m_terminal;
 }
 
-void TerminalWindow::run(const QStringList &arguments)
+void TerminalWindow::runAll(const QList<QStringList> &commands)
 {
-    if (m_running) return;
+    if (m_running || commands.isEmpty()) return;
     m_running = true;
-    m_command = u"altpkg "_s + arguments.join(u' ');
+    // The script only has the numbers of the arguments, so that none needs quotes
+    QStringList calls, shown, arguments;
+    for (const QStringList &command : commands) {
+        QString call = u"\"$0\""_s;
+        for (const QString &argument : command) {
+            arguments.append(argument);
+            call += u" \"${%1}\""_s.arg(arguments.size());
+        }
+        calls.append(call);
+        shown.append(u"altpkg "_s + command.join(u' '));
+    }
+    m_command = shown.join(" && "_L1);
     const QString result = m_directory.filePath(u"result"_s);
     QFile::remove(result);
 
@@ -69,7 +80,7 @@ void TerminalWindow::run(const QStringList &arguments)
     m_terminal->setWorkingDirectory(QDir::currentPath());
     m_terminal->setEnvironment({u"TERM=xterm-256color"_s, u"ALTPKG_GUI_RESULT="_s + result});
     m_terminal->setShellProgram(u"/bin/sh"_s);
-    m_terminal->setArgs(QStringList{u"-c"_s, Script, Altpkg::program()} + arguments);
+    m_terminal->setArgs(QStringList{u"-c"_s, QString(Script).arg(calls.join(" && "_L1)), Altpkg::program()} + arguments);
     connect(m_terminal, &QTermWidget::finished, this, &TerminalWindow::commandFinished);
 
     const auto shortcut = [this](const QString &keys, void (QTermWidget::*action)()) {

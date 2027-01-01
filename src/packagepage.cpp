@@ -124,10 +124,9 @@ void PackagePage::addTool(QWidget *widget)
     m_top->addWidget(widget);
 }
 
-void PackagePage::addBar(QWidget *widget)
+void PackagePage::enableChecks()
 {
-    auto *column = static_cast<QVBoxLayout *>(layout());
-    column->insertWidget(column->indexOf(m_status), widget);
+    m_model.setChecks(m_mode == Search ? PackageModel::CheckInstalls : PackageModel::CheckRemovals);
 }
 
 void PackagePage::uncheck(const QStringList &names)
