@@ -11,6 +11,9 @@ This is an early version.
   packages you check.
   Newer versions that are held back are gray, on Gentoo with the packages that
   hold them back.
+- **Categories** (Gentoo and Debian): only games, internet and so on, also to browse
+  everything in the repositories
+- a reminder of unread news of Gentoo, with a window to read them
 - a reminder when new versions of configuration files wait for a review, with
   `dispatch-conf` on Gentoo and `pacdiff` on Arch
 - **Cleaning**: delete files and packages that are no longer needed
@@ -24,13 +27,14 @@ The menu **⋮** in the top right corner has the rest:
 - **Check for updates** looks again in the package lists you have
 - **Synchronize repositories** downloads new lists first
 - **Overlays** (Gentoo): a window to enable, disable, remove, sync and add overlays
+- **News of Gentoo**: a window with the news that matter on your system
 - **Settings**: a window for the settings of this program and of altpkg
 
 The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
 password in the usual dialog of the desktop, which needs polkit.
 
-Everything else that changes the system runs `altpkg` in a terminal window.
+Marking news as read asks in the same way. Everything else that changes the system runs `altpkg` in a terminal window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
@@ -42,7 +46,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.8.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.9.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

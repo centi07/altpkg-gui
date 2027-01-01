@@ -17,6 +17,19 @@ case "$1" in
             exit 0
         fi
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
+    news)
+        if [ "$2" = mark ]; then
+            shift 2
+            [ $# = 0 ] && echo all >> "$FAKE_STATE.news" || echo "$1" >> "$FAKE_STATE.news"
+            exit 0
+        fi
+        unread() { if grep -qx "$1\|all" "$FAKE_STATE.news" 2> /dev/null; then echo false; else echo "${FAKE_UNREAD:-false}"; fi; }
+        cat <<LIST
+[{"id": "2026-3", "repository": "gentoo", "unread": false, "title": "Newest", "author": null, "date": "2026-03-03", "text": "Read"},
+{"id": "2026-2", "repository": "gentoo", "unread": $(unread 2026-2), "title": "Two <b>", "author": "Me <me@e.org>", "date": "2026-02-02", "text": "See <https://e.org/a?b&c>.\n\n  - indented <i>\n"},
+{"id": "2026-1", "repository": "gentoo", "unread": $(unread 2026-1), "title": "One", "author": "Me", "date": "2026-01-01", "text": "Text"}]
+LIST
+        exit 0 ;;
     settings)
         if [ "$2" = apply ]; then
             [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
@@ -42,6 +55,7 @@ gui.check_on_start yes "choices": ["yes", "no"]
 gui.watch_changes yes "choices": ["yes", "no"]
 gui.show_held yes "choices": ["yes", "no"]
 gui.config_reminder yes "choices": ["yes", "no"]
+gui.news_reminder yes "choices": ["yes", "no"]
 gui.close_terminal no "choices": ["yes", "no"]
 gui.terminal_font_size 0 "min": 0, "max": 40
 gui.language auto "choices": ["auto", "en", "pl"]
@@ -69,8 +83,8 @@ LIST
         exit 0 ;;
 esac
 [ -e "$FAKE_STATE" ] && version='"1"' || version=
-bash='{"name": "app-shells/bash", "installed": ["5.3"], "installed_from": "source", "available": "5.3", "available_from": "binary", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
-python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language"}'
+bash='{"name": "app-shells/bash", "installed": ["5.3"], "installed_from": "source", "available": "5.3", "available_from": "binary", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell", "category": "system"}'
+python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language", "category": "development"}'
 case "$*" in
     "overlay list --json --all")
         echo '[{"name": "abc", "enabled": false, "official": true, "homepage": "https://abc.org"},'
@@ -85,6 +99,9 @@ case "$*" in
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
         echo ']' ;;
     "list --json") echo "[$python, $bash]" ;;
+    "category --json games") echo '[{"name": "games-fps/quake", "installed": [], "available": "1", "description": "A shooter", "category": "games"},
+        {"name": "games-fps/testing", "installed": [], "available": null, "description": null, "category": "games"},
+        {"name": "games-board/chess", "installed": ["1"], "available": "1", "description": "Checkmate", "category": "games"}]' ;;
     "search --json slow") exec sleep 30 ;;
     "search --json nohome")
         echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": null, "description": null}]' ;;

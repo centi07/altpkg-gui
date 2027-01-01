@@ -1,11 +1,12 @@
 #pragma once
 
+#include "rootcommand.h"
+
 #include <QHash>
 #include <QWidget>
 
 class QFormLayout;
 class QLabel;
-class QProcess;
 class QPushButton;
 
 // Changes the settings in /etc/altpkg. Saving needs root, so it asks for the
@@ -16,7 +17,6 @@ class SettingsPage : public QWidget
 
 public:
     explicit SettingsPage(QWidget *parent = nullptr);
-    ~SettingsPage() override;
 
     // Hides what has no effect on this distribution: "gentoo", "debian" or "arch"
     void setDistribution(const QString &distribution);
@@ -39,7 +39,7 @@ private:
     void showValues();
     void showDefaults();
     void save();
-    void saved(int code, const QString &errors);
+    void saved(bool success, const QString &reason);
     void updateButtons();
     void setValue(const QString &name, const QString &value);
     QString value(const QString &name) const;
@@ -52,5 +52,5 @@ private:
     QPushButton *m_defaults;
     QPushButton *m_revert;
     QPushButton *m_save;
-    QProcess *m_process = nullptr;
+    RootCommand m_command;
 };

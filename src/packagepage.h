@@ -8,6 +8,7 @@
 #include <QWidget>
 
 class QCheckBox;
+class QComboBox;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
@@ -29,6 +30,8 @@ public:
     void reload();
     // Instead of loading the list at the start
     void showUnchecked();
+    // Not on every distribution
+    void showCategories();
     void focusInput();
     // nullptr if nothing is selected
     const Package *selectedPackage() const;
@@ -47,6 +50,9 @@ signals:
 
 private:
     void textChanged();
+    void categoryChanged();
+    void showPrompt();
+    QString category() const;
     void showPackages(const QList<Package> &packages);
     void showCount();
 
@@ -57,7 +63,9 @@ private:
     QTimer m_delay;
     QHBoxLayout *m_top;
     QLineEdit *m_input;
-    QCheckBox *m_descriptions = nullptr;
+    QComboBox *m_category;
+    QCheckBox *m_descriptions = nullptr;  // only on the search page, like the next one
+    QCheckBox *m_onlyAvailable = nullptr;
     QTableView *m_table;
     QLabel *m_status;
     QProgressBar *m_progress = nullptr;  // only on the page of updates

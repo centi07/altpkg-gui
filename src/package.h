@@ -15,6 +15,7 @@ struct Package {
     QString repository;
     QString homepage;
     QString description;
+    QString category;  // "games" and so on, not known on Arch
     bool held = false;   // there is a newer version, but it cannot be installed now
     QStringList heldBy;  // packages that need the old one, if known
 };
@@ -23,3 +24,11 @@ QList<Package> parsePackages(const QJsonArray &array);
 
 // Text for installedFrom and availableFrom
 QString originName(const QString &origin);
+
+struct PackageCategory {
+    QString id;
+    QString name;
+    QString icon;
+};
+// The ones of altpkg, in the order for the window
+QList<PackageCategory> packageCategories();

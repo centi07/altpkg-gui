@@ -50,9 +50,17 @@ class PackageFilter : public QSortFilterProxyModel
 
 public:
     explicit PackageFilter(QObject *parent = nullptr);
+    // Empty: all of them
+    void setCategory(const QString &category);
+    // Hides packages that are not installed and cannot be installed now
+    void setOnlyAvailable(bool only);
 
 protected:
     // Held back packages are always at the end
     bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
+
+private:
+    QString m_category;
+    bool m_onlyAvailable = false;
 };

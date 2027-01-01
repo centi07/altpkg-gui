@@ -21,10 +21,12 @@ add_library(gui STATIC
     src/cleaningpage.cpp src/cleaningpage.h
     src/detailspane.cpp src/detailspane.h
     src/mainwindow.cpp src/mainwindow.h
+    src/newspage.cpp src/newspage.h
     src/overlaypage.cpp src/overlaypage.h
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
+    src/rootcommand.cpp src/rootcommand.h
     src/settings.cpp src/settings.h
     src/settingspage.cpp src/settingspage.h
     src/systemwatcher.cpp src/systemwatcher.h

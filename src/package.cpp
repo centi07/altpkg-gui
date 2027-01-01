@@ -23,6 +23,7 @@ QList<Package> parsePackages(const QJsonArray &array)
         package.repository = object["repository"_L1].toString();
         package.homepage = object["homepage"_L1].toString();
         package.description = object["description"_L1].toString();
+        package.category = object["category"_L1].toString();
         package.held = object["held"_L1].toBool();
         for (const QJsonValue &name : object["held_by"_L1].toArray()) package.heldBy.append(name.toString());
         packages.append(package);
@@ -36,4 +37,22 @@ QString originName(const QString &origin)
     if (origin == "source"_L1) return QCoreApplication::translate("Package", "Source");
     if (origin == "aur"_L1) return u"AUR"_s;
     return origin;
+}
+
+QList<PackageCategory> packageCategories()
+{
+    return {
+        {u"internet"_s, QCoreApplication::translate("Package", "Internet"), u"applications-internet"_s},
+        {u"multimedia"_s, QCoreApplication::translate("Package", "Sound and video"), u"applications-multimedia"_s},
+        {u"graphics"_s, QCoreApplication::translate("Package", "Graphics"), u"applications-graphics"_s},
+        {u"office"_s, QCoreApplication::translate("Package", "Office and text"), u"applications-office"_s},
+        {u"games"_s, QCoreApplication::translate("Package", "Games"), u"applications-games"_s},
+        {u"development"_s, QCoreApplication::translate("Package", "Programming and editors"), u"applications-development"_s},
+        {u"science"_s, QCoreApplication::translate("Package", "Science and education"), u"applications-science"_s},
+        {u"desktop"_s, QCoreApplication::translate("Package", "Desktop and appearance"), u"preferences-desktop"_s},
+        {u"system"_s, QCoreApplication::translate("Package", "System and tools"), u"applications-system"_s},
+        {u"network"_s, QCoreApplication::translate("Package", "Network and servers"), u"network-server"_s},
+        {u"libraries"_s, QCoreApplication::translate("Package", "Libraries and modules"), u"package-x-generic"_s},
+        {u"other"_s, QCoreApplication::translate("Package", "Other"), u"applications-other"_s},
+    };
 }

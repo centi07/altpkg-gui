@@ -2,6 +2,7 @@
 
 #include "cleaningpage.h"
 #include "detailspane.h"
+#include "newspage.h"
 #include "overlaypage.h"
 #include "packagepage.h"
 #include "settings.h"
@@ -30,6 +31,7 @@ using namespace Qt::StringLiterals;
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
+      m_news(new NewsPage(this)),
       m_terminal(new TerminalWindow(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
@@ -41,6 +43,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
+    setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
     setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
 
     auto *header = new QHBoxLayout;
@@ -59,6 +62,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setContentsMargins({});
     layout->setSpacing(0);
     layout->addLayout(header);
+    layout->addWidget(createNewsBar());
     layout->addWidget(createConfigBar());
     layout->addWidget(splitter, 1);
     setCentralWidget(central);
@@ -88,6 +92,8 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::focusCurrent);
     connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
+    connect(m_news, &NewsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(&Settings::instance(), &Settings::changed, this, &MainWindow::applySettings);
 
@@ -207,6 +213,10 @@ QToolButton *MainWindow::createMenu()
         openWindow(m_overlays);
         m_overlays->focusInput();
     });
+    m_openNews = add(u"openNews"_s, QIcon::fromTheme(u"news-subscribe"_s, style()->standardIcon(QStyle::SP_FileDialogInfoView)),
+                     tr("&News of Gentoo…"));
+    m_openNews->setVisible(false);  // only on Gentoo
+    connect(m_openNews, &QAction::triggered, this, &MainWindow::openNews);
     auto *settings = add(u"openSettings"_s, QIcon::fromTheme(u"configure"_s), tr("&Settings…"));
     connect(settings, &QAction::triggered, this, [this] { openWindow(m_settings); });
 
@@ -252,37 +262,65 @@ void MainWindow::showChecking(bool checking)
     m_check->setEnabled(!m_busy && !m_checking);
 }
 
-// A reminder above everything else, only visible if there is something to review
-QWidget *MainWindow::createConfigBar()
+// A line above the pages, only visible if there is something to do
+MainWindow::Reminder MainWindow::createReminder(const QString &name, const QString &buttonName, const QString &buttonText)
 {
-    m_configBar = new QWidget;
-    m_configBar->setObjectName("configBar"_L1);
-    m_configText = new QLabel;
-    m_configText->setObjectName("configText"_L1);
+    const Reminder reminder{new QWidget, new QLabel, new QPushButton(buttonText)};
+    reminder.bar->setObjectName(name + "Bar"_L1);
+    reminder.text->setObjectName(name + "Text"_L1);
+    reminder.button->setObjectName(buttonName);
     auto *icon = new QLabel;
     const int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
     icon->setPixmap(QIcon::fromTheme(u"dialog-information"_s, style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(size));
-    m_review = new QPushButton(tr("Re&view…"));
-    m_review->setObjectName("review"_L1);
-    m_review->setToolTip(tr("Shows the changes and asks what to do with them (altpkg config)"));
-    connect(m_review, &QPushButton::clicked, this, [this] { m_terminal->run({u"config"_s}); });
-    auto *layout = new QHBoxLayout(m_configBar);
+    auto *layout = new QHBoxLayout(reminder.bar);
     layout->addWidget(icon);
-    layout->addWidget(m_configText, 1);
-    layout->addWidget(m_review);
-    m_configBar->hide();
+    layout->addWidget(reminder.text, 1);
+    layout->addWidget(reminder.button);
+    reminder.bar->hide();
+    return reminder;
+}
+
+QWidget *MainWindow::createNewsBar()
+{
+    m_newsReminder = createReminder(u"news"_s, u"readNews"_s, tr("&Read…"));
+    connect(m_newsReminder.button, &QPushButton::clicked, this, &MainWindow::openNews);
+    connect(m_news, &NewsPage::loaded, this, [this](int unread) {
+        m_newsReminder.text->setText(tr("Unread news of Gentoo: %1").arg(unread));
+        m_newsReminder.bar->setVisible(unread > 0 && Settings::isOn(u"gui.news_reminder"_s, true));
+    });
+    return m_newsReminder.bar;
+}
+
+void MainWindow::checkNews()
+{
+    const bool remind = Settings::isOn(u"gui.news_reminder"_s, true);
+    if (!remind) m_newsReminder.bar->hide();
+    if (m_openNews->isVisible() && (remind || m_news->isVisible())) m_news->reload();
+}
+
+void MainWindow::openNews()
+{
+    m_news->reload();
+    openWindow(m_news);
+}
+
+QWidget *MainWindow::createConfigBar()
+{
+    m_configReminder = createReminder(u"config"_s, u"review"_s, tr("Re&view…"));
+    m_configReminder.button->setToolTip(tr("Shows the changes and asks what to do with them (altpkg config)"));
+    connect(m_configReminder.button, &QPushButton::clicked, this, [this] { m_terminal->run({u"config"_s}); });
 
     connect(&m_config, &Altpkg::finished, this, [this](const QJsonArray &result) {
         QStringList files;
         for (const QJsonValue &value : result) files.append(value.toObject()["file"_L1].toString());
         files.removeDuplicates();
-        m_configText->setText(tr("Configuration files with a new version to review: %1").arg(files.size()));
-        m_configText->setToolTip(files.mid(0, 20).join(u'\n').toHtmlEscaped().replace(u'\n', "<br>"_L1));
-        m_configBar->setVisible(!files.isEmpty());
+        m_configReminder.text->setText(tr("Configuration files with a new version to review: %1").arg(files.size()));
+        m_configReminder.text->setToolTip(files.mid(0, 20).join(u'\n').toHtmlEscaped().replace(u'\n', "<br>"_L1));
+        m_configReminder.bar->setVisible(!files.isEmpty());
     });
     // Not available on every distribution
-    connect(&m_config, &Altpkg::failed, m_configBar, &QWidget::hide);
-    return m_configBar;
+    connect(&m_config, &Altpkg::failed, m_configReminder.bar, &QWidget::hide);
+    return m_configReminder.bar;
 }
 
 void MainWindow::checkConfig()
@@ -291,7 +329,7 @@ void MainWindow::checkConfig()
         m_config.query({u"config"_s});
     } else {
         m_config.cancel();
-        m_configBar->hide();
+        m_configReminder.bar->hide();
     }
 }
 
@@ -300,6 +338,7 @@ void MainWindow::applySettings()
     m_watcher->setEnabled(Settings::isOn(u"gui.watch_changes"_s, true));
     m_cleaning->applySettings();
     checkConfig();
+    checkNews();
     const bool showHeld = Settings::isOn(u"gui.show_held"_s, true);
     if (showHeld != m_showHeld && !m_busy) m_updates->reload();
     m_showHeld = showHeld;
@@ -313,9 +352,15 @@ void MainWindow::detectDistribution()
         process->deleteLater();
         const QString distribution = QString::fromLatin1(process->readAllStandardOutput().trimmed());
         m_settings->setDistribution(distribution);
+        if (distribution != "arch"_L1 && !distribution.isEmpty()) {
+            m_installed->showCategories();
+            m_search->showCategories();
+        }
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
         m_openOverlays->setVisible(true);
+        m_openNews->setVisible(true);
+        checkNews();
     });
     process->start(Altpkg::program(), {u"distro"_s});
 }
@@ -329,6 +374,7 @@ void MainWindow::reloadAll()
 {
     m_watcher->clear();
     checkConfig();
+    checkNews();
     m_installed->reload();
     m_search->reload();
     m_updates->reload();
@@ -361,7 +407,8 @@ void MainWindow::setBusy(bool busy)
     m_cleaning->setBusy(busy);
     showChecking(m_checking);
     m_sync->setEnabled(!busy);
-    m_review->setEnabled(!busy);
+    m_configReminder.button->setEnabled(!busy);
+    m_news->setBusy(busy);
     m_upgrade->setEnabled(!busy);
 }
 
@@ -388,6 +435,7 @@ void MainWindow::changeEvent(QEvent *event)
     if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
         m_watcher->flush();
         checkConfig();
+        checkNews();
     }
     QMainWindow::changeEvent(event);
 }

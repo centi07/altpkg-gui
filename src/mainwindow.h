@@ -7,6 +7,7 @@
 
 class CleaningPage;
 class DetailsPane;
+class NewsPage;
 class OverlayPage;
 class PackagePage;
 class QAction;
@@ -51,8 +52,17 @@ private:
     void showChecking(bool checking);
     void showDetails();
     void showUpdatable();
+    struct Reminder {
+        QWidget *bar;
+        QLabel *text;
+        QPushButton *button;
+    };
+    Reminder createReminder(const QString &name, const QString &buttonName, const QString &buttonText);
     QWidget *createConfigBar();
+    QWidget *createNewsBar();
     void checkConfig();
+    void checkNews();
+    void openNews();
     void applySettings();
 
     QTabBar *m_tabs;  // in the same order as the pages
@@ -61,11 +71,13 @@ private:
     CleaningPage *m_cleaning;
     OverlayPage *m_overlays;   // a window of its own
     SettingsPage *m_settings;  // a window of its own
+    NewsPage *m_news;          // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
     QAction *m_check;
     QAction *m_sync;
     QAction *m_openOverlays;
+    QAction *m_openNews;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
     PackagePage *m_installed;
@@ -73,9 +85,8 @@ private:
     PackagePage *m_updates;
     SystemWatcher *m_watcher;
     Altpkg m_config;  // looks for configuration files that wait for a review
-    QWidget *m_configBar;
-    QLabel *m_configText;
-    QPushButton *m_review;
+    Reminder m_configReminder;
+    Reminder m_newsReminder;
     QPointer<QProcess> m_distribution;
     bool m_busy = false;
     bool m_checking = false;

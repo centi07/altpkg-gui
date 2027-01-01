@@ -132,6 +132,18 @@ PackageFilter::PackageFilter(QObject *parent) : QSortFilterProxyModel(parent)
     setFilterCaseSensitivity(Qt::CaseInsensitive);
 }
 
+void PackageFilter::setCategory(const QString &category)
+{
+    m_category = category;
+    invalidate();
+}
+
+void PackageFilter::setOnlyAvailable(bool only)
+{
+    m_onlyAvailable = only;
+    invalidate();
+}
+
 bool PackageFilter::lessThan(const QModelIndex &left, const QModelIndex &right) const
 {
     const auto *model = static_cast<const PackageModel *>(sourceModel());
@@ -145,6 +157,8 @@ bool PackageFilter::filterAcceptsRow(int row, const QModelIndex &) const
 {
     const auto *model = static_cast<const PackageModel *>(sourceModel());
     const Package &package = model->package(row);
+    if (!m_category.isEmpty() && package.category != m_category) return false;
+    if (m_onlyAvailable && package.available.isEmpty() && package.installed.isEmpty()) return false;
     const QRegularExpression filter = filterRegularExpression();
     return package.name.contains(filter) || package.description.contains(filter);
 }

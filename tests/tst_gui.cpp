@@ -22,6 +22,7 @@
 #include <QTabBar>
 #include <QTableView>
 #include <QTemporaryDir>
+#include <QTextBrowser>
 #include <QTreeWidget>
 #include <QTest>
 
@@ -52,7 +53,7 @@ private:
     {
         const int index = m_window->findChild<QStackedWidget *>()->indexOf(m_window->findChild<QWidget *>(name));
         if (index >= 0) return m_window->findChild<QTabBar *>()->setCurrentIndex(index);
-        QAction *open = action(name == "overlayPage"_L1 ? u"openOverlays"_s : u"openSettings"_s);
+        QAction *open = action(name == "overlayPage"_L1 ? u"openOverlays"_s : name == "newsPage"_L1 ? u"openNews"_s : u"openSettings"_s);
         QTRY_VERIFY(open->isVisible());  // once the distribution is known
         open->trigger();
     }
@@ -114,7 +115,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.one"_s));
         QFile::remove(m_dir.filePath(u"state.config"_s));
         QFile::remove(m_dir.filePath(u"state.settings"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING"}) qunsetenv(name);
+        QFile::remove(m_dir.filePath(u"state.news"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -201,7 +203,7 @@ private slots:
         type(u"nope"_s);
         QTRY_COMPARE(status(), u"No packages found."_s);
         type({});
-        QTRY_COMPARE(status(), u"Type at least two characters."_s);
+        QTRY_COMPARE(status(), u"Type at least two characters or choose a category."_s);
     }
 
     void newSearchReplacesOld()
@@ -658,6 +660,108 @@ private slots:
         QVERIFY(terminal->isVisible() && terminal->close());
     }
 
+    void news()
+    {
+        qputenv("FAKE_UNREAD", "true");
+        open();
+        const auto *bar = m_window->findChild<QWidget *>(u"newsBar"_s);
+        QTRY_VERIFY(bar->isVisible());
+        QCOMPARE(detail(u"newsText"_s), u"Unread news of Gentoo: 2"_s);
+        click(u"readNews"_s);
+        m_page = m_window->findChild<QWidget *>(u"newsPage"_s);
+        QVERIFY(m_page->isWindow() && m_page->isVisible());
+        QTRY_COMPARE(status(), u"Unread: 2 of 3"_s);
+        auto *list = m_page->findChild<QTreeWidget *>();
+        auto *text = m_page->findChild<QTextBrowser *>();
+        QCOMPARE(list->currentIndex().row(), 1);  // the newest unread one
+        QVERIFY(!list->topLevelItem(0)->font(1).bold() && list->topLevelItem(1)->font(1).bold());
+        const QString shown = text->toPlainText();
+        QVERIFY2(shown.contains(u"Two <b>"_s) && shown.contains(u"Me <me@e.org>"_s), qPrintable(shown));
+        QVERIFY2(shown.contains(u"See <https://e.org/a?b&c>."_s) && shown.contains(u"  - indented <i>"_s), qPrintable(shown));
+        QVERIFY2(text->toHtml().contains(u"href=\"https://e.org/a?b&amp;c\""_s), qPrintable(text->toHtml()));
+
+        const bool root = geteuid() == 0;  // needs no password
+        if (!root) {
+            qputenv("FAKE_PKEXEC", "126");
+            click(u"markNews"_s);
+            QVERIFY(!button(u"markNews"_s)->isEnabled() && !button(u"markAllNews"_s)->isEnabled());
+            QTRY_COMPARE(status(), u"Not marked: no password was given"_s);
+            QTest::keyClick(m_page, Qt::Key_F5);  // also happens when the window gets active again
+            QTest::qWait(200);
+            QCOMPARE(status(), u"Not marked: no password was given"_s);
+            qunsetenv("FAKE_PKEXEC");
+        }
+        click(u"markNews"_s);
+        QTRY_COMPARE(status(), u"Unread: 1 of 3"_s);
+        QCOMPARE(log().filter(u"news mark"_s), root ? QStringList{u"news mark 2026-2"_s}
+                                                    : (QStringList{u"pkexec news mark"_s, u"pkexec news mark"_s, u"news mark 2026-2"_s}));
+        QCOMPARE(list->currentIndex().row(), 1);
+        QCOMPARE(text->toPlainText(), shown);
+        QVERIFY(!button(u"markNews"_s)->isEnabled() && bar->isVisible());
+        list->setCurrentItem(list->topLevelItem(2));
+        QVERIFY(text->toPlainText().contains(u"One"_s) && button(u"markNews"_s)->isEnabled());
+
+        // The group portage needs no password
+        QVERIFY(QDir().mkpath(m_dir.filePath(u"root/var/lib/gentoo/news"_s)));
+        qputenv("FAKE_PKEXEC", "127");
+        click(u"markAllNews"_s);
+        QTRY_COMPARE(status(), u"Unread: 0 of 3"_s);
+        QVERIFY(log().contains(u"news mark"_s));
+        QVERIFY(!bar->isVisible() && !button(u"markAllNews"_s)->isEnabled());
+
+        write(m_dir.filePath(u"state.news"_s), "");
+        write(m_dir.filePath(u"state.settings"_s), "gui.news_reminder=no\n");
+        open();
+        QTRY_VERIFY(action(u"openNews"_s)->isVisible());
+        QTest::qWait(300);
+        QVERIFY(!m_window->findChild<QWidget *>(u"newsBar"_s)->isVisible());
+        showPage(u"newsPage"_s);
+        m_page = m_window->findChild<QWidget *>(u"newsPage"_s);
+        QTRY_COMPARE(status(), u"Unread: 2 of 3"_s);
+        QVERIFY(!m_window->findChild<QWidget *>(u"newsBar"_s)->isVisible());
+    }
+
+    void categories()
+    {
+        open();
+        auto *category = m_page->findChild<QComboBox *>(u"category"_s);
+        QTRY_VERIFY(category->isVisible());
+        QTRY_COMPARE(status(), u"Packages: 2"_s);
+        category->setCurrentIndex(category->findData(u"development"_s));
+        QCOMPARE(status(), u"Packages: 1 of 2"_s);
+        QCOMPARE(cell(0, 0), u"dev-lang/python"_s);
+        type(u"bash"_s);
+        QCOMPARE(status(), u"No packages found."_s);
+        category->setCurrentIndex(0);
+        QCOMPARE(cell(0, 0), u"app-shells/bash"_s);
+
+        showPage(u"searchPage"_s);
+        m_page = m_window->findChild<QWidget *>(u"searchPage"_s);
+        category = m_page->findChild<QComboBox *>(u"category"_s);
+        const auto *descriptions = m_page->findChild<QCheckBox *>(u"descriptions"_s);
+        category->setCurrentIndex(category->findData(u"games"_s));
+        auto *available = m_page->findChild<QCheckBox *>(u"onlyAvailable"_s);
+        QVERIFY(!descriptions->isVisible() && available->isVisible());
+        QTRY_COMPARE(status(), u"Packages: 2 of 3"_s);
+        available->setChecked(false);
+        QCOMPARE(status(), u"Packages: 3"_s);
+        available->setChecked(true);
+        type(u"q"_s);
+        QCOMPARE(status(), u"Packages: 1 of 3"_s);
+        QCOMPARE(cell(0, 0), u"games-fps/quake"_s);
+        QTest::qWait(400);
+        QCOMPARE(log().count(u"category --json games"_s), 1);  // not for every letter
+        QVERIFY(log().filter(u"search"_s).isEmpty());
+        type(u"bash"_s);
+        QCOMPARE(table()->model()->rowCount(), 0);
+        category->setCurrentIndex(0);  // searches everywhere
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        QCOMPARE(cell(0, 0), u"app-shells/bash"_s);
+        QVERIFY(descriptions->isVisible() && !available->isVisible());
+        type(u"masked"_s);  // but the search still finds these
+        QTRY_COMPARE(cell(0, 0), u"masked"_s);
+    }
+
     void overlays()
     {
         open(u"overlayPage"_s);
@@ -724,7 +828,9 @@ private slots:
         QTRY_VERIFY(log().contains(u"distro"_s));
         QTest::qWait(200);
         qunsetenv("FAKE_DISTRO");
-        QVERIFY(!action(u"openOverlays"_s)->isVisible());
+        QVERIFY(!action(u"openOverlays"_s)->isVisible() && !action(u"openNews"_s)->isVisible());
+        QVERIFY(!log().contains(u"news --json"_s));
+        QVERIFY(m_window->findChild<QWidget *>(u"searchPage"_s)->findChild<QComboBox *>()->isHidden());
         QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
         QVERIFY(!log().contains(u"overlay list --json --all"_s));
     }

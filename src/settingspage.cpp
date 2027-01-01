@@ -1,24 +1,18 @@
 #include "settingspage.h"
 
-#include "altpkg.h"
 #include "settings.h"
 
 #include <QCheckBox>
 #include <QComboBox>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QJsonObject>
 #include <QLabel>
-#include <QProcess>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QShowEvent>
 #include <QSpinBox>
-#include <QStandardPaths>
 #include <QVBoxLayout>
-
-#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -54,16 +48,8 @@ SettingsPage::SettingsPage(QWidget *parent)
     connect(m_defaults, &QPushButton::clicked, this, &SettingsPage::showDefaults);
     connect(m_revert, &QPushButton::clicked, this, &SettingsPage::showValues);
     connect(m_save, &QPushButton::clicked, this, &SettingsPage::save);
+    connect(&m_command, &RootCommand::finished, this, &SettingsPage::saved);
     connect(&Settings::instance(), &Settings::changed, this, &SettingsPage::showValues);
-}
-
-SettingsPage::~SettingsPage()
-{
-    if (!m_process) return;
-    // Let it finish: the password dialog may still be open
-    m_process->disconnect(this);
-    m_process->setParent(nullptr);
-    connect(m_process, &QProcess::finished, m_process, &QObject::deleteLater);
 }
 
 void SettingsPage::createFields()
@@ -117,6 +103,7 @@ void SettingsPage::createFields()
     add(gui, u"gui.watch_changes"_s, {}, check(tr("Load the lists again when packages change outside of this program")));
     add(gui, u"gui.show_held"_s, {}, check(tr("Show updates that are held back")));
     add(gui, u"gui.config_reminder"_s, {}, check(tr("Remind of configuration files to review")));
+    add(gui, u"gui.news_reminder"_s, {}, check(tr("Remind of unread news of Gentoo")), {}, u"gentoo"_s);
     add(gui, u"gui.close_terminal"_s, {}, check(tr("Close the terminal window when a command has succeeded")));
 
     auto *altpkg = section(tr("Package management, also in the terminal"));
@@ -147,7 +134,7 @@ void SettingsPage::setDistribution(const QString &distribution)
 // files meanwhile. Spontaneous is only the end of being minimized.
 void SettingsPage::showEvent(QShowEvent *event)
 {
-    if (!event->spontaneous() && !m_process) {
+    if (!event->spontaneous() && !m_command.isRunning()) {
         Settings::instance().load();
         showValues();
     }
@@ -183,7 +170,7 @@ void SettingsPage::showValues()
     }
     m_content->setEnabled(!entries.isEmpty());
     m_defaults->setEnabled(!entries.isEmpty());
-    m_status->setText(entries.isEmpty() ? tr("Cannot read the settings. This needs altpkg 1.8.0 or newer.")
+    m_status->setText(entries.isEmpty() ? tr("Cannot read the settings. This needs altpkg 1.9.0 or newer.")
                                         : Settings::instance().problems());
     updateButtons();
 }
@@ -210,7 +197,7 @@ QStringList SettingsPage::changes() const
 
 void SettingsPage::updateButtons()
 {
-    const bool changed = !m_process && !changes().isEmpty();
+    const bool changed = !m_command.isRunning() && !changes().isEmpty();
     m_save->setEnabled(changed);
     m_revert->setEnabled(changed);
 }
@@ -218,45 +205,23 @@ void SettingsPage::updateButtons()
 void SettingsPage::save()
 {
     const QStringList arguments = changes();
-    if (arguments.isEmpty() || m_process) return;
-    const QString pkexec = QStandardPaths::findExecutable(u"pkexec"_s);
-    const bool root = geteuid() == 0;
-    if (pkexec.isEmpty() && !root) {
+    if (arguments.isEmpty() || m_command.isRunning()) return;
+    if (!RootCommand::isAvailable()) {
         emit commandRequested(QStringList{u"settings"_s, u"set"_s} + arguments);
         return;
     }
-    // pkexec needs the whole path
-    QString altpkg = Altpkg::program();
-    altpkg = altpkg.contains(u'/') ? QFileInfo(altpkg).absoluteFilePath() : QStandardPaths::findExecutable(altpkg);
-    const QStringList command = QStringList{altpkg, u"settings"_s, u"apply"_s} + arguments;
-
-    m_process = new QProcess(this);
-    connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
-        saved(status == QProcess::NormalExit ? code : -1,
-              QString::fromLocal8Bit(m_process->readAllStandardError()).trimmed());
-    });
-    connect(m_process, &QProcess::errorOccurred, this, [this](QProcess::ProcessError error) {
-        if (error == QProcess::FailedToStart) saved(-1, m_process->errorString());
-    });
-    m_process->setStandardInputFile(QProcess::nullDevice());
+    m_command.run(QStringList{u"settings"_s, u"apply"_s} + arguments);
     m_content->setEnabled(false);
     m_defaults->setEnabled(false);
     m_status->setText(tr("Saving…"));
     updateButtons();
-    if (root) {
-        m_process->start(command.first(), command.mid(1));
-    } else {
-        m_process->start(pkexec, command);
-    }
 }
 
-void SettingsPage::saved(int code, const QString &errors)
+void SettingsPage::saved(bool success, const QString &reason)
 {
-    m_process->deleteLater();
-    m_process = nullptr;
     m_content->setEnabled(true);
     m_defaults->setEnabled(true);
-    if (code == 0) {
+    if (success) {
         Settings::instance().load();
         showValues();
         if (m_status->text().isEmpty()) {
@@ -264,13 +229,7 @@ void SettingsPage::saved(int code, const QString &errors)
         }
         return;
     }
-    // Keep the changes, so that one can try again. pkexec uses these two codes.
+    // Keep the changes, so that one can try again
     updateButtons();
-    if (code == 126) {
-        m_status->setText(tr("Not saved: no password was given."));
-    } else if (code == 127) {
-        m_status->setText(tr("Not saved: no permission."));
-    } else {
-        m_status->setText(tr("Not saved: %1").arg(errors.isEmpty() ? tr("unknown error") : errors));
-    }
+    m_status->setText(tr("Not saved: %1").arg(reason));
 }

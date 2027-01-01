@@ -3,6 +3,7 @@
 #include "settings.h"
 
 #include <QCheckBox>
+#include <QComboBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -18,7 +19,7 @@ using namespace Qt::StringLiterals;
 static constexpr int MinimumSearchLength = 2;
 
 PackagePage::PackagePage(Mode mode, QWidget *parent)
-    : QWidget(parent), m_mode(mode), m_model(mode == InstalledPackages), m_top(new QHBoxLayout), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
+    : QWidget(parent), m_mode(mode), m_model(mode == InstalledPackages), m_top(new QHBoxLayout), m_input(new QLineEdit), m_category(new QComboBox), m_table(new QTableView), m_status(new QLabel)
 {
     m_input->setObjectName("input"_L1);
     m_input->setClearButtonEnabled(true);
@@ -52,13 +53,35 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_table->setColumnWidth(PackageModel::Origin, 85);
     m_table->setColumnWidth(PackageModel::Repository, 105);
 
-    m_top->addWidget(m_input);
+    m_top->addWidget(m_input, 1);
+    m_category->setObjectName("category"_L1);
+    m_category->setToolTip(tr("Show only packages of one category"));
+    m_category->addItem(tr("All categories"), QString());
+    const QList<PackageCategory> categories = packageCategories();
+    for (const PackageCategory &category : categories) {
+        m_category->addItem(QIcon::fromTheme(category.icon), category.name, category.id);
+    }
+    m_category->setMaxVisibleItems(m_category->count());
+    m_category->hide();
+    connect(m_category, &QComboBox::currentIndexChanged, this, &PackagePage::categoryChanged);
+    addTool(m_category);
     if (mode == Search) {
         m_descriptions = new QCheckBox(tr("Also in &descriptions"));
         m_descriptions->setObjectName("descriptions"_L1);
         m_descriptions->setToolTip(tr("Debian and Arch always search descriptions too"));
         connect(m_descriptions, &QCheckBox::toggled, this, &PackagePage::reload);
         addTool(m_descriptions);
+        // Takes its place while a category is shown
+        m_onlyAvailable = new QCheckBox(tr("Only a&vailable"));
+        m_onlyAvailable->setObjectName("onlyAvailable"_L1);
+        m_onlyAvailable->setToolTip(tr("Hides packages that cannot be installed now. On Gentoo many are only in the testing branch."));
+        m_onlyAvailable->setChecked(true);
+        m_onlyAvailable->hide();
+        connect(m_onlyAvailable, &QCheckBox::toggled, this, [this](bool only) {
+            m_filter.setOnlyAvailable(only);
+            if (m_model.rowCount()) showCount();
+        });
+        addTool(m_onlyAvailable);
     }
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(m_top);
@@ -94,7 +117,7 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     });
     connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             &PackagePage::selectionChanged);
-    if (mode == Search) m_status->setText(tr("Type at least two characters."));
+    if (mode == Search) showPrompt();
 }
 
 void PackagePage::addTool(QWidget *widget)
@@ -114,9 +137,42 @@ const Package *PackagePage::selectedPackage() const
     return rows.isEmpty() ? nullptr : &m_model.package(m_filter.mapToSource(rows.first()).row());
 }
 
-void PackagePage::textChanged()
+QString PackagePage::category() const
+{
+    return m_category->currentData().toString();
+}
+
+void PackagePage::showCategories()
+{
+    m_category->show();
+    if (m_mode == Search && m_input->text().isEmpty()) showPrompt();
+}
+
+void PackagePage::showPrompt()
+{
+    m_status->setText(m_category->isHidden() ? tr("Type at least two characters.")
+                                             : tr("Type at least two characters or choose a category."));
+}
+
+// The search page loads a whole category, and then the text only filters it
+void PackagePage::categoryChanged()
 {
     if (m_mode == Search) {
+        m_descriptions->setVisible(category().isEmpty());
+        m_onlyAvailable->setVisible(!category().isEmpty());
+        m_filter.setOnlyAvailable(!category().isEmpty() && m_onlyAvailable->isChecked());
+        m_filter.setFilterFixedString(category().isEmpty() ? QString() : m_input->text().trimmed());
+        showPackages({});
+        reload();
+    } else {
+        m_filter.setCategory(category());
+        if (m_model.rowCount()) showCount();
+    }
+}
+
+void PackagePage::textChanged()
+{
+    if (m_mode == Search && category().isEmpty()) {
         m_delay.start();
     } else {
         m_filter.setFilterFixedString(m_input->text().trimmed());
@@ -145,11 +201,16 @@ void PackagePage::reload()
         return;
     }
 
+    if (!category().isEmpty()) {
+        m_status->setText(tr("Loading…"));
+        m_altpkg.query({u"category"_s}, {category()});
+        return;
+    }
     const QString text = m_input->text().trimmed();
     if (text.size() < MinimumSearchLength) {
         m_altpkg.cancel();
         showPackages({});
-        m_status->setText(tr("Type at least two characters."));
+        showPrompt();
         return;
     }
     QStringList arguments;
@@ -177,7 +238,7 @@ void PackagePage::showPackages(const QList<Package> &packages)
         break;
     }
     // The same list again, maybe while somebody is reading it
-    if (m_mode != Search) {
+    if (m_mode != Search || !category().isEmpty()) {
         m_table->doItemsLayout();
         m_table->verticalScrollBar()->setValue(scrolled);
     }
