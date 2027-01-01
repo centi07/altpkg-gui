@@ -14,6 +14,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QShortcut>
+#include <QTimer>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
@@ -95,6 +96,10 @@ void TerminalWindow::commandFinished()
     if (!m_running) return;
     m_running = false;
     m_close->setEnabled(true);
+    // QTermWidget hides its display at the end, but the output has to stay readable
+    QTimer::singleShot(0, m_terminal, [terminal = m_terminal] {
+        if (QWidget *display = terminal->focusProxy()) display->show();
+    });
 
     QFile file(m_directory.filePath(u"result"_s));
     bool known = false;

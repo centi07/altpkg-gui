@@ -238,6 +238,9 @@ private slots:
         QVERIFY(!button(u"install"_s)->isEnabled() && !button(u"closeTerminal"_s)->isEnabled());
         answer(u"y\r"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install tool"_s);
+        // The output stays visible after the end
+        QTest::qWait(100);
+        QVERIFY(m_window->findChild<QTermWidget *>()->focusProxy()->isVisible());
         QTRY_VERIFY(button(u"remove"_s)->isVisible());  // the list was loaded again
         QCOMPARE(detail(u"installed"_s), u"1"_s);
 
@@ -796,6 +799,7 @@ private slots:
 
         click(u"install"_s);
         QVERIFY(!button(u"install"_s)->isEnabled());
+        QCOMPARE(m_window->findChild<QPushButton *>(u"install"_s)->text(), u"Checking what it needs…"_s);
         QTRY_VERIFY(dialog());
         QVERIFY(dialog()->informativeText().contains(u"games-fps/testing ~amd64\ndev-libs/x ~amd64\n"_s));
         QVERIFY(dialog()->informativeText().contains(u"dev-libs/x c\n"_s));

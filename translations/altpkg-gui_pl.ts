@@ -96,7 +96,7 @@
     </message>
     <message>
         <location filename="../src/detailspane.cpp" line="57"/>
-        <location filename="../src/detailspane.cpp" line="161"/>
+        <location filename="../src/detailspane.cpp" line="169"/>
         <source>I&amp;nstall</source>
         <translation>Zai&amp;nstaluj</translation>
     </message>
@@ -146,17 +146,22 @@
         <translation>nie wiadomo</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="161"/>
+        <location filename="../src/detailspane.cpp" line="167"/>
+        <source>Checking what it needs…</source>
+        <translation>Sprawdzanie, czego potrzebuje…</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="168"/>
         <source>I&amp;nstall testing version…</source>
         <translation>Zai&amp;nstaluj wersję testową…</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="162"/>
+        <location filename="../src/detailspane.cpp" line="170"/>
         <source>Shows first what has to be changed for it</source>
         <translation>Najpierw pokazuje, co trzeba dla niego zmienić</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="164"/>
+        <location filename="../src/detailspane.cpp" line="172"/>
         <source>No version can be installed now. On Gentoo it may be masked.</source>
         <translation>Teraz nie można zainstalować żadnej wersji. Na Gentoo pakiet może być zamaskowany.</translation>
     </message>
@@ -179,33 +184,33 @@
         <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="172"/>
-        <location filename="../src/mainwindow.cpp" line="175"/>
+        <location filename="../src/mainwindow.cpp" line="173"/>
+        <location filename="../src/mainwindow.cpp" line="176"/>
         <source>&amp;Updates</source>
         <translation>&amp;Aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="175"/>
+        <location filename="../src/mainwindow.cpp" line="176"/>
         <source>&amp;Updates (%1)</source>
         <translation>&amp;Aktualizacje (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="224"/>
+        <location filename="../src/mainwindow.cpp" line="225"/>
         <source>Looks for updates in the package lists you already have, without downloading anything</source>
         <translation>Szuka aktualizacji w pobranych już listach pakietów, niczego nie pobiera</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="230"/>
+        <location filename="../src/mainwindow.cpp" line="231"/>
         <source>S&amp;ynchronize repositories</source>
         <translation>S&amp;ynchronizuj repozytoria</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="231"/>
+        <location filename="../src/mainwindow.cpp" line="232"/>
         <source>Downloads the current package lists (altpkg update), then checks for updates</source>
         <translation>Pobiera aktualne listy pakietów (altpkg update), a potem sprawdza aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="184"/>
+        <location filename="../src/mainwindow.cpp" line="185"/>
         <source>Updates only the checked packages and what they need</source>
         <translation>Aktualizuje tylko zaznaczone pakiety i to, czego potrzebują</translation>
     </message>
@@ -235,108 +240,108 @@
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="192"/>
+        <location filename="../src/mainwindow.cpp" line="193"/>
         <source>Update &amp;all</source>
         <translation>Zaktualizuj &amp;wszystko</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="194"/>
+        <location filename="../src/mainwindow.cpp" line="195"/>
         <source>Updates all packages (altpkg upgrade)</source>
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="223"/>
+        <location filename="../src/mainwindow.cpp" line="224"/>
         <source>&amp;Check for updates</source>
         <translation>&amp;Sprawdź aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="235"/>
+        <location filename="../src/mainwindow.cpp" line="236"/>
         <source>&amp;Overlays…</source>
         <translation>&amp;Overlaye…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="243"/>
+        <location filename="../src/mainwindow.cpp" line="244"/>
         <source>&amp;News of Gentoo…</source>
         <translation>&amp;Newsy Gentoo…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="246"/>
+        <location filename="../src/mainwindow.cpp" line="247"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Ustawienia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="252"/>
         <location filename="../src/mainwindow.cpp" line="253"/>
+        <location filename="../src/mainwindow.cpp" line="254"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="311"/>
+        <location filename="../src/mainwindow.cpp" line="312"/>
         <source>&amp;Read…</source>
         <translation>&amp;Czytaj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="314"/>
+        <location filename="../src/mainwindow.cpp" line="315"/>
         <source>Unread news of Gentoo: %1</source>
         <translation>Nieprzeczytane newsy Gentoo: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="335"/>
+        <location filename="../src/mainwindow.cpp" line="336"/>
         <source>Re&amp;view…</source>
         <translation>Prze&amp;jrzyj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="336"/>
+        <location filename="../src/mainwindow.cpp" line="337"/>
         <source>Shows the changes and asks what to do with them (altpkg config)</source>
         <translation>Pokazuje zmiany i pyta, co z nimi zrobić (altpkg config)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="343"/>
+        <location filename="../src/mainwindow.cpp" line="344"/>
         <source>Configuration files with a new version to review: %1</source>
         <translation>Pliki konfiguracyjne z nową wersją do przejrzenia: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="435"/>
+        <location filename="../src/mainwindow.cpp" line="436"/>
         <source>Update &amp;checked (%1)</source>
         <translation>Zaktualizuj za&amp;znaczone (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="435"/>
+        <location filename="../src/mainwindow.cpp" line="436"/>
         <source>Update &amp;checked</source>
         <translation>Zaktualizuj za&amp;znaczone</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="487"/>
+        <location filename="../src/mainwindow.cpp" line="488"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="487"/>
+        <location filename="../src/mainwindow.cpp" line="488"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="491"/>
+        <location filename="../src/mainwindow.cpp" line="492"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="500"/>
+        <location filename="../src/mainwindow.cpp" line="501"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="501"/>
+        <location filename="../src/mainwindow.cpp" line="502"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="503"/>
+        <location filename="../src/mainwindow.cpp" line="504"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="504"/>
+        <location filename="../src/mainwindow.cpp" line="505"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -972,52 +977,52 @@
 <context>
     <name>TerminalWindow</name>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="26"/>
+        <location filename="../src/terminalwindow.cpp" line="27"/>
         <source>&amp;Close</source>
         <translation>&amp;Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="37"/>
+        <location filename="../src/terminalwindow.cpp" line="38"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="83"/>
+        <location filename="../src/terminalwindow.cpp" line="84"/>
         <source>Running: %1</source>
         <translation>Trwa: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="103"/>
+        <location filename="../src/terminalwindow.cpp" line="108"/>
         <source>Interrupted: %1</source>
         <translation>Przerwano: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="105"/>
+        <location filename="../src/terminalwindow.cpp" line="110"/>
         <source>Finished: %1</source>
         <translation>Zakończono: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="107"/>
+        <location filename="../src/terminalwindow.cpp" line="112"/>
         <source>Failed or cancelled (exit code %1): %2</source>
         <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="117"/>
+        <location filename="../src/terminalwindow.cpp" line="122"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="117"/>
+        <location filename="../src/terminalwindow.cpp" line="122"/>
         <source>The package manager is still running.</source>
         <translation>Menedżer pakietów jeszcze działa.</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="119"/>
+        <location filename="../src/terminalwindow.cpp" line="124"/>
         <source>Interrupt</source>
         <translation>Przerwij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="120"/>
+        <location filename="../src/terminalwindow.cpp" line="125"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>

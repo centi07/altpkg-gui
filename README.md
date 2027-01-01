@@ -53,7 +53,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.2 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.3 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

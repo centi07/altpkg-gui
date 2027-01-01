@@ -145,6 +145,12 @@ void DetailsPane::setBusy(bool busy)
     updateButtons();
 }
 
+void DetailsPane::setChecking(bool checking)
+{
+    m_checking = checking;
+    updateButtons();
+}
+
 void DetailsPane::setUpdatable(bool updatable)
 {
     m_updatable = updatable;
@@ -158,7 +164,9 @@ void DetailsPane::updateButtons()
     m_install->setVisible(!installed);
     const bool testing = !m_package.testing.isEmpty();
     m_install->setEnabled(!m_busy && (available || testing));
-    m_install->setText(testing ? tr("I&nstall testing version…") : tr("I&nstall"));
+    m_install->setText(m_checking ? tr("Checking what it needs…")
+                       : testing  ? tr("I&nstall testing version…")
+                                  : tr("I&nstall"));
     m_install->setToolTip(testing     ? tr("Shows first what has to be changed for it")
                           : available ? QString()
                                       : tr("No version can be installed now. On Gentoo it may be masked."));

@@ -20,6 +20,8 @@ public:
     void setPackage(const Package *package);
     // No new operations while one is running
     void setBusy(bool busy);
+    // While altpkg looks for what an installation needs
+    void setChecking(bool checking);
     // Whether the package is in the list of updates
     void setUpdatable(bool updatable);
 
@@ -49,6 +51,7 @@ private:
     QPushButton *m_install;
     QPushButton *m_update;
     QPushButton *m_remove;
+    bool m_checking = false;
     bool m_busy = false;
     bool m_updatable = false;
 };

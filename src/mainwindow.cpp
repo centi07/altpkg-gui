@@ -116,6 +116,7 @@ MainWindow::MainWindow(QWidget *parent)
             });
     connect(m_details, &DetailsPane::testingRequested, this, [this](const QString &name) { m_testing->start(name, true); });
     connect(m_testing, &TestingInstaller::busyChanged, this, [this](bool busy) {
+        m_details->setChecking(busy);
         setBusy(busy);
         // emerge needs some seconds to answer
         if (busy) {
