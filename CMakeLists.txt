@@ -31,7 +31,8 @@ add_library(gui STATIC
     src/settingspage.cpp src/settingspage.h
     src/systemwatcher.cpp src/systemwatcher.h
     src/terminalwindow.cpp src/terminalwindow.h
-    src/testinginstaller.cpp src/testinginstaller.h)
+    src/testinginstaller.cpp src/testinginstaller.h
+    src/testingpage.cpp src/testingpage.h)
 target_include_directories(gui PUBLIC src)
 target_link_libraries(gui PUBLIC Qt6::Widgets PRIVATE qtermwidget6)
 

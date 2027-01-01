@@ -164,169 +164,174 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="40"/>
+        <location filename="../src/mainwindow.cpp" line="41"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="41"/>
+        <location filename="../src/mainwindow.cpp" line="42"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="43"/>
+        <location filename="../src/mainwindow.cpp" line="44"/>
         <source>C&amp;leaning</source>
         <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="158"/>
-        <location filename="../src/mainwindow.cpp" line="161"/>
+        <location filename="../src/mainwindow.cpp" line="166"/>
+        <location filename="../src/mainwindow.cpp" line="169"/>
         <source>&amp;Updates</source>
         <translation>&amp;Aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="161"/>
+        <location filename="../src/mainwindow.cpp" line="169"/>
         <source>&amp;Updates (%1)</source>
         <translation>&amp;Aktualizacje (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="210"/>
+        <location filename="../src/mainwindow.cpp" line="218"/>
         <source>Looks for updates in the package lists you already have, without downloading anything</source>
         <translation>Szuka aktualizacji w pobranych już listach pakietów, niczego nie pobiera</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="216"/>
+        <location filename="../src/mainwindow.cpp" line="224"/>
         <source>S&amp;ynchronize repositories</source>
         <translation>S&amp;ynchronizuj repozytoria</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="217"/>
+        <location filename="../src/mainwindow.cpp" line="225"/>
         <source>Downloads the current package lists (altpkg update), then checks for updates</source>
         <translation>Pobiera aktualne listy pakietów (altpkg update), a potem sprawdza aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="170"/>
+        <location filename="../src/mainwindow.cpp" line="178"/>
         <source>Updates only the checked packages and what they need</source>
         <translation>Aktualizuje tylko zaznaczone pakiety i to, czego potrzebują</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="46"/>
+        <location filename="../src/mainwindow.cpp" line="45"/>
+        <source>&amp;Testing</source>
+        <translation>&amp;Testowe</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="48"/>
         <source>Overlays</source>
         <translation>Overlaye</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="47"/>
+        <location filename="../src/mainwindow.cpp" line="49"/>
         <source>News of Gentoo</source>
         <translation>Newsy Gentoo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="48"/>
+        <location filename="../src/mainwindow.cpp" line="50"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="178"/>
+        <location filename="../src/mainwindow.cpp" line="186"/>
         <source>Update &amp;all</source>
         <translation>Zaktualizuj &amp;wszystko</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="180"/>
+        <location filename="../src/mainwindow.cpp" line="188"/>
         <source>Updates all packages (altpkg upgrade)</source>
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="209"/>
+        <location filename="../src/mainwindow.cpp" line="217"/>
         <source>&amp;Check for updates</source>
         <translation>&amp;Sprawdź aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="221"/>
+        <location filename="../src/mainwindow.cpp" line="229"/>
         <source>&amp;Overlays…</source>
         <translation>&amp;Overlaye…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="229"/>
+        <location filename="../src/mainwindow.cpp" line="237"/>
         <source>&amp;News of Gentoo…</source>
         <translation>&amp;Newsy Gentoo…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="232"/>
+        <location filename="../src/mainwindow.cpp" line="240"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Ustawienia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="238"/>
-        <location filename="../src/mainwindow.cpp" line="239"/>
+        <location filename="../src/mainwindow.cpp" line="246"/>
+        <location filename="../src/mainwindow.cpp" line="247"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="297"/>
+        <location filename="../src/mainwindow.cpp" line="305"/>
         <source>&amp;Read…</source>
         <translation>&amp;Czytaj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="300"/>
+        <location filename="../src/mainwindow.cpp" line="308"/>
         <source>Unread news of Gentoo: %1</source>
         <translation>Nieprzeczytane newsy Gentoo: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="321"/>
+        <location filename="../src/mainwindow.cpp" line="329"/>
         <source>Re&amp;view…</source>
         <translation>Prze&amp;jrzyj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="322"/>
+        <location filename="../src/mainwindow.cpp" line="330"/>
         <source>Shows the changes and asks what to do with them (altpkg config)</source>
         <translation>Pokazuje zmiany i pyta, co z nimi zrobić (altpkg config)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="329"/>
+        <location filename="../src/mainwindow.cpp" line="337"/>
         <source>Configuration files with a new version to review: %1</source>
         <translation>Pliki konfiguracyjne z nową wersją do przejrzenia: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="409"/>
+        <location filename="../src/mainwindow.cpp" line="420"/>
         <source>Update &amp;checked (%1)</source>
         <translation>Zaktualizuj za&amp;znaczone (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="409"/>
+        <location filename="../src/mainwindow.cpp" line="420"/>
         <source>Update &amp;checked</source>
         <translation>Zaktualizuj za&amp;znaczone</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="458"/>
+        <location filename="../src/mainwindow.cpp" line="471"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="458"/>
+        <location filename="../src/mainwindow.cpp" line="471"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="462"/>
+        <location filename="../src/mainwindow.cpp" line="475"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="471"/>
+        <location filename="../src/mainwindow.cpp" line="484"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="472"/>
+        <location filename="../src/mainwindow.cpp" line="485"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="474"/>
+        <location filename="../src/mainwindow.cpp" line="487"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="475"/>
+        <location filename="../src/mainwindow.cpp" line="488"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -1026,14 +1031,13 @@
     </message>
     <message>
         <location filename="../src/testinginstaller.cpp" line="37"/>
-        <location filename="../src/testinginstaller.cpp" line="66"/>
-        <source>Testing branch</source>
-        <translation>Gałąź testowa</translation>
+        <source>Testing package</source>
+        <translation>Pakiet testowy</translation>
     </message>
     <message>
         <location filename="../src/testinginstaller.cpp" line="38"/>
-        <source>%1 is only in the testing branch of Gentoo, which gets less testing than the stable one.</source>
-        <translation>%1 jest tylko w gałęzi testowej Gentoo, która jest słabiej sprawdzona niż stabilna.</translation>
+        <source>%1 is a testing package. It is less tested than stable ones and may have bugs.</source>
+        <translation>%1 to pakiet testowy. Jest słabiej sprawdzony niż stabilne i może zawierać błędy.</translation>
     </message>
     <message>
         <location filename="../src/testinginstaller.cpp" line="43"/>
@@ -1041,17 +1045,119 @@
 
 %1
 
-Later testing versions of it will be accepted too.</source>
+Later testing versions will be accepted too. You find these entries in the tab Testing, where you can remove them after uninstalling the package.</source>
         <translation>Do package.accept_keywords zostanie dopisane:
 
 %1
 
-Dotyczy to też późniejszych wersji testowych.</translation>
+Dotyczy to też późniejszych wersji testowych. Te wpisy znajdziesz w zakładce Testowe, gdzie możesz je usunąć po odinstalowaniu pakietu.</translation>
     </message>
     <message>
-        <location filename="../src/testinginstaller.cpp" line="46"/>
+        <location filename="../src/testinginstaller.cpp" line="67"/>
+        <source>Testing branch</source>
+        <translation>Gałąź testowa</translation>
+    </message>
+    <message>
+        <location filename="../src/testinginstaller.cpp" line="47"/>
         <source>Add and install…</source>
         <translation>Dopisz i zainstaluj…</translation>
+    </message>
+</context>
+<context>
+    <name>TestingPage</name>
+    <message>
+        <location filename="../src/testingpage.cpp" line="18"/>
+        <source>Select &amp;not installed</source>
+        <translation>Zaznacz &amp;niezainstalowane</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="19"/>
+        <source>&amp;Remove from the list…</source>
+        <translation>Usuń z &amp;listy…</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="21"/>
+        <source>Packages that may be installed from the testing branch of Gentoo (package.accept_keywords). Their entries stay here after you remove a package, until you remove them too. Nothing is uninstalled here.</source>
+        <translation>Pakiety, które wolno instalować z gałęzi testowej Gentoo (package.accept_keywords). Po odinstalowaniu pakietu jego wpis tu zostaje, dopóki też go nie usuniesz. Tutaj niczego się nie odinstalowuje.</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="26"/>
+        <source>Package</source>
+        <translation>Pakiet</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="26"/>
+        <source>Keyword</source>
+        <translation>Słowo kluczowe</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="26"/>
+        <source>State</source>
+        <translation>Stan</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="59"/>
+        <source>Not removed: %1</source>
+        <translation>Nie usunięto: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="67"/>
+        <source>Loading…</source>
+        <translation>Wczytywanie…</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="89"/>
+        <source>Other entries</source>
+        <translation>Inne wpisy</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="97"/>
+        <source>not installed</source>
+        <translation>niezainstalowany</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="98"/>
+        <source>installed</source>
+        <translation>zainstalowany</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="114"/>
+        <source>No testing packages are accepted.</source>
+        <translation>Brak dozwolonych pakietów testowych.</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="115"/>
+        <source>Entries: %1</source>
+        <translation>Wpisy: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="165"/>
+        <source>Testing packages</source>
+        <translation>Pakiety testowe</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="166"/>
+        <source>Some of these entries are still in use. Remove them anyway?</source>
+        <translation>Niektóre z tych wpisów są nadal używane. Usunąć je mimo to?</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="170"/>
+        <source>%1
+
+The packages stay installed, but the next update may replace them with an older stable version or report a problem.</source>
+        <translation>%1
+
+Pakiety pozostaną zainstalowane, ale następna aktualizacja może je zastąpić starszą, stabilną wersją albo zgłosić problem.</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="174"/>
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/testingpage.cpp" line="190"/>
+        <source>Removing…</source>
+        <translation>Usuwanie…</translation>
     </message>
 </context>
 </TS>

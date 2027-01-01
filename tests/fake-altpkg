@@ -18,6 +18,27 @@ case "$1" in
         fi
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
     testing)
+        if [ "$2" = list ]; then
+            separator='['
+            while read -r name group installed; do
+                grep -qxF -- "$name" "$FAKE_STATE.testing" 2> /dev/null && continue
+                printf '%s{"name": "%s", "keyword": "~amd64", "group": %s, "installed": %s}' "$separator" "$name" "$group" "$installed"
+                separator=,
+            done <<LIST
+*/*::x null null
+games-fps/gone "games-fps" false
+games-fps/testing "games-fps" true
+dev-libs/x "dev-libs" false
+LIST
+            [ "$separator" = , ] || printf '['
+            echo ']'; exit 0
+        fi
+        if [ "$2" = remove ]; then
+            shift 2
+            [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
+            printf '%s\n' "$@" >> "$FAKE_STATE.testing"
+            exit 0
+        fi
         if [ "$2" = --json ]; then
             [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "needs USE <b>" >&2; exit 1; }
             [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }

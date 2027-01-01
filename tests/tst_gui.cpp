@@ -116,6 +116,7 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.config"_s));
         QFile::remove(m_dir.filePath(u"state.settings"_s));
         QFile::remove(m_dir.filePath(u"state.news"_s));
+        QFile::remove(m_dir.filePath(u"state.testing"_s));
         for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
@@ -794,6 +795,8 @@ private slots:
         QVERIFY(!button(u"install"_s)->isEnabled());
         QTRY_VERIFY(dialog());
         QVERIFY(dialog()->informativeText().contains(u"games-fps/testing ~amd64\ndev-libs/x ~amd64\n"_s));
+        QCOMPARE(dialog()->icon(), QMessageBox::Warning);
+        QVERIFY(dialog()->informativeText().contains(u"tab Testing"_s));
         choose(u"Cancel"_s);
         QTRY_VERIFY(!dialog());
         QVERIFY(button(u"install"_s)->isEnabled());
@@ -834,6 +837,59 @@ private slots:
         answer(u"n\r"_s);
         QVERIFY(!dialog());
         QCOMPARE(log().count(u"testing apply games-fps/testing dev-libs/x"_s), 1);
+    }
+
+    void testingEntries()
+    {
+        open();
+        auto *tabs = m_window->findChild<QTabBar *>();
+        const int index = tabs->count() - 1;
+        QTRY_VERIFY(tabs->isTabVisible(index));
+        QVERIFY(!log().contains(u"testing list --json"_s));  // only when it is needed
+        showPage(u"testingPage"_s);
+        m_page = m_window->findChild<QWidget *>(u"testingPage"_s);
+        QVERIFY(m_page->isVisible());
+        QTRY_COMPARE(status(), u"Entries: 4"_s);
+        auto *list = m_window->findChild<QTreeWidget *>(u"testingList"_s);
+        const auto group = [list](const QString &name) { return list->findItems(name, Qt::MatchExactly).value(0); };
+        QCOMPARE(list->topLevelItemCount(), 3);
+        QCOMPARE(group(u"games-fps"_s)->childCount(), 2);
+        QCOMPARE(group(u"games-fps"_s)->child(0)->text(2), u"not installed"_s);
+        QCOMPARE(group(u"Other entries"_s)->child(0)->text(0), u"*/*::x"_s);
+        QVERIFY(!button(u"removeTesting"_s)->isEnabled());
+
+        // Still installed: asks first. The category stands for both packages.
+        const auto question = [this] { return m_window->findChild<QMessageBox *>(u"testingRemoval"_s); };
+        group(u"games-fps"_s)->setSelected(true);
+        click(u"removeTesting"_s);
+        QVERIFY(question() && question()->informativeText().startsWith(u"games-fps/testing\n\n"_s));
+        question()->close();
+        QTRY_VERIFY(!question());
+        QVERIFY(log().filter(u"testing remove"_s).isEmpty());
+
+        // The others need no question
+        click(u"selectUninstalled"_s);
+        QCOMPARE(list->selectedItems().size(), 2);
+        qputenv("FAKE_FAIL", "1");
+        click(u"removeTesting"_s);
+        QTRY_COMPARE(status(), u"Not removed: Error: disk full"_s);
+        qunsetenv("FAKE_FAIL");
+        m_window->activateWindow();
+        QTest::qWait(200);
+        QCOMPARE(status(), u"Not removed: Error: disk full"_s);
+        click(u"removeTesting"_s);
+        QVERIFY(!question());
+        QTRY_COMPARE(status(), u"Entries: 2"_s);
+        QCOMPARE(log().count(u"testing remove dev-libs/x games-fps/gone"_s), 2);
+        QVERIFY(!button(u"selectUninstalled"_s)->isEnabled() && !button(u"removeTesting"_s)->isEnabled());
+
+        list->selectAll();
+        click(u"removeTesting"_s);
+        for (auto *choice : question()->buttons()) {
+            if (choice->text().contains("Remove"_L1)) choice->click();
+        }
+        QTRY_COMPARE(status(), u"No testing packages are accepted."_s);
+        QCOMPARE(list->topLevelItemCount(), 0);
     }
 
     void overlays()
@@ -904,6 +960,13 @@ private slots:
         qunsetenv("FAKE_DISTRO");
         QVERIFY(!action(u"openOverlays"_s)->isVisible() && !action(u"openNews"_s)->isVisible());
         QVERIFY(!log().contains(u"news --json"_s));
+        // A hidden tab is skipped
+        auto *tabs = m_window->findChild<QTabBar *>();
+        QVERIFY(!tabs->isTabVisible(tabs->count() - 1));
+        QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
+        QCOMPARE(tabs->currentIndex(), 0);
+        QTest::keyClick(m_window.get(), Qt::Key_Backtab, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(tabs->currentIndex(), tabs->count() - 2);
         QVERIFY(m_window->findChild<QWidget *>(u"searchPage"_s)->findChild<QComboBox *>()->isHidden());
         QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
         QVERIFY(!log().contains(u"overlay list --json --all"_s));

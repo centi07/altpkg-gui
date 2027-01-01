@@ -21,6 +21,7 @@ class SettingsPage;
 class SystemWatcher;
 class TerminalWindow;
 class TestingInstaller;
+class TestingPage;
 
 class MainWindow : public QMainWindow
 {
@@ -70,6 +71,7 @@ private:
     QStackedWidget *m_pages;
     DetailsPane *m_details;
     CleaningPage *m_cleaning;
+    TestingPage *m_accepted;  // only on Gentoo
     OverlayPage *m_overlays;   // a window of its own
     SettingsPage *m_settings;  // a window of its own
     NewsPage *m_news;          // a window of its own

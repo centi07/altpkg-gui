@@ -34,13 +34,14 @@ void TestingInstaller::confirm(const QJsonArray &needed)
         names.append(package["name"_L1].toString());
         lines.append(names.last() + u' ' + package["keyword"_L1].toString());
     }
-    auto *box = new QMessageBox(QMessageBox::Question, tr("Testing branch"),
-                                tr("%1 is only in the testing branch of Gentoo, which gets less testing than the stable one.")
+    auto *box = new QMessageBox(QMessageBox::Warning, tr("Testing package"),
+                                tr("%1 is a testing package. It is less tested than stable ones and may have bugs.")
                                     .arg(m_package),
                                 QMessageBox::Cancel, m_window);
     box->setObjectName("testingDialog"_L1);
     box->setTextFormat(Qt::PlainText);
-    box->setInformativeText(tr("This will be added to package.accept_keywords:\n\n%1\n\nLater testing versions of it will be accepted too.")
+    box->setInformativeText(tr("This will be added to package.accept_keywords:\n\n%1\n\nLater testing versions will be accepted too. You find these entries in the tab Testing, "
+                               "where you can remove them after uninstalling the package.")
                                 .arg(lines.join(u'\n')));
     box->setAttribute(Qt::WA_DeleteOnClose);
     auto *add = box->addButton(tr("Add and install…"), QMessageBox::AcceptRole);

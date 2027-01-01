@@ -10,6 +10,7 @@
 #include "systemwatcher.h"
 #include "terminalwindow.h"
 #include "testinginstaller.h"
+#include "testingpage.h"
 
 #include <QAction>
 #include <QCloseEvent>
@@ -31,7 +32,7 @@ using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
-      m_cleaning(new CleaningPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
+      m_cleaning(new CleaningPage), m_accepted(new TestingPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
       m_news(new NewsPage(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
@@ -41,6 +42,7 @@ MainWindow::MainWindow(QWidget *parent)
     addPage(search, u"searchPage"_s, tr("&Search"));
     PackagePage *updates = createUpdatesPage();
     addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
+    m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
@@ -72,6 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
         m_pages->setCurrentIndex(index);
+        if (m_accepted->isVisible()) m_accepted->reload();
         showDetails();
         focusCurrent();
     });
@@ -81,7 +84,11 @@ MainWindow::MainWindow(QWidget *parent)
         });
     }
     const auto nextPage = [this](int step) {
-        m_tabs->setCurrentIndex((m_tabs->currentIndex() + step + m_tabs->count()) % m_tabs->count());
+        int index = m_tabs->currentIndex();
+        do {
+            index = (index + step + m_tabs->count()) % m_tabs->count();
+        } while (!m_tabs->isTabVisible(index));
+        m_tabs->setCurrentIndex(index);
     };
     connect(new QShortcut(QKeySequence(u"Ctrl+Tab"_s), this), &QShortcut::activated, this, [nextPage] { nextPage(1); });
     connect(new QShortcut(QKeySequence(u"Ctrl+Shift+Tab"_s), this), &QShortcut::activated, this, [nextPage] { nextPage(-1); });
@@ -93,6 +100,7 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::focusCurrent);
     connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_accepted, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
     connect(m_news, &NewsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
@@ -370,6 +378,7 @@ void MainWindow::detectDistribution()
         }
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
+        m_tabs->setTabVisible(m_pages->indexOf(m_accepted), true);
         m_openOverlays->setVisible(true);
         m_openNews->setVisible(true);
         checkNews();
@@ -391,11 +400,13 @@ void MainWindow::reloadAll()
     m_search->reload();
     m_updates->reload();
     if (m_overlays->isVisible()) m_overlays->reload();  // else when it is opened
+    if (m_accepted->isVisible()) m_accepted->reload();
 }
 
 void MainWindow::reloadCurrent()
 {
     if (auto *page = currentPackages()) page->reload();
+    if (m_accepted->isVisible()) m_accepted->reload();
 }
 
 void MainWindow::focusCurrent()
@@ -417,6 +428,7 @@ void MainWindow::setBusy(bool busy)
     m_details->setBusy(busy);
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);
+    m_accepted->setBusy(busy);
     showChecking(m_checking);
     m_sync->setEnabled(!busy);
     m_configReminder.button->setEnabled(!busy);
@@ -448,6 +460,7 @@ void MainWindow::changeEvent(QEvent *event)
         m_watcher->flush();
         checkConfig();
         checkNews();
+        if (m_accepted->isVisible()) m_accepted->reload();
     }
     QMainWindow::changeEvent(event);
 }
