@@ -14,8 +14,9 @@ installing, removing and upgrading will come later.
 
 ## Build
 
-Needs Qt 6.4 or newer (with Linguist tools), CMake, and an altpkg that supports
-`--json`, which is newer than 1.1.0. On Gentoo altpkg also needs `app-portage/eix`.
+Needs Qt 6.4 or newer (with Linguist tools), CMake, and
+[altpkg](https://github.com/centi07/altpkg/releases) 1.2.0 or newer. On Gentoo
+altpkg also needs `app-portage/eix`.
 
 ```sh
 cmake -B build -G Ninja

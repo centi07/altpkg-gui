@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [ "debian:stable", "ubuntu:latest", "archlinux:latest" ]
+
+    steps:
+    - name: Install Qt and build tools
+      run: |
+        if command -v pacman > /dev/null; then
+          pacman -Syu --noconfirm --needed gcc cmake ninja qt6-base qt6-tools desktop-file-utils
+        else
+          apt-get update -q
+          DEBIAN_FRONTEND=noninteractive apt-get install -qy --no-install-recommends \
+            g++ cmake ninja-build qt6-base-dev qt6-tools-dev qt6-tools-dev-tools \
+            qt6-l10n-tools desktop-file-utils
+        fi
+
+    - uses: actions/checkout@v5
+
+    - name: Build
+      run: |
+        cmake -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
+        cmake --build build
+
+    - name: Test
+      run: ctest --test-dir build --output-on-failure
+
+    - name: Install
+      run: |
+        DESTDIR="$PWD/root" cmake --install build --prefix /usr
+        test -x root/usr/bin/altpkg-gui
+        desktop-file-validate root/usr/share/applications/altpkg-gui.desktop
