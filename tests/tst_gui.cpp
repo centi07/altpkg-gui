@@ -1,9 +1,13 @@
 #include "mainwindow.h"
 #include "package.h"
 
+#include <qtermwidget.h>
+
+#include <QAbstractButton>
 #include <QCheckBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -19,6 +23,7 @@ private:
     QTemporaryDir m_dir;
     std::unique_ptr<MainWindow> m_window;
     QWidget *m_page = nullptr;
+    int m_questions = 0;
 
     void open(const QString &page = u"installedPage"_s)
     {
@@ -32,6 +37,23 @@ private:
     QTableView *table() { return m_page->findChild<QTableView *>(u"table"_s); }
     QString cell(int row, int column) { return table()->model()->index(row, column).data().toString(); }
     QString detail(const QString &name) { return m_window->findChild<QLabel *>(name)->text(); }
+    QWidget *button(const QString &name) { return m_window->findChild<QAbstractButton *>(name); }
+    void click(const QString &name) { QTest::mouseClick(button(name), Qt::LeftButton); }
+    QString terminalStatus() { return detail(u"terminalStatus"_s); }
+    // Types into the terminal once the package manager has asked
+    void answer(const QString &text)
+    {
+        m_questions++;
+        QTRY_COMPARE(log().count(u"asked"_s), m_questions);
+        m_window->findChild<QTermWidget *>()->sendText(text);
+    }
+    void openTool()
+    {
+        open(u"searchPage"_s);
+        type(u"tool"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        table()->selectRow(0);
+    }
     QStringList log()
     {
         QFile file(m_dir.filePath(u"log"_s));
@@ -46,6 +68,9 @@ private slots:
         qputenv("ALTPKG", FAKE_ALTPKG);
         qputenv("FAKE_LOG", m_dir.filePath(u"log"_s).toUtf8());
         qunsetenv("FAKE_MODE");
+        m_questions = 0;
+        qputenv("FAKE_STATE", m_dir.filePath(u"state"_s).toUtf8());
+        QFile::remove(m_dir.filePath(u"state"_s));
     }
     void cleanup() { m_window.reset(); }
 
@@ -140,6 +165,85 @@ private slots:
         table()->selectRow(0);
         QCOMPARE(detail(u"installed"_s), u"no"_s);
         QTRY_VERIFY(detail(u"homepage"_s).contains(u"href=\"https://found.org\""_s));
+    }
+
+    void installAndRemove()
+    {
+        openTool();
+        QVERIFY(button(u"install"_s)->isVisible() && !button(u"remove"_s)->isVisible());
+        QVERIFY(!m_window->findChild<QTermWidget *>());
+        click(u"install"_s);
+        QCOMPARE(terminalStatus(), u"Running: altpkg install tool"_s);
+        QVERIFY(!button(u"install"_s)->isEnabled() && !button(u"closeTerminal"_s)->isEnabled());
+        answer(u"y\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install tool"_s);
+        QTRY_VERIFY(button(u"remove"_s)->isVisible());  // the list was loaded again
+        QCOMPARE(detail(u"installed"_s), u"1"_s);
+
+        click(u"remove"_s);
+        auto *box = m_window->findChild<QMessageBox *>();
+        QVERIFY(box);
+        box->button(QMessageBox::Cancel)->click();
+        QTRY_VERIFY(!m_window->findChild<QMessageBox *>());
+        QVERIFY(!log().contains(u"remove tool"_s));
+
+        click(u"remove"_s);
+        box = m_window->findChild<QMessageBox *>();
+        for (auto *choice : box->buttons()) {
+            if (box->buttonRole(choice) == QMessageBox::AcceptRole) choice->click();
+        }
+        answer(u"y\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg remove tool"_s);
+        QTRY_VERIFY(button(u"install"_s)->isVisible());
+        click(u"closeTerminal"_s);
+        QVERIFY(!m_window->findChild<QTermWidget *>()->isVisible());
+    }
+
+    void declineAndInterrupt()
+    {
+        openTool();
+        click(u"install"_s);
+        answer(u"n\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Failed or cancelled (exit code 3): altpkg install tool"_s);
+        QVERIFY(button(u"install"_s)->isEnabled());
+        click(u"install"_s);
+        answer(u"\x03"_s);  // Ctrl+C
+        QTRY_COMPARE(terminalStatus(), u"Failed or cancelled (exit code 130): altpkg install tool"_s);
+    }
+
+    void closeWhileRunning()
+    {
+        openTool();
+        click(u"install"_s);
+        bool asked = false;
+        QTimer::singleShot(200, this, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            asked = box != nullptr;
+            if (box) box->reject();
+        });
+        QVERIFY(!m_window->close());
+        QVERIFY(asked && m_window->isVisible());
+        answer(u"y\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install tool"_s);
+        QVERIFY(m_window->close());
+
+        openTool();  // now installed
+        click(u"remove"_s);
+        for (auto *choice : m_window->findChild<QMessageBox *>()->buttons()) {
+            if (choice->text() == "Remove"_L1) choice->click();
+        }
+        m_questions++;
+        QTRY_COMPARE(log().count(u"asked"_s), m_questions);
+        m_window.reset();  // like "Close anyway"
+    }
+
+    void maskedPackage()
+    {
+        open(u"searchPage"_s);
+        type(u"masked"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        table()->selectRow(0);
+        QVERIFY(button(u"install"_s)->isVisible() && !button(u"install"_s)->isEnabled());
     }
 
     void errors()

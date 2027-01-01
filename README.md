@@ -3,20 +3,32 @@
 A graphical window for [altpkg](https://github.com/centi07/altpkg): browse and
 search packages on Gentoo, Debian/Ubuntu and Arch Linux.
 
-This is an early version. It only shows packages and never changes the system;
-installing, removing and upgrading will come later.
+This is an early version. Upgrading the system, overlays and cleaning will come
+later.
 
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
-- versions, repository, description and homepage of the selected package
+- **Install** and **Remove** the selected package
+
+Installing and removing runs `altpkg` in a terminal at the bottom of the window.
+There `sudo` asks for the password, and the package manager shows its plan and
+asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
+and `Ctrl+Shift+V` copy and paste.
 
 `Ctrl+F` goes to the text field, `F5` loads the list again.
 
 ## Build
 
-Needs Qt 6.4 or newer (with Linguist tools), CMake, and
+Needs Qt 6.4 or newer (with Linguist tools),
+[QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
 [altpkg](https://github.com/centi07/altpkg/releases) 1.2.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
+
+| Distribution | Packages |
+|---|---|
+| Gentoo | `dev-qt/qtbase dev-qt/qttools x11-libs/qtermwidget` |
+| Debian | `qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-l10n-tools libqtermwidget-dev` |
+| Arch | `qt6-base qt6-tools qtermwidget` |
 
 ```sh
 cmake -B build -G Ninja

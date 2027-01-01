@@ -4,17 +4,17 @@
 <context>
     <name>Altpkg</name>
     <message>
-        <location filename="../src/altpkg.cpp" line="41"/>
+        <location filename="../src/altpkg.cpp" line="40"/>
         <source>Cannot run &apos;%1&apos;. Is altpkg installed?</source>
         <translation>Nie można uruchomić „%1”. Czy altpkg jest zainstalowany?</translation>
     </message>
     <message>
-        <location filename="../src/altpkg.cpp" line="61"/>
+        <location filename="../src/altpkg.cpp" line="60"/>
         <source>This version of altpkg is too old: it does not support --json.</source>
         <translation>Ta wersja altpkg jest za stara: nie obsługuje --json.</translation>
     </message>
     <message>
-        <location filename="../src/altpkg.cpp" line="65"/>
+        <location filename="../src/altpkg.cpp" line="64"/>
         <source>Cannot read the output of altpkg.</source>
         <translation>Nie można odczytać wyniku altpkg.</translation>
     </message>
@@ -22,47 +22,97 @@
 <context>
     <name>DetailsPane</name>
     <message>
-        <location filename="../src/detailspane.cpp" line="30"/>
+        <location filename="../src/detailspane.cpp" line="32"/>
         <source>Select a package to see its details.</source>
         <translation>Wybierz pakiet, aby zobaczyć szczegóły.</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="45"/>
+        <location filename="../src/detailspane.cpp" line="47"/>
         <source>Installed:</source>
         <translation>Zainstalowana:</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="46"/>
+        <location filename="../src/detailspane.cpp" line="48"/>
         <source>Available:</source>
         <translation>Dostępna:</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="47"/>
+        <location filename="../src/detailspane.cpp" line="49"/>
         <source>Repository:</source>
         <translation>Repozytorium:</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="48"/>
+        <location filename="../src/detailspane.cpp" line="50"/>
         <source>Homepage:</source>
         <translation>Strona domowa:</translation>
     </message>
     <message>
-        <location filename="../src/detailspane.cpp" line="97"/>
+        <location filename="../src/detailspane.cpp" line="55"/>
+        <source>I&amp;nstall</source>
+        <translation>Zai&amp;nstaluj</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="57"/>
+        <source>&amp;Remove</source>
+        <translation>&amp;Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="109"/>
         <source>no</source>
         <translation>nie</translation>
+    </message>
+    <message>
+        <location filename="../src/detailspane.cpp" line="128"/>
+        <source>No version can be installed now. On Gentoo it may be masked.</source>
+        <translation>Teraz nie można zainstalować żadnej wersji. Na Gentoo pakiet może być zamaskowany.</translation>
     </message>
 </context>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="19"/>
+        <location filename="../src/mainwindow.cpp" line="24"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="20"/>
+        <location filename="../src/mainwindow.cpp" line="25"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="87"/>
+        <source>Remove package</source>
+        <translation>Usuwanie pakietu</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="87"/>
+        <source>Remove %1?</source>
+        <translation>Usunąć %1?</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="91"/>
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="100"/>
+        <source>Operation in progress</source>
+        <translation>Operacja w toku</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="101"/>
+        <source>The package manager is still running. Closing the window interrupts it.</source>
+        <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="103"/>
+        <source>Close anyway</source>
+        <translation>Zamknij mimo to</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="104"/>
+        <source>Keep running</source>
+        <translation>Nie przerywaj</translation>
     </message>
 </context>
 <context>
@@ -145,6 +195,34 @@
         <location filename="../src/packagepage.cpp" line="148"/>
         <source>Packages: %1 of %2</source>
         <translation>Pakiety: %1 z %2</translation>
+    </message>
+</context>
+<context>
+    <name>TerminalPanel</name>
+    <message>
+        <location filename="../src/terminalpanel.cpp" line="28"/>
+        <source>Close</source>
+        <translation>Zamknij</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalpanel.cpp" line="79"/>
+        <source>Running: %1</source>
+        <translation>Trwa: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalpanel.cpp" line="97"/>
+        <source>Interrupted: %1</source>
+        <translation>Przerwano: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalpanel.cpp" line="99"/>
+        <source>Finished: %1</source>
+        <translation>Zakończono: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalpanel.cpp" line="101"/>
+        <source>Failed or cancelled (exit code %1): %2</source>
+        <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
     </message>
 </context>
 </TS>

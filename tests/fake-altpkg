@@ -5,6 +5,19 @@ case "$FAKE_MODE" in
     old) echo "Error: Unknown option '--json' for '$1'. Use 'help' for usage information." >&2; exit 1 ;;
     broken) echo "not json"; exit 0 ;;
 esac
+# Like a package manager: needs a terminal and asks. FAKE_STATE exists if "tool"
+# is installed.
+case "$1" in
+    install|remove)
+        [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
+        printf 'Continue with %s? ' "$2"
+        echo asked >> "$FAKE_LOG"
+        read -r answer
+        [ "$answer" = y ] || exit 3
+        if [ "$1" = install ]; then : > "$FAKE_STATE"; else rm -f "$FAKE_STATE"; fi
+        exit 0 ;;
+esac
+[ -e "$FAKE_STATE" ] && version='"1"' || version=
 bash='{"name": "app-shells/bash", "installed": ["5.3"], "available": "5.3", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
 python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language"}'
 case "$*" in
@@ -14,6 +27,9 @@ case "$*" in
         echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": null, "description": null}]' ;;
     "info --json nohome")
         echo '[{"name": "nohome", "installed": [], "available": "1", "repository": null, "homepage": "https://found.org", "description": null}]' ;;
+    "search --json tool")
+        echo "[{\"name\": \"tool\", \"installed\": [$version], \"available\": \"1\", \"homepage\": \"https://t.org\"}]" ;;
+    "search --json masked") echo '[{"name": "masked", "installed": [], "available": null, "homepage": "https://m.org"}]' ;;
     "search --json fail") echo "[]"; echo "Error: No database." >&2; exit 1 ;;
     "search --json bash"|"search --json --description bash") echo "[$bash]" ;;
     *) echo "[]"; exit 1 ;;

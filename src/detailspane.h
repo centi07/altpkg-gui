@@ -6,6 +6,7 @@
 
 class QFormLayout;
 class QLabel;
+class QPushButton;
 
 // Shows everything known about one package
 class DetailsPane : public QWidget
@@ -16,9 +17,16 @@ public:
     explicit DetailsPane(QWidget *parent = nullptr);
 
     void setPackage(const Package *package);
+    // No new operations while one is running
+    void setBusy(bool busy);
+
+signals:
+    void installRequested(const QString &name);
+    void removeRequested(const QString &name);
 
 private:
     void show(const Package &package);
+    void updateButtons();
     QLabel *addField(QFormLayout *form, const QString &label, const QString &name);
 
     Altpkg m_altpkg;
@@ -31,4 +39,7 @@ private:
     QLabel *m_available;
     QLabel *m_repository;
     QLabel *m_homepage;
+    QPushButton *m_install;
+    QPushButton *m_remove;
+    bool m_busy = false;
 };

@@ -2,6 +2,7 @@
 
 #include <QFormLayout>
 #include <QLabel>
+#include <QPushButton>
 #include <QUrl>
 #include <QVBoxLayout>
 
@@ -51,12 +52,22 @@ DetailsPane::DetailsPane(QWidget *parent)
     m_homepage->setTextInteractionFlags(Qt::TextBrowserInteraction);
     m_homepage->setOpenExternalLinks(true);
 
+    m_install = new QPushButton(QIcon::fromTheme(u"list-add"_s), tr("I&nstall"));
+    m_install->setObjectName("install"_L1);
+    m_remove = new QPushButton(QIcon::fromTheme(u"list-remove"_s), tr("&Remove"));
+    m_remove->setObjectName("remove"_L1);
+    connect(m_install, &QPushButton::clicked, this, [this] { emit installRequested(m_package.name); });
+    connect(m_remove, &QPushButton::clicked, this, [this] { emit removeRequested(m_package.name); });
+
     auto *content = new QVBoxLayout(m_content);
     content->setContentsMargins({});
     content->addWidget(m_name);
     content->addWidget(m_description);
     content->addSpacing(8);
     content->addLayout(form);
+    content->addSpacing(8);
+    content->addWidget(m_install);
+    content->addWidget(m_remove);
     content->addStretch();
 
     auto *layout = new QVBoxLayout(this);
@@ -99,4 +110,22 @@ void DetailsPane::show(const Package &package)
     m_available->setText(orDash(package.available));
     m_repository->setText(orDash(package.repository));
     m_homepage->setText(package.homepage.isEmpty() ? orDash({}) : link(package.homepage));
+    updateButtons();
+}
+
+void DetailsPane::setBusy(bool busy)
+{
+    m_busy = busy;
+    updateButtons();
+}
+
+void DetailsPane::updateButtons()
+{
+    const bool installed = !m_package.installed.isEmpty();
+    const bool available = !m_package.available.isEmpty();
+    m_install->setVisible(!installed);
+    m_install->setEnabled(!m_busy && available);
+    m_install->setToolTip(available ? QString() : tr("No version can be installed now. On Gentoo it may be masked."));
+    m_remove->setVisible(installed);
+    m_remove->setEnabled(!m_busy);
 }

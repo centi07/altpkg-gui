@@ -4,8 +4,7 @@
 
 using namespace Qt::StringLiterals;
 
-// The ALTPKG variable selects another program, for example a fresh build
-static QString program()
+QString Altpkg::program()
 {
     return qEnvironmentVariable("ALTPKG", u"altpkg"_s);
 }

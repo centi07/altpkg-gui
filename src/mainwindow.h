@@ -5,6 +5,7 @@
 class DetailsPane;
 class PackagePage;
 class QTabWidget;
+class TerminalPanel;
 
 class MainWindow : public QMainWindow
 {
@@ -13,10 +14,15 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
 
+protected:
+    void closeEvent(QCloseEvent *event) override;
+
 private:
     PackagePage *currentPage() const;
+    void confirmRemoval(const QString &name);
     void showDetails();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
+    TerminalPanel *m_terminal;
 };

@@ -16,6 +16,9 @@ public:
     using QObject::QObject;
     ~Altpkg() override;
 
+    // The ALTPKG variable selects another program, for example a fresh build
+    static QString program();
+
     void query(const QString &command, const QStringList &arguments = {});
     void cancel();
 
