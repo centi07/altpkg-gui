@@ -3,14 +3,16 @@
 A graphical window for [altpkg](https://github.com/centi07/altpkg): browse and
 search packages on Gentoo, Debian/Ubuntu and Arch Linux.
 
-This is an early version. Upgrading the system, overlays and cleaning will come
-later.
+This is an early version. Overlays and cleaning will come later.
 
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
+- **Updates**: packages with a newer version, with buttons to check for updates
+  and to upgrade the whole system
+- versions, repository, description and homepage of the selected package
 - **Install** and **Remove** the selected package
 
-Installing and removing runs `altpkg` in a terminal at the bottom of the window.
+Everything that changes the system runs `altpkg` in a terminal at the bottom of the window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
@@ -21,7 +23,7 @@ and `Ctrl+Shift+V` copy and paste.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.2.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.3.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

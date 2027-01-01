@@ -23,6 +23,7 @@ MainWindow::MainWindow(QWidget *parent)
     search->setObjectName("searchPage"_L1);
     m_tabs->addTab(installed, tr("&Installed"));
     m_tabs->addTab(search, tr("&Search"));
+    PackagePage *updates = createUpdatesPage();
     m_tabs->setDocumentMode(true);
 
     auto *splitter = new QSplitter;
@@ -46,7 +47,7 @@ MainWindow::MainWindow(QWidget *parent)
         showDetails();
         currentPage()->focusInput();
     });
-    for (PackagePage *page : {installed, search}) {
+    for (PackagePage *page : {installed, search, updates}) {
         connect(page, &PackagePage::selectionChanged, this, [this, page] {
             if (page == currentPage()) showDetails();
         });
@@ -59,16 +60,49 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
     connect(m_details, &DetailsPane::removeRequested, this, &MainWindow::confirmRemoval);
-    connect(m_terminal, &TerminalPanel::started, this, [this] { m_details->setBusy(true); });
-    connect(m_terminal, &TerminalPanel::finished, this, [this, installed, search] {
+    connect(m_terminal, &TerminalPanel::started, this, [this] {
+        m_details->setBusy(true);
+        m_check->setEnabled(false);
+        m_upgrade->setEnabled(false);
+    });
+    connect(m_terminal, &TerminalPanel::finished, this, [this, installed, search, updates] {
         // Also after a failure: some of the packages may have been changed
         m_details->setBusy(false);
+        m_check->setEnabled(true);
+        m_upgrade->setEnabled(true);
         installed->reload();
         search->reload();
+        updates->reload();
     });
 
     installed->reload();
+    updates->reload();
     installed->focusInput();
+}
+
+PackagePage *MainWindow::createUpdatesPage()
+{
+    auto *page = new PackagePage(PackagePage::Updates);
+    page->setObjectName("updatesPage"_L1);
+    const int index = m_tabs->addTab(page, tr("&Updates"));
+    connect(page, &PackagePage::loaded, this, [this, page, index] {
+        const int count = page->packageCount();
+        m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
+    });
+
+    m_check = new QPushButton(QIcon::fromTheme(u"view-refresh"_s), tr("&Check for updates"));
+    m_check->setObjectName("check"_L1);
+    m_check->setToolTip(tr("Downloads the current package lists (altpkg update)"));
+    connect(m_check, &QPushButton::clicked, this, [this] { m_terminal->run({u"update"_s}); });
+    page->addTool(m_check);
+
+    // Always possible: there may be changes that are not new versions, like USE flags
+    m_upgrade = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("Up&grade system"));
+    m_upgrade->setObjectName("upgrade"_L1);
+    m_upgrade->setToolTip(tr("Updates all packages (altpkg upgrade)"));
+    connect(m_upgrade, &QPushButton::clicked, this, [this] { m_terminal->run({u"upgrade"_s}); });
+    page->addTool(m_upgrade);
+    return page;
 }
 
 PackagePage *MainWindow::currentPage() const

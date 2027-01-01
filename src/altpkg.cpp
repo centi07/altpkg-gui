@@ -56,8 +56,8 @@ void Altpkg::handleResult(const QByteArray &output, const QString &errors)
     const auto packages = parsePackages(output);
     if (packages && (!packages->isEmpty() || errors.isEmpty())) {
         emit finished(*packages);
-    } else if (errors.contains("Unknown option '--json'"_L1)) {
-        emit failed(tr("This version of altpkg is too old: it does not support --json."));
+    } else if (errors.contains("Unknown option '--"_L1)) {
+        emit failed(tr("This version of altpkg is too old. Please update it."));
     } else if (!errors.isEmpty()) {
         emit failed(errors);
     } else {

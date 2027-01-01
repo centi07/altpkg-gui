@@ -14,11 +14,13 @@ using namespace Qt::StringLiterals;
 static constexpr int MinimumSearchLength = 2;
 
 PackagePage::PackagePage(Mode mode, QWidget *parent)
-    : QWidget(parent), m_mode(mode), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
+    : QWidget(parent), m_mode(mode), m_top(new QHBoxLayout), m_input(new QLineEdit), m_table(new QTableView), m_status(new QLabel)
 {
     m_input->setObjectName("input"_L1);
     m_input->setClearButtonEnabled(true);
-    m_input->setPlaceholderText(mode == Search ? tr("Search for packages…") : tr("Filter installed packages…"));
+    m_input->setPlaceholderText(mode == Search    ? tr("Search for packages…")
+                                : mode == Updates ? tr("Filter updates…")
+                                                  : tr("Filter installed packages…"));
     m_table->setObjectName("table"_L1);
     m_status->setObjectName("status"_L1);
     m_status->setTextFormat(Qt::PlainText);
@@ -42,17 +44,16 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_table->setColumnWidth(PackageModel::Available, 105);
     m_table->setColumnWidth(PackageModel::Repository, 105);
 
-    auto *top = new QHBoxLayout;
-    top->addWidget(m_input);
+    m_top->addWidget(m_input);
     if (mode == Search) {
         m_descriptions = new QCheckBox(tr("Also in &descriptions"));
         m_descriptions->setObjectName("descriptions"_L1);
         m_descriptions->setToolTip(tr("Debian and Arch always search descriptions too"));
         connect(m_descriptions, &QCheckBox::toggled, this, &PackagePage::reload);
-        top->addWidget(m_descriptions);
+        addTool(m_descriptions);
     }
     auto *layout = new QVBoxLayout(this);
-    layout->addLayout(top);
+    layout->addLayout(m_top);
     layout->addWidget(m_table);
     layout->addWidget(m_status);
 
@@ -70,6 +71,11 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             &PackagePage::selectionChanged);
     if (mode == Search) m_status->setText(tr("Type at least two characters."));
+}
+
+void PackagePage::addTool(QWidget *widget)
+{
+    m_top->addWidget(widget);
 }
 
 void PackagePage::focusInput()
@@ -98,9 +104,9 @@ void PackagePage::textChanged()
 void PackagePage::reload()
 {
     m_delay.stop();
-    if (m_mode == InstalledPackages) {
+    if (m_mode != Search) {
         m_status->setText(tr("Loading…"));
-        m_altpkg.query(u"list"_s);
+        m_altpkg.query(u"list"_s, m_mode == Updates ? QStringList{u"--upgradable"_s} : QStringList());
         return;
     }
 
@@ -134,13 +140,16 @@ void PackagePage::showPackages(const QList<Package> &packages)
         break;
     }
     emit selectionChanged();  // a model reset does not report it
+    emit loaded();
 }
 
 void PackagePage::showCount()
 {
     const int shown = m_filter.rowCount();
     const int all = m_model.rowCount();
-    if (shown == 0) {
+    if (all == 0 && m_mode == Updates) {
+        m_status->setText(tr("No updates known. Check for updates to be sure."));
+    } else if (shown == 0) {
         m_status->setText(tr("No packages found."));
     } else if (shown == all) {
         m_status->setText(tr("Packages: %1").arg(all));

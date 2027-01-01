@@ -71,6 +71,7 @@ private slots:
         m_questions = 0;
         qputenv("FAKE_STATE", m_dir.filePath(u"state"_s).toUtf8());
         QFile::remove(m_dir.filePath(u"state"_s));
+        QFile::remove(m_dir.filePath(u"state.up"_s));
     }
     void cleanup() { m_window.reset(); }
 
@@ -95,7 +96,7 @@ private slots:
         QCOMPARE(cell(0, 0), u"dev-lang/python"_s);
         type(u"("_s);  // not a regular expression
         QCOMPARE(status(), u"No packages found."_s);
-        QCOMPARE(log(), QStringList{u"list --json"_s});
+        QCOMPARE(log().count(u"list --json"_s), 1);
     }
 
     void details()
@@ -122,7 +123,7 @@ private slots:
         QTRY_COMPARE(table()->model()->rowCount(), 2);
         table()->selectRow(1);
         QTest::keyClick(m_window.get(), Qt::Key_F5);
-        QTRY_COMPARE(log().size(), 2);
+        QTRY_COMPARE(log().count(u"list --json"_s), 2);
         QTRY_COMPARE(status(), u"Packages: 2"_s);
         QCOMPARE(detail(u"name"_s), u"dev-lang/python"_s);
         QCOMPARE(table()->selectionModel()->selectedRows().value(0).row(), 1);
@@ -131,15 +132,15 @@ private slots:
     void search()
     {
         open(u"searchPage"_s);
-        QTRY_COMPARE(log().size(), 1);  // the list on the other page
+        QTRY_COMPARE(log().size(), 2);  // the lists on the other pages
         type(u"b"_s);
         QTest::qWait(400);
-        QCOMPARE(log().size(), 1);
+        QCOMPARE(log().size(), 2);
         type(u"ba"_s);
         type(u" bash "_s);
         QTRY_COMPARE(status(), u"Packages: 1"_s);
         QCOMPARE(log().last(), u"search --json bash"_s);
-        QCOMPARE(log().size(), 2);
+        QCOMPARE(log().size(), 3);
         m_page->findChild<QCheckBox *>(u"descriptions"_s)->setChecked(true);
         QTRY_COMPARE(log().last(), u"search --json --description bash"_s);
         type(u"nope"_s);
@@ -152,7 +153,7 @@ private slots:
     {
         open(u"searchPage"_s);
         type(u"slow"_s);
-        QTRY_COMPARE(log().value(1), u"search --json slow"_s);
+        QTRY_VERIFY(log().contains(u"search --json slow"_s));
         type(u"bash"_s);
         QTRY_COMPARE_WITH_TIMEOUT(status(), u"Packages: 1"_s, 3000);
     }
@@ -235,6 +236,25 @@ private slots:
         m_questions++;
         QTRY_COMPARE(log().count(u"asked"_s), m_questions);
         m_window.reset();  // like "Close anyway"
+    }
+
+    void updates()
+    {
+        open(u"updatesPage"_s);
+        const auto *tabs = m_window->findChild<QTabWidget *>();
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates (1)"_s);
+        QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
+        QCOMPARE(cell(0, 2), u"2"_s);
+        click(u"upgrade"_s);
+        QCOMPARE(terminalStatus(), u"Running: altpkg upgrade"_s);
+        QVERIFY(!button(u"upgrade"_s)->isEnabled() && !button(u"check"_s)->isEnabled());
+        answer(u"y\r"_s);
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
+        QVERIFY(status().startsWith(u"No updates known"_s));
+        QVERIFY(button(u"upgrade"_s)->isEnabled());
+        click(u"check"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
+        QTRY_COMPARE(tabs->tabText(2), u"&Updates (1)"_s);
     }
 
     void maskedPackage()

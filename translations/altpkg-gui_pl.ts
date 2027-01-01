@@ -10,8 +10,8 @@
     </message>
     <message>
         <location filename="../src/altpkg.cpp" line="60"/>
-        <source>This version of altpkg is too old: it does not support --json.</source>
-        <translation>Ta wersja altpkg jest za stara: nie obsługuje --json.</translation>
+        <source>This version of altpkg is too old. Please update it.</source>
+        <translation>Ta wersja altpkg jest za stara. Zaktualizuj ją.</translation>
     </message>
     <message>
         <location filename="../src/altpkg.cpp" line="64"/>
@@ -81,36 +81,67 @@
     </message>
     <message>
         <location filename="../src/mainwindow.cpp" line="87"/>
+        <location filename="../src/mainwindow.cpp" line="90"/>
+        <source>&amp;Updates</source>
+        <translation>&amp;Aktualizacje</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="90"/>
+        <source>&amp;Updates (%1)</source>
+        <translation>&amp;Aktualizacje (%1)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="93"/>
+        <source>&amp;Check for updates</source>
+        <translation>Sp&amp;rawdź aktualizacje</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="95"/>
+        <source>Downloads the current package lists (altpkg update)</source>
+        <translation>Pobiera aktualne listy pakietów (altpkg update)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="100"/>
+        <source>Up&amp;grade system</source>
+        <translation>Aktualizuj s&amp;ystem</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="102"/>
+        <source>Updates all packages (altpkg upgrade)</source>
+        <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="121"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="87"/>
+        <location filename="../src/mainwindow.cpp" line="121"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="91"/>
+        <location filename="../src/mainwindow.cpp" line="125"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="100"/>
+        <location filename="../src/mainwindow.cpp" line="134"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="101"/>
+        <location filename="../src/mainwindow.cpp" line="135"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="103"/>
+        <location filename="../src/mainwindow.cpp" line="137"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="104"/>
+        <location filename="../src/mainwindow.cpp" line="138"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -151,48 +182,58 @@
         <translation>Szukaj pakietów…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="21"/>
+        <location filename="../src/packagepage.cpp" line="22"/>
+        <source>Filter updates…</source>
+        <translation>Filtruj aktualizacje…</translation>
+    </message>
+    <message>
+        <location filename="../src/packagepage.cpp" line="23"/>
         <source>Filter installed packages…</source>
         <translation>Filtruj zainstalowane pakiety…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="48"/>
+        <location filename="../src/packagepage.cpp" line="49"/>
         <source>Also in &amp;descriptions</source>
         <translation>Także w &amp;opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="50"/>
+        <location filename="../src/packagepage.cpp" line="51"/>
         <source>Debian and Arch always search descriptions too</source>
         <translation>Debian i Arch zawsze szukają też w opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="72"/>
-        <location filename="../src/packagepage.cpp" line="111"/>
+        <location filename="../src/packagepage.cpp" line="73"/>
+        <location filename="../src/packagepage.cpp" line="117"/>
         <source>Type at least two characters.</source>
         <translation>Wpisz co najmniej dwa znaki.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="102"/>
+        <location filename="../src/packagepage.cpp" line="108"/>
         <source>Loading…</source>
         <translation>Wczytywanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="117"/>
+        <location filename="../src/packagepage.cpp" line="123"/>
         <source>Searching…</source>
         <translation>Szukanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="144"/>
+        <location filename="../src/packagepage.cpp" line="151"/>
+        <source>No updates known. Check for updates to be sure.</source>
+        <translation>Brak znanych aktualizacji. Dla pewności sprawdź aktualizacje.</translation>
+    </message>
+    <message>
+        <location filename="../src/packagepage.cpp" line="153"/>
         <source>No packages found.</source>
         <translation>Nie znaleziono pakietów.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="146"/>
+        <location filename="../src/packagepage.cpp" line="155"/>
         <source>Packages: %1</source>
         <translation>Pakiety: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="148"/>
+        <location filename="../src/packagepage.cpp" line="157"/>
         <source>Packages: %1 of %2</source>
         <translation>Pakiety: %1 z %2</translation>
     </message>

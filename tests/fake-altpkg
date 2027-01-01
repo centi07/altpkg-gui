@@ -6,8 +6,17 @@ case "$FAKE_MODE" in
     broken) echo "not json"; exit 0 ;;
 esac
 # Like a package manager: needs a terminal and asks. FAKE_STATE exists if "tool"
-# is installed.
+# is installed, and FAKE_STATE.up if there are no updates left.
 case "$1" in
+    update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up"; echo synced; exit 0 ;;
+    upgrade)
+        [ -t 0 ] || exit 9
+        printf 'Upgrade? '
+        echo asked >> "$FAKE_LOG"
+        read -r answer
+        [ "$answer" = y ] || exit 3
+        : > "$FAKE_STATE.up"
+        exit 0 ;;
     install|remove)
         [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
         printf 'Continue with %s? ' "$2"
@@ -21,6 +30,9 @@ esac
 bash='{"name": "app-shells/bash", "installed": ["5.3"], "available": "5.3", "repository": "gentoo", "homepage": "https://e.org/?a&b", "description": "The <b>standard</b> shell"}'
 python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": "3.14", "repository": "gentoo", "homepage": "javascript:alert(1)", "description": "A language"}'
 case "$*" in
+    "list --json --upgradable")
+        [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
+        echo '[{"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}]' ;;
     "list --json") echo "[$python, $bash]" ;;
     "search --json slow") exec sleep 30 ;;
     "search --json nohome")

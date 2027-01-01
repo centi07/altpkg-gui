@@ -7,18 +7,20 @@
 #include <QWidget>
 
 class QCheckBox;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QTableView;
 
-// A text field and a table of packages. The page of installed packages loads
-// them once and filters them; the search page asks altpkg for every text.
+// A text field and a table of packages. The pages of installed packages and of
+// updates load them once and filter them; the search page asks altpkg for every
+// text.
 class PackagePage : public QWidget
 {
     Q_OBJECT
 
 public:
-    enum Mode { InstalledPackages, Search };
+    enum Mode { InstalledPackages, Search, Updates };
 
     explicit PackagePage(Mode mode, QWidget *parent = nullptr);
 
@@ -26,9 +28,13 @@ public:
     void focusInput();
     // nullptr if nothing is selected
     const Package *selectedPackage() const;
+    // Adds a widget next to the text field
+    void addTool(QWidget *widget);
+    int packageCount() const { return m_model.rowCount(); }
 
 signals:
     void selectionChanged();
+    void loaded();
 
 private:
     void textChanged();
@@ -40,6 +46,7 @@ private:
     PackageModel m_model;
     PackageFilter m_filter;
     QTimer m_delay;
+    QHBoxLayout *m_top;
     QLineEdit *m_input;
     QCheckBox *m_descriptions = nullptr;
     QTableView *m_table;
