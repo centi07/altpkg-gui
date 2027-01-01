@@ -1,6 +1,5 @@
 #include "mainwindow.h"
 
-#include "altpkg.h"
 #include "cleaningpage.h"
 #include "detailspane.h"
 #include "overlaypage.h"
@@ -9,6 +8,8 @@
 #include "terminalwindow.h"
 
 #include <QCloseEvent>
+#include <QJsonObject>
+#include <QLabel>
 #include <QMessageBox>
 #include <QProcess>
 #include <QPushButton>
@@ -51,7 +52,13 @@ MainWindow::MainWindow(QWidget *parent)
     splitter->setChildrenCollapsible(false);
     splitter->setSizes({800, 300});
     m_side->setMinimumWidth(220);
-    setCentralWidget(splitter);
+    auto *central = new QWidget;
+    auto *layout = new QVBoxLayout(central);
+    layout->setContentsMargins({});
+    layout->setSpacing(0);
+    layout->addWidget(createConfigBar());
+    layout->addWidget(splitter, 1);
+    setCentralWidget(central);
     setWindowTitle(u"AltPkg"_s);
     resize(1100, 650);
 
@@ -90,6 +97,7 @@ MainWindow::MainWindow(QWidget *parent)
     showDetails();
     installed->reload();
     updates->reload();
+    checkConfig();
     installed->focusInput();
     detectDistribution();
 }
@@ -167,6 +175,44 @@ void MainWindow::showChecking(bool checking)
     m_check->setEnabled(!m_busy && !m_checking);
 }
 
+// A reminder above everything else, only visible if there is something to review
+QWidget *MainWindow::createConfigBar()
+{
+    m_configBar = new QWidget;
+    m_configBar->setObjectName("configBar"_L1);
+    m_configText = new QLabel;
+    m_configText->setObjectName("configText"_L1);
+    auto *icon = new QLabel;
+    const int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
+    icon->setPixmap(QIcon::fromTheme(u"dialog-information"_s, style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(size));
+    m_review = new QPushButton(tr("Re&view…"));
+    m_review->setObjectName("review"_L1);
+    m_review->setToolTip(tr("Shows the changes and asks what to do with them (altpkg config)"));
+    connect(m_review, &QPushButton::clicked, this, [this] { m_terminal->run({u"config"_s}); });
+    auto *layout = new QHBoxLayout(m_configBar);
+    layout->addWidget(icon);
+    layout->addWidget(m_configText, 1);
+    layout->addWidget(m_review);
+    m_configBar->hide();
+
+    connect(&m_config, &Altpkg::finished, this, [this](const QJsonArray &result) {
+        QStringList files;
+        for (const QJsonValue &value : result) files.append(value.toObject()["file"_L1].toString());
+        files.removeDuplicates();
+        m_configText->setText(tr("Configuration files with a new version to review: %1").arg(files.size()));
+        m_configText->setToolTip(files.mid(0, 20).join(u'\n').toHtmlEscaped().replace(u'\n', "<br>"_L1));
+        m_configBar->setVisible(!files.isEmpty());
+    });
+    // Not available on every distribution
+    connect(&m_config, &Altpkg::failed, m_configBar, &QWidget::hide);
+    return m_configBar;
+}
+
+void MainWindow::checkConfig()
+{
+    m_config.query({u"config"_s});
+}
+
 void MainWindow::detectDistribution()
 {
     auto *process = new QProcess(this);
@@ -189,6 +235,7 @@ PackagePage *MainWindow::currentPackages() const
 void MainWindow::reloadAll()
 {
     m_watcher->clear();
+    checkConfig();
     m_installed->reload();
     m_search->reload();
     m_updates->reload();
@@ -229,6 +276,7 @@ void MainWindow::setBusy(bool busy)
     m_cleaning->setBusy(busy);
     showChecking(m_checking);
     m_sync->setEnabled(!busy);
+    m_review->setEnabled(!busy);
     m_upgrade->setEnabled(!busy);
 }
 
@@ -253,7 +301,10 @@ void MainWindow::showUpdatable()
 // Somebody who comes back from a terminal wants to see the result now
 void MainWindow::changeEvent(QEvent *event)
 {
-    if (event->type() == QEvent::ActivationChange && isActiveWindow()) m_watcher->flush();
+    if (event->type() == QEvent::ActivationChange && isActiveWindow()) {
+        m_watcher->flush();
+        checkConfig();
+    }
     QMainWindow::changeEvent(event);
 }
 

@@ -15,6 +15,8 @@ struct Package {
     QString repository;
     QString homepage;
     QString description;
+    bool held = false;   // there is a newer version, but it cannot be installed now
+    QStringList heldBy;  // packages that need the old one, if known
 };
 
 QList<Package> parsePackages(const QJsonArray &array);

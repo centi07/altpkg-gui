@@ -23,6 +23,8 @@ QList<Package> parsePackages(const QJsonArray &array)
         package.repository = object["repository"_L1].toString();
         package.homepage = object["homepage"_L1].toString();
         package.description = object["description"_L1].toString();
+        package.held = object["held"_L1].toBool();
+        for (const QJsonValue &name : object["held_by"_L1].toArray()) package.heldBy.append(name.toString());
         packages.append(package);
     }
     return packages;

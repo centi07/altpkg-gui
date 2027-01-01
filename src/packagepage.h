@@ -35,7 +35,7 @@ public:
     // Only the page of updates has check boxes
     QStringList checkedNames() const { return m_model.checkedNames(); }
     bool contains(const QString &name) const { return m_model.contains(name); }
-    int packageCount() const { return m_model.rowCount(); }
+    int packageCount() const { return m_model.updateCount(); }
 
 signals:
     void selectionChanged();

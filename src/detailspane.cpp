@@ -42,10 +42,12 @@ DetailsPane::DetailsPane(QWidget *parent)
     m_name->setFont(font);
     m_description = plainLabel(u"description"_s);
 
-    auto *form = new QFormLayout;
+    auto *form = m_form = new QFormLayout;
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     m_installed = addField(form, tr("Installed:"), u"installed"_s);
     m_available = addField(form, tr("Available:"), u"available"_s);
+    m_heldBy = addField(form, tr("Held back by:"), u"heldBy"_s);
+    m_heldBy->setToolTip(tr("These packages need the installed version"));
     m_repository = addField(form, tr("Repository:"), u"repository"_s);
     m_homepage = addField(form, tr("Homepage:"), u"homepage"_s);
     m_homepage->setTextFormat(Qt::RichText);
@@ -122,6 +124,8 @@ void DetailsPane::show(const Package &package)
     m_available->setToolTip(package.availableFrom == "binary"_L1
                                 ? tr("Portage may still build it, for example if your USE flags are different.")
                                 : QString());
+    m_form->setRowVisible(m_heldBy, package.held);
+    m_heldBy->setText(package.heldBy.isEmpty() ? tr("unknown") : package.heldBy.join("\n"_L1));
     m_repository->setText(orDash(package.repository));
     m_homepage->setText(package.homepage.isEmpty() ? orDash({}) : link(package.homepage));
     updateButtons();

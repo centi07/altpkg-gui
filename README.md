@@ -10,6 +10,10 @@ This is an early version.
 - **Updates**: packages with a newer version; update everything or only the
   packages you check. Look again in the package lists you have, or synchronize
   the repositories first.
+  Newer versions that are held back are gray, on Gentoo with the packages that
+  hold them back.
+- a reminder when new versions of configuration files wait for a review, with
+  `dispatch-conf` on Gentoo and `pacdiff` on Arch
 - **Overlays** (Gentoo): enable, disable, remove, sync and add overlays
 - **Cleaning**: delete files and packages that are no longer needed
 - where a package comes from: a binary package or source on Gentoo, pacman or the
@@ -29,7 +33,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.5.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.7.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

@@ -1,5 +1,8 @@
 #include "packagemodel.h"
 
+#include <QGuiApplication>
+#include <QPalette>
+
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
@@ -10,7 +13,9 @@ void PackageModel::setPackages(const QList<Package> &packages)
     m_packages = packages;
     // Keep the marks of packages that are still there
     QSet<QString> names;
-    for (const Package &package : packages) names.insert(package.name);
+    for (const Package &package : packages) {
+        if (!package.held) names.insert(package.name);
+    }
     m_checked.intersect(names);
     endResetModel();
 }
@@ -28,7 +33,12 @@ bool PackageModel::hasOrigins() const
 
 bool PackageModel::contains(const QString &name) const
 {
-    return std::any_of(m_packages.begin(), m_packages.end(), [&](const Package &package) { return package.name == name; });
+    return std::any_of(m_packages.begin(), m_packages.end(), [&](const Package &package) { return package.name == name && !package.held; });
+}
+
+int PackageModel::updateCount() const
+{
+    return int(std::count_if(m_packages.begin(), m_packages.end(), [](const Package &package) { return !package.held; }));
 }
 
 QStringList PackageModel::checkedNames() const
@@ -43,6 +53,7 @@ QStringList PackageModel::checkedNames() const
 bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int role)
 {
     if (!m_checkable || !index.isValid() || index.column() != Name || role != Qt::CheckStateRole) return false;
+    if (m_packages.at(index.row()).held) return false;
     const QString name = m_packages.at(index.row()).name;
     if (value.toInt() == Qt::Checked) {
         m_checked.insert(name);
@@ -56,7 +67,7 @@ bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int 
 Qt::ItemFlags PackageModel::flags(const QModelIndex &index) const
 {
     const Qt::ItemFlags flags = QAbstractTableModel::flags(index);
-    return m_checkable && index.column() == Name ? flags | Qt::ItemIsUserCheckable : flags;
+    return m_checkable && index.column() == Name && !m_packages.at(index.row()).held ? flags | Qt::ItemIsUserCheckable : flags;
 }
 
 int PackageModel::rowCount(const QModelIndex &parent) const
@@ -73,6 +84,14 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid()) return {};
     const Package &package = m_packages.at(index.row());
+    if (package.held) {
+        if (role == Qt::ForegroundRole) return QGuiApplication::palette().brush(QPalette::Disabled, QPalette::Text);
+        if (role == Qt::CheckStateRole) return {};
+        if (role == Qt::ToolTipRole && index.column() != Description) {
+            return package.heldBy.isEmpty() ? tr("This version cannot be installed now")
+                                            : tr("Held back by %1").arg(package.heldBy.join(", "_L1)).toHtmlEscaped();
+        }
+    }
     if (role == Qt::ToolTipRole && index.column() == Description) return package.description.toHtmlEscaped();
     if (role == Qt::CheckStateRole && m_checkable && index.column() == Name) {
         return m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
@@ -111,6 +130,15 @@ PackageFilter::PackageFilter(QObject *parent) : QSortFilterProxyModel(parent)
 {
     setSortCaseSensitivity(Qt::CaseInsensitive);
     setFilterCaseSensitivity(Qt::CaseInsensitive);
+}
+
+bool PackageFilter::lessThan(const QModelIndex &left, const QModelIndex &right) const
+{
+    const auto *model = static_cast<const PackageModel *>(sourceModel());
+    const bool leftHeld = model->package(left.row()).held;
+    const bool rightHeld = model->package(right.row()).held;
+    if (leftHeld != rightHeld) return sortOrder() == Qt::AscendingOrder ? rightHeld : leftHeld;
+    return QSortFilterProxyModel::lessThan(left, right);
 }
 
 bool PackageFilter::filterAcceptsRow(int row, const QModelIndex &) const

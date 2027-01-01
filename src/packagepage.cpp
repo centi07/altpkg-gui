@@ -129,7 +129,7 @@ void PackagePage::reload()
     if (m_mode != Search) {
         emit loading();
         m_status->setText(m_mode == Updates ? tr("Checking for updates… This can take up to a minute.") : tr("Loading…"));
-        m_altpkg.query({u"list"_s}, m_mode == Updates ? QStringList{u"--upgradable"_s} : QStringList());
+        m_altpkg.query({u"list"_s}, m_mode == Updates ? QStringList{u"--upgradable"_s, u"--all"_s} : QStringList());
         return;
     }
 
@@ -175,15 +175,20 @@ void PackagePage::showPackages(const QList<Package> &packages)
 
 void PackagePage::showCount()
 {
-    const int shown = m_filter.rowCount();
-    const int all = m_model.rowCount();
+    const int all = m_model.updateCount();
+    const int held = m_model.rowCount() - all;
+    int shown = 0;
+    for (int row = 0; row < m_filter.rowCount(); row++) {
+        shown += !m_model.package(m_filter.mapToSource(m_filter.index(row, 0)).row()).held;
+    }
     if (all == 0 && m_mode == Updates) {
         m_status->setText(tr("No updates. Synchronize the repositories to look for newer versions."));
-    } else if (shown == 0) {
+    } else if (m_filter.rowCount() == 0) {
         m_status->setText(tr("No packages found."));
     } else if (shown == all) {
         m_status->setText(tr("Packages: %1").arg(all));
     } else {
         m_status->setText(tr("Packages: %1 of %2").arg(shown).arg(all));
     }
+    if (held) m_status->setText(tr("%1 · Held back: %2").arg(m_status->text()).arg(held));
 }

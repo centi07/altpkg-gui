@@ -85,6 +85,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state"_s));
         QFile::remove(m_dir.filePath(u"state.up"_s));
         QFile::remove(m_dir.filePath(u"state.one"_s));
+        QFile::remove(m_dir.filePath(u"state.config"_s));
+        qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
         QDir(root).removeRecursively();
@@ -377,10 +379,61 @@ private slots:
         QVERIFY(button(u"remove"_s)->isVisible() && !button(u"update"_s)->isVisible());
     }
 
+    void heldBack()
+    {
+        qputenv("FAKE_HELD", "1");
+        open(u"updatesPage"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 4);
+        QCOMPARE(m_window->findChild<QTabWidget *>()->tabText(2), u"&Updates (2)"_s);
+        QCOMPARE(status(), u"Packages: 2 · Held back: 2"_s);
+        // At the end in both directions
+        QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
+        QCOMPARE(cell(2, 0), u"a/held"_s);
+        table()->sortByColumn(0, Qt::DescendingOrder);
+        QCOMPARE(cell(0, 0), u"sys-libs/zlib"_s);
+        QCOMPARE(cell(3, 0), u"a/held"_s);
+        const QModelIndex held = table()->model()->index(3, 0);
+        QVERIFY(!held.data(Qt::CheckStateRole).isValid() && held.data(Qt::ForegroundRole).isValid());
+        QVERIFY(!table()->model()->setData(held, Qt::Checked, Qt::CheckStateRole));
+        QVERIFY(held.data(Qt::ToolTipRole).toString().contains(u"x/y-1, x/z-2"_s));
+
+        table()->selectRow(3);
+        QCOMPARE(detail(u"heldBy"_s), u"x/y-1\nx/z-2"_s);
+        QVERIFY(m_window->findChild<QLabel *>(u"heldBy"_s)->isVisible() && !button(u"update"_s)->isVisible());
+        table()->selectRow(2);
+        QCOMPARE(detail(u"heldBy"_s), u"unknown"_s);
+        table()->selectRow(0);
+        QVERIFY(!m_window->findChild<QLabel *>(u"heldBy"_s)->isVisible() && button(u"update"_s)->isVisible());
+        type(u"held"_s);
+        QCOMPARE(table()->model()->rowCount(), 1);
+        QCOMPARE(status(), u"Packages: 0 of 2 · Held back: 2"_s);
+    }
+
+    void configFiles()
+    {
+        open();
+        const auto *bar = m_window->findChild<QWidget *>(u"configBar"_s);
+        QTRY_VERIFY(log().contains(u"config --json"_s));
+        QTest::qWait(200);
+        QVERIFY(!bar->isVisible());
+        write(m_dir.filePath(u"state.config"_s), "");
+        QEvent activation(QEvent::ActivationChange);  // back from a terminal
+        m_window->activateWindow();
+        QTRY_VERIFY(m_window->isActiveWindow());
+        QApplication::sendEvent(m_window.get(), &activation);
+        QTRY_VERIFY(bar->isVisible());
+        QCOMPARE(detail(u"configText"_s), u"Configuration files with a new version to review: 2"_s);
+        QCOMPARE(m_window->findChild<QLabel *>(u"configText"_s)->toolTip(), u"/etc/a&lt;b<br>/etc/c"_s);
+        click(u"review"_s);
+        QVERIFY(!button(u"review"_s)->isEnabled());
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg config"_s);
+        QTRY_VERIFY(!bar->isVisible());
+    }
+
     void changesFromOutside()
     {
         const QString root = m_dir.filePath(u"root"_s);
-        const auto loads = [this] { return log().count(u"list --json --upgradable"_s); };
+        const auto loads = [this] { return log().count(u"list --json --upgradable --all"_s); };
         open(u"updatesPage"_s);
         QTRY_COMPARE(table()->model()->rowCount(), 2);
         QTest::qWait(500);

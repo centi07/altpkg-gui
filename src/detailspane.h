@@ -43,6 +43,8 @@ private:
     QLabel *m_available;
     QLabel *m_repository;
     QLabel *m_homepage;
+    QLabel *m_heldBy;
+    QFormLayout *m_form;
     QPushButton *m_install;
     QPushButton *m_update;
     QPushButton *m_remove;

@@ -9,6 +9,14 @@ esac
 # is installed, and FAKE_STATE.up if there are no updates left.
 case "$1" in
     distro) echo "${FAKE_DISTRO:-gentoo}"; exit 0 ;;
+    config)
+        if [ "$2" = --json ]; then
+            [ -e "$FAKE_STATE.config" ] || { echo "[]"; exit 1; }
+            echo '[{"file": "/etc/a<b", "update": "/etc/._cfg0000_a<b"}, {"file": "/etc/a<b", "update": "/etc/._cfg0001_a<b"},'
+            echo '{"file": "/etc/c", "update": "/etc/._cfg0000_c"}]'
+            exit 0
+        fi
+        [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
     clean|purge) [ -t 0 ] || exit 9; exit 0 ;;
     overlay) [ "$2" = list ] || { [ -t 0 ] || exit 9; exit 0; } ;;
     update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up" "$FAKE_STATE.one"; echo synced; exit 0 ;;
@@ -38,10 +46,12 @@ case "$*" in
         echo '[{"name": "abc", "enabled": false, "official": true, "homepage": "https://abc.org"},'
         echo '{"name": "guru", "enabled": true, "official": true, "homepage": null},'
         echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
-    "list --json --upgradable")
+    "list --json --upgradable --all")
         sleep "${FAKE_DELAY:-0}"
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
         echo '[{"name": "sys-libs/zlib", "installed": ["3"], "available": "4", "homepage": "https://z.org"}'
+        [ -z "$FAKE_HELD" ] || echo ', {"name": "a/held", "installed": ["1"], "available": "9", "held": true, "held_by": ["x/y-1", "x/z-2"]},
+            {"name": "a/unknown", "installed": ["1"], "available": "8", "held": true, "held_by": []}'
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
         echo ']' ;;
     "list --json") echo "[$python, $bash]" ;;

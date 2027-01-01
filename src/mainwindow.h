@@ -1,5 +1,7 @@
 #pragma once
 
+#include "altpkg.h"
+
 #include <QMainWindow>
 #include <QPointer>
 
@@ -7,6 +9,7 @@ class CleaningPage;
 class DetailsPane;
 class OverlayPage;
 class PackagePage;
+class QLabel;
 class QProcess;
 class QPushButton;
 class QToolButton;
@@ -41,6 +44,8 @@ private:
     void showChecking(bool checking);
     void showDetails();
     void showUpdatable();
+    QWidget *createConfigBar();
+    void checkConfig();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
@@ -57,6 +62,10 @@ private:
     PackagePage *m_search;
     PackagePage *m_updates;
     SystemWatcher *m_watcher;
+    Altpkg m_config;  // looks for configuration files that wait for a review
+    QWidget *m_configBar;
+    QLabel *m_configText;
+    QPushButton *m_review;
     QPointer<QProcess> m_distribution;
     bool m_busy = false;
     bool m_checking = false;

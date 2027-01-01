@@ -16,11 +16,13 @@ public:
     // The origin of a package is the one of its installed or of its available version
     explicit PackageModel(bool installedOrigin) : m_installedOrigin(installedOrigin) {}
 
-    // Adds a check box to every package
+    // Adds a check box to every package that is not held back
     void setCheckable(bool checkable) { m_checkable = checkable; }
     QStringList checkedNames() const;
 
+    // Held back packages do not count here
     bool contains(const QString &name) const;
+    int updateCount() const;
     void setPackages(const QList<Package> &packages);
     bool hasOrigins() const;  // not on Debian
     const Package &package(int row) const { return m_packages.at(row); }
@@ -50,5 +52,7 @@ public:
     explicit PackageFilter(QObject *parent = nullptr);
 
 protected:
+    // Held back packages are always at the end
+    bool lessThan(const QModelIndex &left, const QModelIndex &right) const override;
     bool filterAcceptsRow(int row, const QModelIndex &parent) const override;
 };
