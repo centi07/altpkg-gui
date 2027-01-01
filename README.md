@@ -31,6 +31,12 @@ is finished.
   AUR on Arch
 - versions, repository, description and homepage of the selected package
 - **Install**, **Update** and **Remove** the selected package
+- **More** (Gentoo): a window with all USE flags of the selected package and what they do. You
+  can turn them on and off, and go back to the default. Before anything is written to
+  `package.use`, emerge has to say whether the package can be installed with them. It can be
+  built again right away. The window also has the files of the selected package and their size, the
+  installed packages that need it, and its history with the times to compile it. What needs it
+  comes from `app-portage/gentoolkit`, and the history may ask for the password.
 - packages that need versions of the testing branch of Gentoo or other USE flags: shows
   what has to be added to `package.accept_keywords` and `package.use` and what is installed
   again because of it, adds it and installs them
@@ -97,7 +103,7 @@ On other distributions, build it from source.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.8 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.9 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

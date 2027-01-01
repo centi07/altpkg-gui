@@ -81,6 +81,7 @@ HistoryPage::HistoryPage(QWidget *parent)
     connect(&m_altpkg, &Altpkg::finished, this, &HistoryPage::showHistory);
     connect(&m_altpkg, &Altpkg::failed, m_status, &QLabel::setText);
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
+        if (m_asked != m_package) return reload();  // another one was opened meanwhile
         const QJsonDocument document = QJsonDocument::fromJson(m_command.output());
         // Without entries there is an exit code, but no error
         if (success || (document.isArray() && m_command.errors().isEmpty())) return showHistory(document.array());
@@ -88,15 +89,30 @@ HistoryPage::HistoryPage(QWidget *parent)
     });
 }
 
+void HistoryPage::setPackage(const QString &name)
+{
+    if (name == m_package) return;
+    m_package = name;
+    m_altpkg.cancel();
+    m_input->hide();
+    m_list->clear();
+    m_list->setColumnHidden(Name, true);
+    m_status->clear();
+}
+
 void HistoryPage::reload()
 {
     if (m_command.isRunning()) return;
-    m_input->setFocus();
+    if (m_package.isEmpty()) m_input->setFocus();
+    const QStringList package = m_package.isEmpty() ? QStringList() : QStringList{m_package};
     m_status->setText(tr("Loading…"));
     const QFileInfo log(qEnvironmentVariable("ALTPKG_ROOT") + "/var/log/emerge.log"_L1);
     // Without polkit altpkg explains who may read it
-    if (log.isReadable() || !RootCommand::isAvailable()) return m_altpkg.query({u"history"_s}, {u"--all"_s});
-    m_command.run({u"history"_s, u"--json"_s, u"--all"_s});
+    if (log.isReadable() || !RootCommand::isAvailable()) {
+        return m_altpkg.query({u"history"_s}, QStringList{u"--all"_s} + package);
+    }
+    m_asked = m_package;
+    m_command.run(QStringList{u"history"_s, u"--json"_s, u"--all"_s} + package);
 }
 
 void HistoryPage::showHistory(const QJsonArray &history)
@@ -145,7 +161,7 @@ void HistoryPage::filter()
         builds++;
         seconds += item->data(Duration, SortRole).toLongLong();
     }
-    QString status = all == 0       ? tr("Nothing was installed yet.")
+    QString status = all == 0       ? (m_package.isEmpty() ? tr("Nothing was installed yet.") : tr("Never installed, as far as the log goes."))
                      : shown == all ? tr("Entries: %1").arg(all)
                                     : tr("Entries: %1 of %2").arg(shown).arg(all);
     if (same && builds > 0) status += u" · "_s + tr("compiled: %1, on average in %2").arg(builds).arg(durationText(seconds / builds));

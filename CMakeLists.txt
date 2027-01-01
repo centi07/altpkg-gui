@@ -22,6 +22,7 @@ add_library(gui STATIC
     src/cleaningpage.cpp src/cleaningpage.h
     src/commandlog.cpp src/commandlog.h
     src/detailspane.cpp src/detailspane.h
+    src/flagspage.cpp src/flagspage.h
     src/historypage.cpp src/historypage.h
     src/instance.cpp src/instance.h
     src/logspage.cpp src/logspage.h
@@ -32,6 +33,7 @@ add_library(gui STATIC
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
+    src/packagewindow.cpp src/packagewindow.h
     src/plandialog.cpp src/plandialog.h
     src/queuebar.cpp src/queuebar.h
     src/rootcommand.cpp src/rootcommand.h

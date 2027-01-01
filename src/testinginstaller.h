@@ -19,6 +19,8 @@ public:
 
     // testing: one has no stable version. For the others emerge explains any problem itself.
     void start(const QStringList &packages, bool testing);
+    // The same for an installed package after its USE flags were changed
+    void startRebuild(const QString &package);
     // The same for the queue. Also shows all dependencies and asks, and then removes the
     // other packages. Either list may be empty.
     void startQueue(const QStringList &packages, bool testing, const QStringList &removals);
@@ -47,4 +49,5 @@ private:
     QStringList m_removals;
     bool m_isTesting = false;
     bool m_isQueue = false;
+    bool m_isRebuild = false;
 };

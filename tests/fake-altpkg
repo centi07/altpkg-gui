@@ -19,6 +19,16 @@ case "$1" in
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
     use)
         case "$2" in
+            flags)
+                [ "$4" != dev-lang/python ] || { echo "[]"; exit 0; }
+                grep -q 'apply.*-wayland' "$FAKE_LOG" && [ -e "$FAKE_STATE.flags" ] && wayland=false || wayland=true
+                echo '[{"flag": "X", "enabled": false, "fixed": false, "installed": false, "set": "off", "description": "Old <b>"},
+                    {"flag": "wayland", "enabled": '$wayland', "fixed": false, "installed": true, "set": null, "description": "Add Wayland"},
+                    {"flag": "aqua", "enabled": false, "fixed": true, "installed": false, "set": null, "description": null}]' ;;
+            apply)
+                [ "$3" = --json ] || { [ -z "$FAKE_FAIL" ] || { echo "disk full" >&2; exit 1; }; : > "$FAKE_STATE.flags"; exit 0; }
+                [ -z "$FAKE_FLAGS" ] || { echo "[]"; printf '%s\n' "$FAKE_FLAGS" >&2; exit 1; }
+                echo '[{"name": "app-shells/bash", "version": "5.3", "repository": "gentoo", "action": "reinstall", "installed": null, "source": "source"}]' ;;
             list)
                 [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
                 [ ! -e "$FAKE_STATE.use" ] || { echo "[]"; exit 0; }
@@ -86,6 +96,12 @@ LIST
 {"name": "dev-libs/b", "version": "1", "time": "2026-12-31 10:00", "messages": [{"level": "log", "phase": "postinst", "text": "Fine"}]}]
 LIST
         exit 0 ;;
+    files)
+        [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "Error: no files" >&2; exit 1; }
+        echo '[{"name": "x", "version": "1", "size": 1024, "files": ["/usr/bin/b", "/etc/A"]}, {"name": "x", "version": "2", "size": 1024, "files": ["/usr/bin/c"]}]'; exit 0 ;;
+    depends)
+        [ "$3" = app-shells/bash ] || { echo "[]"; exit 1; }
+        echo '[{"name": "sys-apps/one", "version": "1-r1"}, {"name": "sys-apps/two", "version": "2"}]'; exit 0 ;;
     history)
         [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "Error: no log" >&2; exit 1; }
         [ -z "$FAKE_NOHISTORY" ] || { echo "[]"; exit 1; }

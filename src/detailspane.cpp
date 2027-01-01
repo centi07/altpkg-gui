@@ -61,6 +61,11 @@ DetailsPane::DetailsPane(QWidget *parent)
     m_update->setToolTip(tr("Updates only this package and what it needs"));
     m_remove = new QPushButton(QIcon::fromTheme(u"list-remove"_s), tr("&Remove"));
     m_remove->setObjectName("remove"_L1);
+    m_more = new QPushButton(QIcon::fromTheme(u"documentinfo"_s), tr("&More…"));
+    m_more->setObjectName("more"_L1);
+    m_more->setToolTip(tr("Shows its USE flags to change them, its files, which packages need it, and its history"));
+    m_more->hide();
+    connect(m_more, &QPushButton::clicked, this, [this] { emit moreRequested(m_package.name, !m_package.installed.isEmpty()); });
     connect(m_install, &QPushButton::clicked, this, [this] {
         if (m_package.testing.isEmpty()) {
             emit installRequested(m_package.name);
@@ -81,6 +86,7 @@ DetailsPane::DetailsPane(QWidget *parent)
     content->addWidget(m_install);
     content->addWidget(m_update);
     content->addWidget(m_remove);
+    content->addWidget(m_more);
     content->addStretch();
 
     auto *layout = new QVBoxLayout(this);

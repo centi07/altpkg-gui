@@ -12,6 +12,7 @@ class DetailsPane;
 class HistoryPage;
 class LogsPage;
 class NewsPage;
+class PackageWindow;
 class OverlayPage;
 class PackagePage;
 class QAction;
@@ -94,6 +95,7 @@ private:
     NewsPage *m_news;          // a window of its own
     HistoryPage *m_history;    // a window of its own
     LogsPage *m_logs;          // a window of its own
+    PackageWindow *m_more;     // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
     TestingInstaller *m_testing;

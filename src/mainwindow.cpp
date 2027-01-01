@@ -7,6 +7,7 @@
 #include "newspage.h"
 #include "overlaypage.h"
 #include "packagepage.h"
+#include "packagewindow.h"
 #include "queuebar.h"
 #include "settings.h"
 #include "settingspage.h"
@@ -39,7 +40,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
       m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
-      m_news(new NewsPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)),
+      m_news(new NewsPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)), m_more(new PackageWindow(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
@@ -58,6 +59,7 @@ MainWindow::MainWindow(QWidget *parent)
     setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
     setUpWindow(m_history, u"historyPage"_s, tr("History"), {950, 600});
     setUpWindow(m_logs, u"logsPage"_s, tr("Logs"), {1100, 650});
+    setUpWindow(m_more, u"packageWindow"_s, {}, {880, 580});
     setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
 
     auto *header = new QHBoxLayout;
@@ -118,6 +120,14 @@ MainWindow::MainWindow(QWidget *parent)
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_history), &QShortcut::activated, m_history, &HistoryPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_logs), &QShortcut::activated, m_logs, &LogsPage::reload);
+    connect(new QShortcut(QKeySequence::Refresh, m_more), &QShortcut::activated, m_more, &PackageWindow::reload);
+    connect(m_more, &PackageWindow::commandsRequested, m_terminal, &TerminalWindow::runAll);
+    connect(m_more, &PackageWindow::installRequested, m_testing, &TestingInstaller::startRebuild);
+    connect(m_more, &PackageWindow::flagsSaved, this, &MainWindow::reloadEntries);
+    connect(m_details, &DetailsPane::moreRequested, this, [this](const QString &name, bool isInstalled) {
+        openWindow(m_more);
+        m_more->setPackage(name, isInstalled);
+    });
     connect(m_terminal, &TerminalWindow::errorRequested, this, [this] {
         openWindow(m_logs);
         m_logs->showLastCommand();
@@ -514,6 +524,7 @@ void MainWindow::detectDistribution()
         m_openNews->setVisible(true);
         m_openHistory->setVisible(true);
         m_logs->showPortage(true);
+        m_details->showMore(true);
         checkNews();
     });
     process->start(Altpkg::program(), {u"distro"_s});
@@ -529,6 +540,7 @@ void MainWindow::reloadAll()
     m_watcher->clear();
     checkConfig();
     checkNews();
+    m_more->refresh();
     m_installed->reload();
     m_search->reload();
     m_updates->reload();
@@ -575,6 +587,7 @@ void MainWindow::setBusy(bool busy)
     m_sync->setEnabled(!busy);
     m_configReminder.button->setEnabled(!busy);
     m_news->setBusy(busy);
+    m_more->setBusy(busy);
     m_upgrade->setEnabled(!busy);
 }
 

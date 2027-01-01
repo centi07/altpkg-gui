@@ -17,6 +17,7 @@
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListView>
 #include <QListWidget>
 #include <QMenu>
 #include <QMessageBox>
@@ -24,6 +25,7 @@
 #include <QProxyStyle>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSpinBox>
 #include <QSignalSpy>
 #include <QStackedWidget>
@@ -183,7 +185,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.testing"_s));
         QFile::remove(m_dir.filePath(u"state.use"_s));
         QFile::remove(m_dir.filePath(u"state.nobash"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY", "FAKE_LOCKED", "FAKE_ROOT"}) qunsetenv(name);
+        QFile::remove(m_dir.filePath(u"state.flags"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY", "FAKE_LOCKED", "FAKE_ROOT", "FAKE_FLAGS"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         qputenv("XDG_DATA_HOME", m_dir.filePath(u"data"_s).toUtf8());
         QDir(m_dir.filePath(u"data"_s)).removeRecursively();
@@ -847,6 +850,133 @@ private slots:
         qputenv("FAKE_FAIL", "1");
         QTest::keyClick(m_page, Qt::Key_F5);
         QTRY_COMPARE(status(), u"Error: no log"_s);
+    }
+
+    void more()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        table()->selectRow(0);
+        QTRY_VERIFY(button(u"more"_s)->isVisible());
+        QVERIFY(log().filter(u"files"_s).isEmpty());
+        click(u"more"_s);
+        auto *window = m_window->findChild<QWidget *>(u"packageWindow"_s);
+        QVERIFY(window->isVisible());
+        QCOMPARE(window->windowTitle(), u"app-shells/bash"_s);
+        auto *tabs = window->findChild<QTabWidget *>();
+        const auto label = [window](const QString &name) { return window->findChild<QLabel *>(name)->text(); };
+        QVERIFY(log().filter(u"files"_s).isEmpty());
+        tabs->setCurrentIndex(1);
+        QTRY_VERIFY(label(u"fileStatus"_s).startsWith(u"Files: 3 · 2"_s));
+        auto *files = window->findChild<QListView *>(u"files"_s)->model();
+        QCOMPARE(files->index(0, 0).data().toString(), u"/etc/A"_s);
+        window->findChild<QLineEdit *>(u"fileInput"_s)->setText(u"BIN/"_s);
+        QVERIFY(files->rowCount() == 2 && label(u"fileStatus"_s).startsWith(u"Files: 2 of 3"_s));
+        QVERIFY(log().filter(u"depends"_s).isEmpty() && log().filter(u"history"_s).isEmpty());  // only when they are opened
+
+        tabs->setCurrentIndex(2);
+        QTRY_COMPARE(label(u"neededStatus"_s), u"Packages: 2"_s);
+        QCOMPARE(window->findChild<QTreeWidget *>(u"needed"_s)->topLevelItem(0)->text(1), u"1-r1"_s);
+        tabs->setCurrentIndex(3);
+        auto *history = window->findChild<QWidget *>(u"packageHistory"_s);
+        QTRY_VERIFY(history->findChild<QLabel *>(u"status"_s)->text().startsWith(u"Entries: 4"_s));
+        QVERIFY(log().contains(u"history --json --all app-shells/bash"_s));
+        tabs->setCurrentIndex(2);
+        QCOMPARE(log().count(u"depends --json app-shells/bash"_s), 1);  // not again
+        QTest::keyClick(window, Qt::Key_F5);
+        QTRY_COMPARE(log().count(u"depends --json app-shells/bash"_s), 2);
+
+        // Another package in the same window
+        table()->selectRow(1);
+        click(u"more"_s);
+        QTRY_COMPARE(label(u"neededStatus"_s), u"No installed package needs it."_s);
+        QCOMPARE(window->windowTitle(), u"dev-lang/python"_s);
+        QCOMPARE(window->findChild<QTreeWidget *>(u"needed"_s)->topLevelItemCount(), 0);
+        QVERIFY(window->findChild<QLineEdit *>(u"fileInput"_s)->text().isEmpty());
+        qputenv("FAKE_FAIL", "1");
+        tabs->setCurrentIndex(1);
+        QTRY_COMPARE(label(u"fileStatus"_s), u"Error: no files"_s);
+        qunsetenv("FAKE_FAIL");
+
+        // One that is not installed has no files
+        openTool();
+        QTRY_VERIFY(button(u"more"_s)->isVisible());
+        click(u"more"_s);
+        tabs = m_window->findChild<QWidget *>(u"packageWindow"_s)->findChild<QTabWidget *>();
+        QVERIFY(tabs->currentIndex() == 0 && !tabs->isTabEnabled(1) && !tabs->isTabEnabled(2));
+        QTRY_VERIFY(log().contains(u"use flags --json tool"_s));
+    }
+
+    void packageFlags()
+    {
+        open();
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        table()->selectRow(0);
+        QTRY_VERIFY(button(u"more"_s)->isVisible());
+        click(u"more"_s);
+        m_page = m_window->findChild<QWidget *>(u"packageWindow"_s);
+        auto *list = m_page->findChild<QTreeWidget *>(u"flags"_s);
+        const auto state = [this] { return m_page->findChild<QLabel *>(u"flagStatus"_s)->text(); };
+        QTRY_COMPARE(state(), u"USE flags: 3"_s);
+        QCOMPARE(list->topLevelItem(0)->text(1), u"set by you"_s);
+        QCOMPARE(list->topLevelItem(2)->text(1), u"fixed by the profile"_s);
+        QVERIFY(!list->topLevelItem(2)->flags().testFlag(Qt::ItemIsEnabled));
+        QVERIFY(list->topLevelItem(1)->checkState(0) == Qt::Checked && list->topLevelItem(0)->checkState(0) == Qt::Unchecked);
+        QVERIFY(!button(u"saveFlags"_s)->isEnabled() && !button(u"defaultFlag"_s)->isEnabled());
+
+        // There and back again is no change
+        list->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
+        QCOMPARE(state(), u"USE flags: 3 · changes that are not saved: 1"_s);
+        QCOMPARE(list->topLevelItem(1)->text(1), u"will be turned off"_s);
+        list->topLevelItem(1)->setCheckState(0, Qt::Checked);
+        QVERIFY(state() == "USE flags: 3"_L1 && !button(u"saveRebuild"_s)->isEnabled());
+
+        // Cancelled, then refused by emerge
+        list->topLevelItem(1)->setCheckState(0, Qt::Unchecked);
+        list->setCurrentItem(list->topLevelItem(0));
+        click(u"defaultFlag"_s);
+        QCOMPARE(list->topLevelItem(0)->text(1), u"will be the default"_s);
+        click(u"saveRebuild"_s);
+        QVERIFY(!button(u"saveRebuild"_s)->isEnabled());
+        QTRY_VERIFY(plan());
+        QVERIFY(log().contains(u"use apply --json --reset app-shells/bash X --use app-shells/bash -wayland"_s));
+        click(u"rejectPlan"_s);
+        QTRY_VERIFY(!plan());
+        qputenv("FAKE_FLAGS", "x\n  The following REQUIRED_USE flag constraints are unsatisfied:\n    any-of ( a b )\n\nmore");
+        click(u"saveFlags"_s);
+        const auto problem = [this] { return m_window->findChild<QMessageBox *>(u"flagProblem"_s); };
+        QTRY_VERIFY(problem());
+        QVERIFY2(problem()->informativeText().contains(u"It needs:\n\nany-of ( a b )\n\n"_s), qPrintable(problem()->informativeText()));
+        problem()->reject();
+        QTRY_VERIFY(!problem());
+        qunsetenv("FAKE_FLAGS");
+        QVERIFY(log().filter(QRegularExpression(u"^use apply --(use|reset)"_s)).isEmpty());  // nothing was saved
+        QCOMPARE(state(), u"USE flags: 3 · changes that are not saved: 2"_s);
+
+        // An error keeps the changes
+        qputenv("FAKE_FAIL", "1");
+        click(u"saveFlags"_s);
+        QTRY_COMPARE(state(), u"Not saved: disk full"_s);
+        qunsetenv("FAKE_FAIL");
+        click(u"saveRebuild"_s);
+        QTRY_VERIFY(plan());
+        click(u"acceptPlan"_s);
+        QTRY_VERIFY(log().contains(u"install --oneshot --yes app-shells/bash -- --binpkg-respect-use=y"_s));
+        QCOMPARE(log().count(u"use apply --reset app-shells/bash X --use app-shells/bash -wayland"_s), 2);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install --oneshot app-shells/bash"_s);
+        QTRY_COMPARE(state(), u"USE flags: 3"_s);
+        QCOMPARE(list->topLevelItem(1)->text(1), u"after a rebuild"_s);
+
+        // Other packages need something too: the usual way with a proposal
+        list->topLevelItem(0)->setCheckState(0, Qt::Checked);
+        qputenv("FAKE_FLAGS", "- a/b-1::gentoo (Change USE: +x)");
+        click(u"saveRebuild"_s);
+        QTRY_VERIFY(problem());
+        QVERIFY(problem()->informativeText().contains(u"a/b-1::gentoo"_s));
+        for (auto *choice : problem()->buttons()) {
+            if (choice->text() == "Save anyway"_L1) choice->click();
+        }
+        QTRY_VERIFY(log().contains(u"use --json app-shells/bash"_s));
     }
 
     void plainOutput()

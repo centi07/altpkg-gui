@@ -32,17 +32,24 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
 
 void TestingInstaller::start(const QStringList &packages, bool testing)
 {
-    m_isQueue = false;
+    m_isQueue = m_isRebuild = false;
     m_packages = packages;
     m_isTesting = testing;
     emit busyChanged(true);
     m_altpkg.query({u"use"_s}, packages);
 }
 
+void TestingInstaller::startRebuild(const QString &package)
+{
+    start({package}, false);
+    m_isRebuild = true;
+}
+
 void TestingInstaller::startQueue(const QStringList &packages, bool testing, const QStringList &removals)
 {
     if (!packages.isEmpty()) start(packages, testing);
     m_isQueue = true;
+    m_isRebuild = false;
     m_packages = packages;
     m_removals = removals;
     if (packages.isEmpty()) {
@@ -143,6 +150,10 @@ void TestingInstaller::install()
 {
     if (m_isQueue) return m_plan.query({u"install"_s}, QStringList{u"--pretend"_s} + m_packages);
     emit busyChanged(false);
+    if (m_isRebuild) {
+        emit commandsRequested({QStringList{u"install"_s, u"--oneshot"_s} + m_packages + QStringList{u"--"_s, u"--binpkg-respect-use=y"_s}});
+        return;
+    }
     emit commandsRequested({QStringList{u"install"_s} + m_packages});
 }
 
