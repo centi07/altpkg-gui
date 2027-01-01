@@ -104,10 +104,16 @@ private:
     static QString boxColor(QAbstractItemView *view, int row)
     {
         const QImage image = view->grab().toImage();
-        const QRect rect = view->visualRect(view->model()->index(row, 0)).translated(view->viewport()->pos());
+        // Only the box: the edges of letters next to it can be colored too
+        QStyleOptionViewItem option;
+        option.initFrom(view);
+        option.rect = view->visualRect(view->model()->index(row, 0));
+        option.features = QStyleOptionViewItem::HasCheckIndicator;
+        const QRect rect = view->style()->subElementRect(QStyle::SE_ItemViewItemCheckIndicator, &option, view)
+                               .translated(view->viewport()->pos());
         QMap<QString, int> counts;
         for (int y = rect.top(); y <= rect.bottom(); y++) {
-            for (int x = rect.left(); x < rect.left() + 30; x++) {
+            for (int x = rect.left(); x <= rect.right(); x++) {
                 // Boxes that are not checked are darker, so only the hue counts
                 const QColor color = image.pixelColor(x, y);
                 if (color.hsvSaturation() < 90 || color.value() < 60) continue;
