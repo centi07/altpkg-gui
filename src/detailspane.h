@@ -25,6 +25,7 @@ public:
 
 signals:
     void installRequested(const QString &name);
+    void testingRequested(const QString &name);
     void updateRequested(const QString &name);
     void removeRequested(const QString &name);
 

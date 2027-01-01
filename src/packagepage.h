@@ -31,7 +31,7 @@ public:
     // Instead of loading the list at the start
     void showUnchecked();
     // Not on every distribution
-    void showCategories();
+    void showCategories(bool hasTesting);
     void focusInput();
     // nullptr if nothing is selected
     const Package *selectedPackage() const;
@@ -52,6 +52,7 @@ private:
     void textChanged();
     void categoryChanged();
     void showPrompt();
+    void hideUnavailable();
     QString category() const;
     void showPackages(const QList<Package> &packages);
     void showCount();
@@ -65,7 +66,8 @@ private:
     QLineEdit *m_input;
     QComboBox *m_category;
     QCheckBox *m_descriptions = nullptr;  // only on the search page, like the next one
-    QCheckBox *m_onlyAvailable = nullptr;
+    QCheckBox *m_testing = nullptr;
+    bool m_hasTesting = false;
     QTableView *m_table;
     QLabel *m_status;
     QProgressBar *m_progress = nullptr;  // only on the page of updates

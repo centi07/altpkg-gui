@@ -52,8 +52,9 @@ public:
     explicit PackageFilter(QObject *parent = nullptr);
     // Empty: all of them
     void setCategory(const QString &category);
-    // Hides packages that are not installed and cannot be installed now
-    void setOnlyAvailable(bool only);
+    // Hides packages that are not installed and cannot be installed, or only from the
+    // testing branch
+    void setHidden(bool unavailable, bool testing);
 
 protected:
     // Held back packages are always at the end
@@ -62,5 +63,6 @@ protected:
 
 private:
     QString m_category;
-    bool m_onlyAvailable = false;
+    bool m_hideUnavailable = false;
+    bool m_hideTesting = false;
 };

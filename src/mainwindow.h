@@ -20,6 +20,7 @@ class QToolButton;
 class SettingsPage;
 class SystemWatcher;
 class TerminalWindow;
+class TestingInstaller;
 
 class MainWindow : public QMainWindow
 {
@@ -74,6 +75,7 @@ private:
     NewsPage *m_news;          // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
+    TestingInstaller *m_testing;
     QAction *m_check;
     QAction *m_sync;
     QAction *m_openOverlays;

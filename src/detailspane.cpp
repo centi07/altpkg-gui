@@ -61,7 +61,13 @@ DetailsPane::DetailsPane(QWidget *parent)
     m_update->setToolTip(tr("Updates only this package and what it needs"));
     m_remove = new QPushButton(QIcon::fromTheme(u"list-remove"_s), tr("&Remove"));
     m_remove->setObjectName("remove"_L1);
-    connect(m_install, &QPushButton::clicked, this, [this] { emit installRequested(m_package.name); });
+    connect(m_install, &QPushButton::clicked, this, [this] {
+        if (m_package.testing.isEmpty()) {
+            emit installRequested(m_package.name);
+        } else {
+            emit testingRequested(m_package.name);
+        }
+    });
     connect(m_update, &QPushButton::clicked, this, [this] { emit updateRequested(m_package.name); });
     connect(m_remove, &QPushButton::clicked, this, [this] { emit removeRequested(m_package.name); });
 
@@ -120,7 +126,9 @@ void DetailsPane::show(const Package &package)
     m_description->setText(package.description);
     m_installed->setText(package.installed.isEmpty() ? tr("no")
                                                      : withOrigin(package.installed.join(", "_L1), package.installedFrom));
-    m_available->setText(package.available.isEmpty() ? orDash({}) : withOrigin(package.available, package.availableFrom));
+    m_available->setText(!package.testing.isEmpty()    ? tr("%1 (testing branch)").arg(package.testing)
+                         : package.available.isEmpty() ? orDash({})
+                                                       : withOrigin(package.available, package.availableFrom));
     m_available->setToolTip(package.availableFrom == "binary"_L1
                                 ? tr("Portage may still build it, for example if your USE flags are different.")
                                 : QString());
@@ -148,8 +156,12 @@ void DetailsPane::updateButtons()
     const bool installed = !m_package.installed.isEmpty();
     const bool available = !m_package.available.isEmpty();
     m_install->setVisible(!installed);
-    m_install->setEnabled(!m_busy && available);
-    m_install->setToolTip(available ? QString() : tr("No version can be installed now. On Gentoo it may be masked."));
+    const bool testing = !m_package.testing.isEmpty();
+    m_install->setEnabled(!m_busy && (available || testing));
+    m_install->setText(testing ? tr("I&nstall testing version…") : tr("I&nstall"));
+    m_install->setToolTip(testing     ? tr("Shows first what has to be added to package.accept_keywords")
+                          : available ? QString()
+                                      : tr("No version can be installed now. On Gentoo it may be masked."));
     m_update->setVisible(installed && m_updatable);
     m_update->setEnabled(!m_busy);
     m_remove->setVisible(installed);

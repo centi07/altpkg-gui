@@ -72,16 +72,15 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
         connect(m_descriptions, &QCheckBox::toggled, this, &PackagePage::reload);
         addTool(m_descriptions);
         // Takes its place while a category is shown
-        m_onlyAvailable = new QCheckBox(tr("Only a&vailable"));
-        m_onlyAvailable->setObjectName("onlyAvailable"_L1);
-        m_onlyAvailable->setToolTip(tr("Hides packages that cannot be installed now. On Gentoo many are only in the testing branch."));
-        m_onlyAvailable->setChecked(true);
-        m_onlyAvailable->hide();
-        connect(m_onlyAvailable, &QCheckBox::toggled, this, [this](bool only) {
-            m_filter.setOnlyAvailable(only);
+        m_testing = new QCheckBox(tr("Also &testing"));
+        m_testing->setObjectName("testing"_L1);
+        m_testing->setToolTip(tr("Also shows packages that are only in the testing branch of Gentoo. Their version starts with ~."));
+        m_testing->hide();
+        connect(m_testing, &QCheckBox::toggled, this, [this] {
+            hideUnavailable();
             if (m_model.rowCount()) showCount();
         });
-        addTool(m_onlyAvailable);
+        addTool(m_testing);
     }
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(m_top);
@@ -142,8 +141,16 @@ QString PackagePage::category() const
     return m_category->currentData().toString();
 }
 
-void PackagePage::showCategories()
+// Only while browsing: a search finds everything
+void PackagePage::hideUnavailable()
 {
+    const bool browsing = !category().isEmpty();
+    m_filter.setHidden(browsing, browsing && !m_testing->isChecked());
+}
+
+void PackagePage::showCategories(bool hasTesting)
+{
+    m_hasTesting = hasTesting;
     m_category->show();
     if (m_mode == Search && m_input->text().isEmpty()) showPrompt();
 }
@@ -159,8 +166,8 @@ void PackagePage::categoryChanged()
 {
     if (m_mode == Search) {
         m_descriptions->setVisible(category().isEmpty());
-        m_onlyAvailable->setVisible(!category().isEmpty());
-        m_filter.setOnlyAvailable(!category().isEmpty() && m_onlyAvailable->isChecked());
+        m_testing->setVisible(m_hasTesting && !category().isEmpty());
+        hideUnavailable();
         m_filter.setFilterFixedString(category().isEmpty() ? QString() : m_input->text().trimmed());
         showPackages({});
         reload();

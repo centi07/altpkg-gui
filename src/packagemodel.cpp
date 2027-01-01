@@ -100,7 +100,7 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
     switch (index.column()) {
     case Name: return package.name;
     case Installed: return package.installed.join(", "_L1);
-    case Available: return package.available;
+    case Available: return package.testing.isEmpty() ? package.available : u'~' + package.testing;
     case Origin: return originName(origin(package));
     case Repository: return package.repository;
     case Description: return package.description;
@@ -138,9 +138,10 @@ void PackageFilter::setCategory(const QString &category)
     invalidate();
 }
 
-void PackageFilter::setOnlyAvailable(bool only)
+void PackageFilter::setHidden(bool unavailable, bool testing)
 {
-    m_onlyAvailable = only;
+    m_hideUnavailable = unavailable;
+    m_hideTesting = testing;
     invalidate();
 }
 
@@ -158,7 +159,10 @@ bool PackageFilter::filterAcceptsRow(int row, const QModelIndex &) const
     const auto *model = static_cast<const PackageModel *>(sourceModel());
     const Package &package = model->package(row);
     if (!m_category.isEmpty() && package.category != m_category) return false;
-    if (m_onlyAvailable && package.available.isEmpty() && package.installed.isEmpty()) return false;
+    if (package.available.isEmpty() && package.installed.isEmpty()
+        && (package.testing.isEmpty() ? m_hideUnavailable : m_hideTesting)) {
+        return false;
+    }
     const QRegularExpression filter = filterRegularExpression();
     return package.name.contains(filter) || package.description.contains(filter);
 }

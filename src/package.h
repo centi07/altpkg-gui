@@ -12,6 +12,7 @@ struct Package {
     QString installedFrom;  // "binary", "source", "pacman" or "aur"
     QString available;
     QString availableFrom;
+    QString testing;  // a version of the testing branch of Gentoo, if no other is available
     QString repository;
     QString homepage;
     QString description;

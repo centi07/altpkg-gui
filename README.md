@@ -3,7 +3,9 @@
 A graphical window for [altpkg](https://github.com/centi07/altpkg): browse and
 search packages on Gentoo, Debian/Ubuntu and Arch Linux.
 
-This is an early version.
+**Development focuses on Gentoo for now.** Support for Debian/Ubuntu and Arch is on hold:
+it stays as it is, but gets few tests on real systems and no new features until Gentoo
+is finished.
 
 - **Installed**: all installed packages, filtered as you type
 - **Search**: packages from the repositories
@@ -21,6 +23,8 @@ This is an early version.
   AUR on Arch
 - versions, repository, description and homepage of the selected package
 - **Install**, **Update** and **Remove** the selected package
+- packages that are only in the testing branch of Gentoo: shows what has to be added to
+  `package.accept_keywords`, adds it and installs them
 
 The menu **⋮** in the top right corner has the rest:
 
@@ -34,7 +38,7 @@ The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
 password in the usual dialog of the desktop, which needs polkit.
 
-Marking news as read asks in the same way. Everything else that changes the system runs `altpkg` in a terminal window.
+Marking news as read and accepting testing versions ask in the same way. Everything else that changes the system runs `altpkg` in a terminal window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
@@ -46,7 +50,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.9.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

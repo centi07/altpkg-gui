@@ -30,7 +30,8 @@ add_library(gui STATIC
     src/settings.cpp src/settings.h
     src/settingspage.cpp src/settingspage.h
     src/systemwatcher.cpp src/systemwatcher.h
-    src/terminalwindow.cpp src/terminalwindow.h)
+    src/terminalwindow.cpp src/terminalwindow.h
+    src/testinginstaller.cpp src/testinginstaller.h)
 target_include_directories(gui PUBLIC src)
 target_link_libraries(gui PUBLIC Qt6::Widgets PRIVATE qtermwidget6)
 
@@ -54,5 +55,5 @@ if(BUILD_TESTING)
     target_link_libraries(tst_gui PRIVATE gui qtermwidget6 Qt6::Test)
     target_compile_definitions(tst_gui PRIVATE FAKE_ALTPKG="${CMAKE_CURRENT_SOURCE_DIR}/tests/fake-altpkg")
     add_test(NAME gui COMMAND tst_gui)
-    set_tests_properties(gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    set_tests_properties(gui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 endif()

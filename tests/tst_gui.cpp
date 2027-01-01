@@ -116,7 +116,7 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.config"_s));
         QFile::remove(m_dir.filePath(u"state.settings"_s));
         QFile::remove(m_dir.filePath(u"state.news"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD"}) qunsetenv(name);
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -747,14 +747,14 @@ private slots:
         category = m_page->findChild<QComboBox *>(u"category"_s);
         const auto *descriptions = m_page->findChild<QCheckBox *>(u"descriptions"_s);
         category->setCurrentIndex(category->findData(u"games"_s));
-        auto *available = m_page->findChild<QCheckBox *>(u"onlyAvailable"_s);
+        auto *available = m_page->findChild<QCheckBox *>(u"testing"_s);
         QVERIFY(!descriptions->isVisible() && available->isVisible());
-        QTRY_COMPARE(status(), u"Packages: 2 of 3"_s);
-        available->setChecked(false);
-        QCOMPARE(status(), u"Packages: 3"_s);
+        QTRY_COMPARE(status(), u"Packages: 2 of 4"_s);
         available->setChecked(true);
+        QCOMPARE(status(), u"Packages: 3 of 4"_s);  // never the masked one
+        available->setChecked(false);
         type(u"q"_s);
-        QCOMPARE(status(), u"Packages: 1 of 3"_s);
+        QCOMPARE(status(), u"Packages: 1 of 4"_s);
         QCOMPARE(cell(0, 0), u"games-fps/quake"_s);
         QTest::qWait(400);
         QCOMPARE(log().count(u"category --json games"_s), 1);  // not for every letter
@@ -767,6 +767,73 @@ private slots:
         QVERIFY(descriptions->isVisible() && !available->isVisible());
         type(u"masked"_s);  // but the search still finds these
         QTRY_COMPARE(cell(0, 0), u"masked"_s);
+    }
+
+    void testingBranch()
+    {
+        open(u"searchPage"_s);
+        auto *category = m_page->findChild<QComboBox *>(u"category"_s);
+        QTRY_VERIFY(category->isVisible());
+        category->setCurrentIndex(category->findData(u"games"_s));
+        m_page->findChild<QCheckBox *>(u"testing"_s)->setChecked(true);
+        type(u"testing"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        QCOMPARE(cell(0, 2), u"~0.9"_s);
+        table()->selectRow(0);
+        QCOMPARE(detail(u"available"_s), u"0.9 (testing branch)"_s);
+        const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
+        const auto error = [this] { return m_window->findChild<QMessageBox *>(u"testingError"_s); };
+        const auto choose = [&](const QString &text) {
+            for (auto *choice : dialog()->buttons()) {
+                if (choice->text().contains(text)) return choice->click();
+            }
+            QFAIL("no such button");
+        };
+
+        click(u"install"_s);
+        QVERIFY(!button(u"install"_s)->isEnabled());
+        QTRY_VERIFY(dialog());
+        QVERIFY(dialog()->informativeText().contains(u"games-fps/testing ~amd64\ndev-libs/x ~amd64\n"_s));
+        choose(u"Cancel"_s);
+        QTRY_VERIFY(!dialog());
+        QVERIFY(button(u"install"_s)->isEnabled());
+        QVERIFY(log().filter(u"testing apply"_s).isEmpty());
+
+        if (geteuid() != 0) {
+            qputenv("FAKE_PKEXEC", "126");
+            click(u"install"_s);
+            QTRY_VERIFY(dialog());
+            choose(u"Add"_s);
+            QTRY_VERIFY(error());
+            QCOMPARE(error()->informativeText(), u"no password was given"_s);
+            error()->close();
+            QTRY_VERIFY(!error());
+            QVERIFY(button(u"install"_s)->isEnabled() && !m_window->findChild<QTermWidget *>());
+            qunsetenv("FAKE_PKEXEC");
+        }
+        qputenv("FAKE_FAIL", "1");
+        click(u"install"_s);
+        QTRY_VERIFY(error());
+        QCOMPARE(error()->informativeText(), u"needs USE <b>"_s);
+        QCOMPARE(error()->textFormat(), Qt::PlainText);
+        error()->close();
+        QTRY_VERIFY(!error());
+        qunsetenv("FAKE_FAIL");
+
+        click(u"install"_s);
+        QTRY_VERIFY(dialog());
+        choose(u"Add"_s);
+        answer(u"y\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install games-fps/testing"_s);
+        QVERIFY(log().contains(u"testing apply games-fps/testing dev-libs/x"_s));
+
+        // Nothing to add, so nothing to ask
+        qputenv("FAKE_ACCEPTED", "1");
+        QTRY_VERIFY(button(u"install"_s)->isEnabled());
+        click(u"install"_s);
+        answer(u"n\r"_s);
+        QVERIFY(!dialog());
+        QCOMPARE(log().count(u"testing apply games-fps/testing dev-libs/x"_s), 1);
     }
 
     void overlays()

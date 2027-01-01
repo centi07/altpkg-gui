@@ -17,6 +17,13 @@ case "$1" in
             exit 0
         fi
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
+    testing)
+        if [ "$2" = --json ]; then
+            [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "needs USE <b>" >&2; exit 1; }
+            [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }
+            echo '[{"name": "games-fps/testing", "version": "0.9", "keyword": "~amd64"}, {"name": "dev-libs/x", "version": "1", "keyword": "~amd64"}]'
+        fi
+        exit 0 ;;
     news)
         if [ "$2" = mark ]; then
             shift 2
@@ -101,7 +108,8 @@ case "$*" in
         echo ']' ;;
     "list --json") echo "[$python, $bash]" ;;
     "category --json games") echo '[{"name": "games-fps/quake", "installed": [], "available": "1", "description": "A shooter", "category": "games"},
-        {"name": "games-fps/testing", "installed": [], "available": null, "description": null, "category": "games"},
+        {"name": "games-fps/testing", "installed": [], "available": null, "testing": "0.9", "description": null, "category": "games"},
+        {"name": "games-fps/masked", "installed": [], "available": null, "description": null, "category": "games"},
         {"name": "games-board/chess", "installed": ["1"], "available": "1", "description": "Checkmate", "category": "games"}]' ;;
     "search --json slow") exec sleep 30 ;;
     "search --json nohome")

@@ -9,6 +9,7 @@
 #include "settingspage.h"
 #include "systemwatcher.h"
 #include "terminalwindow.h"
+#include "testinginstaller.h"
 
 #include <QAction>
 #include <QCloseEvent>
@@ -32,7 +33,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
       m_news(new NewsPage(this)),
-      m_terminal(new TerminalWindow(this))
+      m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
     auto *search = m_search = new PackagePage(PackagePage::Search);
@@ -99,6 +100,17 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
+    connect(m_details, &DetailsPane::testingRequested, m_testing, &TestingInstaller::start);
+    connect(m_testing, &TestingInstaller::busyChanged, this, [this](bool busy) {
+        setBusy(busy);
+        // emerge needs some seconds to answer
+        if (busy) {
+            setCursor(Qt::BusyCursor);
+        } else {
+            unsetCursor();
+        }
+    });
+    connect(m_testing, &TestingInstaller::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_details, &DetailsPane::updateRequested, this,
             [this](const QString &name) { m_terminal->run({u"upgrade"_s, name}); });
     connect(m_details, &DetailsPane::removeRequested, this, &MainWindow::confirmRemoval);
@@ -353,8 +365,8 @@ void MainWindow::detectDistribution()
         const QString distribution = QString::fromLatin1(process->readAllStandardOutput().trimmed());
         m_settings->setDistribution(distribution);
         if (distribution != "arch"_L1 && !distribution.isEmpty()) {
-            m_installed->showCategories();
-            m_search->showCategories();
+            m_installed->showCategories(false);
+            m_search->showCategories(distribution == "gentoo"_L1);
         }
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
