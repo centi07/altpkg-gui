@@ -54,9 +54,13 @@ DetailsPane::DetailsPane(QWidget *parent)
 
     m_install = new QPushButton(QIcon::fromTheme(u"list-add"_s), tr("I&nstall"));
     m_install->setObjectName("install"_L1);
+    m_update = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("U&pdate"));
+    m_update->setObjectName("update"_L1);
+    m_update->setToolTip(tr("Updates only this package and what it needs"));
     m_remove = new QPushButton(QIcon::fromTheme(u"list-remove"_s), tr("&Remove"));
     m_remove->setObjectName("remove"_L1);
     connect(m_install, &QPushButton::clicked, this, [this] { emit installRequested(m_package.name); });
+    connect(m_update, &QPushButton::clicked, this, [this] { emit updateRequested(m_package.name); });
     connect(m_remove, &QPushButton::clicked, this, [this] { emit removeRequested(m_package.name); });
 
     auto *content = new QVBoxLayout(m_content);
@@ -67,6 +71,7 @@ DetailsPane::DetailsPane(QWidget *parent)
     content->addLayout(form);
     content->addSpacing(8);
     content->addWidget(m_install);
+    content->addWidget(m_update);
     content->addWidget(m_remove);
     content->addStretch();
 
@@ -128,6 +133,12 @@ void DetailsPane::setBusy(bool busy)
     updateButtons();
 }
 
+void DetailsPane::setUpdatable(bool updatable)
+{
+    m_updatable = updatable;
+    updateButtons();
+}
+
 void DetailsPane::updateButtons()
 {
     const bool installed = !m_package.installed.isEmpty();
@@ -135,6 +146,8 @@ void DetailsPane::updateButtons()
     m_install->setVisible(!installed);
     m_install->setEnabled(!m_busy && available);
     m_install->setToolTip(available ? QString() : tr("No version can be installed now. On Gentoo it may be masked."));
+    m_update->setVisible(installed && m_updatable);
+    m_update->setEnabled(!m_busy);
     m_remove->setVisible(installed);
     m_remove->setEnabled(!m_busy);
 }

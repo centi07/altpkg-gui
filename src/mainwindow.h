@@ -10,6 +10,7 @@ class PackagePage;
 class QProcess;
 class QPushButton;
 class QToolButton;
+class SystemWatcher;
 class QTabWidget;
 class TerminalWindow;
 
@@ -22,12 +23,14 @@ public:
     ~MainWindow() override;
 
 protected:
+    void changeEvent(QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
 
 private:
     // nullptr for the pages without packages
     PackagePage *currentPackages() const;
     void reloadCurrent();
+    void reloadAll();
     void focusCurrent();
     void setBusy(bool busy);
     void showCheckedCount();
@@ -37,6 +40,7 @@ private:
     QToolButton *addUpdateAction(const QString &name, const QIcon &icon, const QString &text);
     void showChecking(bool checking);
     void showDetails();
+    void showUpdatable();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
@@ -49,7 +53,10 @@ private:
     QToolButton *m_sync;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
+    PackagePage *m_installed;
+    PackagePage *m_search;
     PackagePage *m_updates;
+    SystemWatcher *m_watcher;
     QPointer<QProcess> m_distribution;
     bool m_busy = false;
     bool m_checking = false;

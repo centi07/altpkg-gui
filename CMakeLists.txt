@@ -25,6 +25,7 @@ add_library(gui STATIC
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
+    src/systemwatcher.cpp src/systemwatcher.h
     src/terminalwindow.cpp src/terminalwindow.h)
 target_include_directories(gui PUBLIC src)
 target_link_libraries(gui PUBLIC Qt6::Widgets PRIVATE qtermwidget6)

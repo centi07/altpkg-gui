@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QProgressBar>
+#include <QScrollBar>
 #include <QTableView>
 #include <QVBoxLayout>
 
@@ -150,6 +151,7 @@ void PackagePage::showPackages(const QList<Package> &packages)
 {
     const Package *selected = selectedPackage();
     const QString name = selected ? selected->name : QString();
+    const int scrolled = m_table->verticalScrollBar()->value();
     m_model.setPackages(packages);
     m_table->setColumnHidden(PackageModel::Origin, !packages.isEmpty() && !m_model.hasOrigins());
     showCount();
@@ -161,6 +163,11 @@ void PackagePage::showPackages(const QList<Package> &packages)
         m_table->selectRow(row);
         m_table->scrollTo(index);
         break;
+    }
+    // The same list again, maybe while somebody is reading it
+    if (m_mode != Search) {
+        m_table->doItemsLayout();
+        m_table->verticalScrollBar()->setValue(scrolled);
     }
     emit selectionChanged();  // a model reset does not report it
     emit loaded();

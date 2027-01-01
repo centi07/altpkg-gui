@@ -15,14 +15,15 @@ This is an early version.
 - where a package comes from: a binary package or source on Gentoo, pacman or the
   AUR on Arch
 - versions, repository, description and homepage of the selected package
-- **Install** and **Remove** the selected package
+- **Install**, **Update** and **Remove** the selected package
 
 Everything that changes the system runs `altpkg` in a terminal window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
 
-`Ctrl+F` goes to the text field, `F5` loads the list again.
+`Ctrl+F` goes to the text field, `F5` loads the list again. The lists also notice
+when you install, remove or sync something in another terminal.
 
 ## Build
 

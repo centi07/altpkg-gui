@@ -20,9 +20,12 @@ public:
     void setPackage(const Package *package);
     // No new operations while one is running
     void setBusy(bool busy);
+    // Whether the package is in the list of updates
+    void setUpdatable(bool updatable);
 
 signals:
     void installRequested(const QString &name);
+    void updateRequested(const QString &name);
     void removeRequested(const QString &name);
 
 private:
@@ -41,6 +44,8 @@ private:
     QLabel *m_repository;
     QLabel *m_homepage;
     QPushButton *m_install;
+    QPushButton *m_update;
     QPushButton *m_remove;
     bool m_busy = false;
+    bool m_updatable = false;
 };

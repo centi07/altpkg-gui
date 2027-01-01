@@ -20,6 +20,7 @@ public:
     void setCheckable(bool checkable) { m_checkable = checkable; }
     QStringList checkedNames() const;
 
+    bool contains(const QString &name) const;
     void setPackages(const QList<Package> &packages);
     bool hasOrigins() const;  // not on Debian
     const Package &package(int row) const { return m_packages.at(row); }

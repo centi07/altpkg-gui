@@ -26,6 +26,11 @@ bool PackageModel::hasOrigins() const
                        [this](const Package &package) { return !origin(package).isEmpty(); });
 }
 
+bool PackageModel::contains(const QString &name) const
+{
+    return std::any_of(m_packages.begin(), m_packages.end(), [&](const Package &package) { return package.name == name; });
+}
+
 QStringList PackageModel::checkedNames() const
 {
     QStringList names;

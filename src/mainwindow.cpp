@@ -5,6 +5,7 @@
 #include "detailspane.h"
 #include "overlaypage.h"
 #include "packagepage.h"
+#include "systemwatcher.h"
 #include "terminalwindow.h"
 
 #include <QCloseEvent>
@@ -25,8 +26,8 @@ MainWindow::MainWindow(QWidget *parent)
       m_updateActions(new QWidget),
       m_overlays(new OverlayPage), m_cleaning(new CleaningPage), m_terminal(new TerminalWindow(this))
 {
-    auto *installed = new PackagePage(PackagePage::InstalledPackages);
-    auto *search = new PackagePage(PackagePage::Search);
+    auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
+    auto *search = m_search = new PackagePage(PackagePage::Search);
     installed->setObjectName("installedPage"_L1);
     search->setObjectName("searchPage"_L1);
     m_tabs->addTab(installed, tr("&Installed"));
@@ -72,15 +73,18 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
+    connect(m_details, &DetailsPane::updateRequested, this,
+            [this](const QString &name) { m_terminal->run({u"upgrade"_s, name}); });
     connect(m_details, &DetailsPane::removeRequested, this, &MainWindow::confirmRemoval);
     connect(m_terminal, &TerminalWindow::started, this, [this] { setBusy(true); });
-    connect(m_terminal, &TerminalWindow::finished, this, [this, installed, search, updates] {
+    connect(m_terminal, &TerminalWindow::finished, this, [this] {
         // Also after a failure: some of the packages may have been changed
         setBusy(false);
-        installed->reload();
-        search->reload();
-        updates->reload();
-        if (m_tabs->isTabVisible(m_tabs->indexOf(m_overlays))) m_overlays->reload();
+        reloadAll();
+    });
+    m_watcher = new SystemWatcher(this);
+    connect(m_watcher, &SystemWatcher::changed, this, [this] {
+        if (!m_busy) reloadAll();  // else it happens at the end
     });
 
     showDetails();
@@ -106,6 +110,7 @@ PackagePage *MainWindow::createUpdatesPage()
         const int count = page->packageCount();
         m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
         showChecking(false);
+        showUpdatable();
     });
     connect(page, &PackagePage::loading, this, [this, index] {
         m_tabs->setTabText(index, tr("&Updates (…)"));
@@ -181,6 +186,15 @@ PackagePage *MainWindow::currentPackages() const
     return qobject_cast<PackagePage *>(m_tabs->currentWidget());
 }
 
+void MainWindow::reloadAll()
+{
+    m_watcher->clear();
+    m_installed->reload();
+    m_search->reload();
+    m_updates->reload();
+    if (m_tabs->isTabVisible(m_tabs->indexOf(m_overlays))) m_overlays->reload();
+}
+
 void MainWindow::reloadCurrent()
 {
     if (auto *page = currentPackages()) {
@@ -224,6 +238,23 @@ void MainWindow::showDetails()
     m_side->setVisible(page != nullptr);
     m_updateActions->setVisible(page == m_updates);
     m_details->setPackage(page ? page->selectedPackage() : nullptr);
+    showUpdatable();
+}
+
+// Only the list of updates knows what can be updated: a newer version on the other
+// pages may be held back
+void MainWindow::showUpdatable()
+{
+    const PackagePage *page = currentPackages();
+    const Package *package = page ? page->selectedPackage() : nullptr;
+    m_details->setUpdatable(package && m_updates->contains(package->name));
+}
+
+// Somebody who comes back from a terminal wants to see the result now
+void MainWindow::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::ActivationChange && isActiveWindow()) m_watcher->flush();
+    QMainWindow::changeEvent(event);
 }
 
 // Package managers do not always ask, for example apt with a single package

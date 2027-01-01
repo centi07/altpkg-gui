@@ -34,6 +34,7 @@ public:
     void addTool(QWidget *widget);
     // Only the page of updates has check boxes
     QStringList checkedNames() const { return m_model.checkedNames(); }
+    bool contains(const QString &name) const { return m_model.contains(name); }
     int packageCount() const { return m_model.rowCount(); }
 
 signals:

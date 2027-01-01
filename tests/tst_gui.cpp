@@ -7,6 +7,7 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDir>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
@@ -59,6 +60,12 @@ private:
         QTRY_COMPARE(table()->model()->rowCount(), 1);
         table()->selectRow(0);
     }
+    static void write(const QString &path, const QByteArray &text)
+    {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(text);
+    }
     QStringList log()
     {
         QFile file(m_dir.filePath(u"log"_s));
@@ -78,6 +85,14 @@ private slots:
         QFile::remove(m_dir.filePath(u"state"_s));
         QFile::remove(m_dir.filePath(u"state.up"_s));
         QFile::remove(m_dir.filePath(u"state.one"_s));
+        // Changes on this system must not disturb the tests
+        const QString root = m_dir.filePath(u"root"_s);
+        QDir(root).removeRecursively();
+        QVERIFY(QDir().mkpath(root + "/var/db/pkg"_L1) && QDir().mkpath(root + "/var/cache/eix"_L1));
+        QVERIFY(QDir().mkpath(root + "/proc/12"_L1));
+        write(root + "/var/cache/eix/portage.eix"_L1, "1");
+        qputenv("ALTPKG_ROOT", root.toUtf8());
+        qputenv("ALTPKG_GUI_WATCH_INTERVAL", "200");
     }
     void cleanup() { m_window.reset(); }
 
@@ -341,6 +356,68 @@ private slots:
         // No boxes on the other pages
         m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
         QVERIFY(!table()->model()->index(0, 0).data(Qt::CheckStateRole).isValid());
+    }
+
+    void updateOne()
+    {
+        open(u"updatesPage"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        table()->selectRow(0);
+        QVERIFY(button(u"update"_s)->isVisible());
+        click(u"update"_s);
+        QCOMPARE(terminalStatus(), u"Running: altpkg upgrade sys-libs/glibc"_s);
+        QVERIFY(!button(u"update"_s)->isEnabled());
+        answer(u"y\r"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        // Not for packages without an update
+        m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
+        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
+        QTRY_COMPARE(status(), u"Packages: 2"_s);
+        table()->selectRow(0);
+        QVERIFY(button(u"remove"_s)->isVisible() && !button(u"update"_s)->isVisible());
+    }
+
+    void changesFromOutside()
+    {
+        const QString root = m_dir.filePath(u"root"_s);
+        const auto loads = [this] { return log().count(u"list --json --upgradable"_s); };
+        open(u"updatesPage"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QTest::qWait(500);
+        QCOMPARE(loads(), 1);  // nothing has changed
+
+        write(m_dir.filePath(u"state.up"_s), "");
+        QVERIFY(QDir().mkdir(root + "/var/db/pkg/a"_L1));
+        QTRY_COMPARE(table()->model()->rowCount(), 0);
+        QCOMPARE(loads(), 2);
+
+        // The database of eix, both written in place and replaced
+        for (int i = 3; i < 5; i++) {
+            write(root + "/var/cache/eix/portage.eix"_L1, "2");
+            QTRY_COMPARE(loads(), i);
+        }
+        QFile::remove(root + "/var/cache/eix/portage.eix"_L1);
+        write(root + "/var/cache/eix/portage.eix"_L1, "3");
+        QTRY_COMPARE(loads(), 5);
+        QTest::qWait(400);
+        write(root + "/var/cache/eix/portage.eix"_L1, "4");
+        QTRY_COMPARE(loads(), 6);
+
+        // Waits for the package manager, but not if the user comes back
+        write(root + "/proc/12/comm"_L1, "emerge\n");
+        QVERIFY(QDir().mkdir(root + "/var/db/pkg/b"_L1));
+        QTest::qWait(700);
+        QCOMPARE(loads(), 6);
+        write(root + "/proc/12/comm"_L1, "bash\n");
+        QTRY_COMPARE(loads(), 7);
+        write(root + "/proc/12/comm"_L1, "emerge\n");
+        QVERIFY(QDir().mkdir(root + "/var/db/pkg/c"_L1));
+        QTest::qWait(300);
+        QEvent activation(QEvent::ActivationChange);
+        m_window->activateWindow();
+        QTRY_VERIFY(m_window->isActiveWindow());
+        QApplication::sendEvent(m_window.get(), &activation);
+        QTRY_COMPARE(loads(), 8);
     }
 
     void closeTerminalWhileRunning()
