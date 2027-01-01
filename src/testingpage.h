@@ -9,14 +9,15 @@ class QLabel;
 class QPushButton;
 class QTreeWidget;
 
-// What package.accept_keywords accepts from the testing branch of Gentoo, by category,
-// to remove entries that are no longer needed
+// The entries of package.accept_keywords (testing branch of Gentoo) or package.use (USE
+// flags), by category, to remove those that are no longer needed
 class TestingPage : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit TestingPage(QWidget *parent = nullptr);
+    enum Kind { Testing, UseFlags };
+    explicit TestingPage(Kind kind, QWidget *parent = nullptr);
 
     void reload();
     void setBusy(bool busy);
@@ -33,6 +34,9 @@ private:
     void remove(const QStringList &names);
     QStringList selectedNames(bool onlyInUse = false) const;
 
+    QString command() const { return m_kind == Testing ? QStringLiteral("testing") : QStringLiteral("use"); }
+
+    const Kind m_kind;
     Altpkg m_altpkg;
     RootCommand m_command;
     QJsonArray m_entries;

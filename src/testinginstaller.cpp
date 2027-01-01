@@ -9,7 +9,10 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
 {
     connect(&m_altpkg, &Altpkg::finished, this, &TestingInstaller::confirm);
     connect(&m_altpkg, &Altpkg::failed, this,
-            [this](const QString &message) { fail(tr("%1 cannot be installed.").arg(m_package), message); });
+            [this](const QString &message) {
+                if (!m_isTesting) return install();  // the terminal shows what is wrong
+                fail(tr("%1 cannot be installed.").arg(m_package), message);
+            });
     connect(&m_command, &RootCommand::finished, this, [this](bool success, const QString &reason) {
         if (success) {
             install();
@@ -19,43 +22,78 @@ TestingInstaller::TestingInstaller(QWidget *window) : QObject(window), m_window(
     });
 }
 
-void TestingInstaller::start(const QString &package)
+void TestingInstaller::start(const QString &package, bool testing)
 {
     m_package = package;
+    m_isTesting = testing;
     emit busyChanged(true);
-    m_altpkg.query({u"testing"_s}, {package});
+    m_altpkg.query({u"use"_s}, {package});
 }
 
 void TestingInstaller::confirm(const QJsonArray &needed)
 {
-    if (needed.isEmpty()) return install();  // accepted meanwhile
-    QStringList names, lines;
+    QStringList command{u"use"_s, u"apply"_s}, keywords, flags, rebuilds;
     for (const QJsonValue &package : needed) {
-        names.append(package["name"_L1].toString());
-        lines.append(names.last() + u' ' + package["keyword"_L1].toString());
+        const QString name = package["name"_L1].toString();
+        const QString repository = package["repository"_L1].toString();
+        const QString atom = repository.isEmpty() ? name : name + "::"_L1 + repository;
+        if (const QString keyword = package["keyword"_L1].toString(); !keyword.isEmpty()) {
+            keywords.append(name + u' ' + keyword);
+            command << u"--testing"_s << atom;
+        }
+        if (const QString use = package["use"_L1].toString(); !use.isEmpty()) {
+            flags.append(name + u' ' + use);
+            command << u"--use"_s << atom << use.split(u' ', Qt::SkipEmptyParts);
+        }
+        if (package["rebuild"_L1].toBool()) {
+            rebuilds.append((package["source"_L1].toString() == "binary"_L1 ? tr("%1 (binary package)")
+                                                                            : tr("%1 (built from source)"))
+                                .arg(name));
+        }
     }
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Testing package"),
-                                tr("%1 is a testing package. It is less tested than stable ones and may have bugs.")
-                                    .arg(m_package),
+    if (keywords.isEmpty() && flags.isEmpty()) return install();
+
+    QStringList parts;
+    if (!keywords.isEmpty()) {
+        parts.append(tr("This will be added to package.accept_keywords:\n\n%1\n\nLater testing versions will be "
+                        "accepted too. You find these entries in the tab Testing, where you can remove them after "
+                        "uninstalling the package.")
+                         .arg(keywords.join(u'\n')));
+    }
+    if (!flags.isEmpty()) {
+        parts.append(tr("These USE flags will be set in package.use:\n\n%1\n\nYou find them in the tab USE flags.")
+                         .arg(flags.join(u'\n')));
+    }
+    if (!rebuilds.isEmpty()) {
+        constexpr int shown = 10;
+        QString list = rebuilds.mid(0, shown).join(u'\n');
+        if (rebuilds.size() > shown) list += u'\n' + tr("and %1 more").arg(rebuilds.size() - shown);
+        parts.append(tr("These installed packages will be installed again:\n\n%1").arg(list));
+    }
+    auto *box = new QMessageBox(QMessageBox::Warning, keywords.isEmpty() ? tr("USE flags") : tr("Testing package"),
+                                m_isTesting ? tr("%1 is a testing package. It is less tested than stable ones and may have bugs.")
+                                                  .arg(m_package)
+                                : keywords.isEmpty() ? tr("%1 needs other USE flags.").arg(m_package)
+                                                     : tr("%1 needs testing packages. They are less tested than stable "
+                                                          "ones and may have bugs.")
+                                                           .arg(m_package),
                                 QMessageBox::Cancel, m_window);
     box->setObjectName("testingDialog"_L1);
     box->setTextFormat(Qt::PlainText);
-    box->setInformativeText(tr("This will be added to package.accept_keywords:\n\n%1\n\nLater testing versions will be accepted too. You find these entries in the tab Testing, "
-                               "where you can remove them after uninstalling the package.")
-                                .arg(lines.join(u'\n')));
+    box->setInformativeText(parts.join("\n\n"_L1));
     box->setAttribute(Qt::WA_DeleteOnClose);
     auto *add = box->addButton(tr("Add and install…"), QMessageBox::AcceptRole);
     box->setDefaultButton(QMessageBox::Cancel);
-    connect(box, &QDialog::finished, this, [this, box, add, names] {
+    connect(box, &QDialog::finished, this, [this, box, add, command] {
         if (box->clickedButton() != add) {
             emit busyChanged(false);
         } else if (RootCommand::isAvailable()) {
-            m_command.run(QStringList{u"testing"_s, u"apply"_s} + names);
+            m_command.run(command);
         } else {
             // Without polkit the terminal asks for everything. The package can be
             // installed after that.
             emit busyChanged(false);
-            emit commandRequested({u"testing"_s, m_package});
+            emit commandRequested({u"use"_s, m_package});
         }
     });
     box->open();

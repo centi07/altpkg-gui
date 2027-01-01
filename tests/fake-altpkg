@@ -17,6 +17,25 @@ case "$1" in
             exit 0
         fi
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
+    use)
+        case "$2" in
+            list)
+                [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
+                [ ! -e "$FAKE_STATE.use" ] || { echo "[]"; exit 0; }
+                echo '[{"name": "dev-libs/a", "use": "x -y", "group": "dev-libs", "installed": false}, {"name": "dev-libs/a", "use": "VIDEO: z", "group": "dev-libs", "installed": false}]' ;;
+            remove) : > "$FAKE_STATE.use" ;;
+            --json)
+                [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "masked <b>" >&2; exit 1; }
+                [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }
+                case "$3" in
+                    tool) [ -n "$FAKE_USE" ] || { echo "[]"; exit 0; }
+                        echo '[{"name": "dev-libs/y", "version": "1", "repository": "gentoo", "keyword": null, "use": "a -b", "rebuild": true, "source": "source"},
+                        {"name": "dev-libs/z", "version": "1", "repository": "gentoo", "keyword": null, "use": null, "rebuild": true, "source": "binary"}]' ;;
+                    *) echo '[{"name": "games-fps/testing", "version": "0.9", "repository": "guru", "keyword": "~amd64", "use": null, "rebuild": false, "source": "source"},
+                        {"name": "dev-libs/x", "version": "1", "repository": null, "keyword": "~amd64", "use": "c", "rebuild": false, "source": "source"}]' ;;
+                esac ;;
+        esac
+        exit 0 ;;
     testing)
         if [ "$2" = list ]; then
             separator='['
@@ -38,11 +57,6 @@ LIST
             [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
             printf '%s\n' "$@" >> "$FAKE_STATE.testing"
             exit 0
-        fi
-        if [ "$2" = --json ]; then
-            [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "needs USE <b>" >&2; exit 1; }
-            [ -z "$FAKE_ACCEPTED" ] || { echo "[]"; exit 0; }
-            echo '[{"name": "games-fps/testing", "version": "0.9", "keyword": "~amd64"}, {"name": "dev-libs/x", "version": "1", "keyword": "~amd64"}]'
         fi
         exit 0 ;;
     news)

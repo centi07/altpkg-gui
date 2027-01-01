@@ -32,7 +32,8 @@ using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
-      m_cleaning(new CleaningPage), m_accepted(new TestingPage), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
+      m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
+      m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
       m_news(new NewsPage(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
@@ -43,6 +44,7 @@ MainWindow::MainWindow(QWidget *parent)
     PackagePage *updates = createUpdatesPage();
     addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
     m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
+    m_tabs->setTabVisible(addPage(m_useFlags, u"usePage"_s, tr("USE &flags")), false);
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
@@ -74,7 +76,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
         m_pages->setCurrentIndex(index);
-        if (m_accepted->isVisible()) m_accepted->reload();
+        reloadEntries();
         showDetails();
         focusCurrent();
     });
@@ -101,14 +103,18 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_accepted, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_useFlags, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
     connect(m_news, &NewsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(&Settings::instance(), &Settings::changed, this, &MainWindow::applySettings);
 
     connect(m_details, &DetailsPane::installRequested, this,
-            [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
-    connect(m_details, &DetailsPane::testingRequested, m_testing, &TestingInstaller::start);
+            [this](const QString &name) {
+                if (m_gentoo) return m_testing->start(name, false);
+                m_terminal->run({u"install"_s, name});
+            });
+    connect(m_details, &DetailsPane::testingRequested, this, [this](const QString &name) { m_testing->start(name, true); });
     connect(m_testing, &TestingInstaller::busyChanged, this, [this](bool busy) {
         setBusy(busy);
         // emerge needs some seconds to answer
@@ -378,7 +384,9 @@ void MainWindow::detectDistribution()
         }
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
+        m_gentoo = true;
         m_tabs->setTabVisible(m_pages->indexOf(m_accepted), true);
+        m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);
         m_openOverlays->setVisible(true);
         m_openNews->setVisible(true);
         checkNews();
@@ -400,13 +408,20 @@ void MainWindow::reloadAll()
     m_search->reload();
     m_updates->reload();
     if (m_overlays->isVisible()) m_overlays->reload();  // else when it is opened
-    if (m_accepted->isVisible()) m_accepted->reload();
+    reloadEntries();
+}
+
+void MainWindow::reloadEntries()
+{
+    for (TestingPage *page : {m_accepted, m_useFlags}) {
+        if (page->isVisible()) page->reload();
+    }
 }
 
 void MainWindow::reloadCurrent()
 {
     if (auto *page = currentPackages()) page->reload();
-    if (m_accepted->isVisible()) m_accepted->reload();
+    reloadEntries();
 }
 
 void MainWindow::focusCurrent()
@@ -429,6 +444,7 @@ void MainWindow::setBusy(bool busy)
     m_overlays->setBusy(busy);
     m_cleaning->setBusy(busy);
     m_accepted->setBusy(busy);
+    m_useFlags->setBusy(busy);
     showChecking(m_checking);
     m_sync->setEnabled(!busy);
     m_configReminder.button->setEnabled(!busy);
@@ -460,7 +476,7 @@ void MainWindow::changeEvent(QEvent *event)
         m_watcher->flush();
         checkConfig();
         checkNews();
-        if (m_accepted->isVisible()) m_accepted->reload();
+        reloadEntries();
     }
     QMainWindow::changeEvent(event);
 }

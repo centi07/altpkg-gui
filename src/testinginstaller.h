@@ -7,8 +7,9 @@
 
 class QWidget;
 
-// Installs a package that is only in the testing branch of Gentoo: asks altpkg what has
-// to be accepted for it, shows that, adds it, and then requests the installation.
+// Installs a package on Gentoo that may need versions of the testing branch or other USE
+// flags: asks altpkg what has to be changed for it, shows that, changes it, and then
+// requests the installation.
 class TestingInstaller : public QObject
 {
     Q_OBJECT
@@ -16,7 +17,8 @@ class TestingInstaller : public QObject
 public:
     explicit TestingInstaller(QWidget *window);
 
-    void start(const QString &package);
+    // testing: it has no stable version. For the others emerge explains any problem itself.
+    void start(const QString &package, bool testing);
 
 signals:
     // From the start until it is cancelled, fails or requests the installation
@@ -32,4 +34,5 @@ private:
     Altpkg m_altpkg;
     RootCommand m_command;
     QString m_package;
+    bool m_isTesting = false;
 };

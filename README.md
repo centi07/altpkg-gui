@@ -23,10 +23,11 @@ is finished.
   AUR on Arch
 - versions, repository, description and homepage of the selected package
 - **Install**, **Update** and **Remove** the selected package
-- packages that are only in the testing branch of Gentoo: shows what has to be added to
-  `package.accept_keywords`, adds it and installs them
-- **Testing** (Gentoo): these entries by category, to remove them after uninstalling a
-  package
+- packages that need versions of the testing branch of Gentoo or other USE flags: shows
+  what has to be added to `package.accept_keywords` and `package.use` and what is installed
+  again because of it, adds it and installs them
+- **Testing** and **USE flags** (Gentoo): these entries by category, to remove them after
+  uninstalling a package. Removing a package also asks about them.
 
 The menu **⋮** in the top right corner has the rest:
 
@@ -40,7 +41,7 @@ The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
 password in the usual dialog of the desktop, which needs polkit.
 
-Marking news as read and changing which testing versions are accepted ask in the same way. Everything else that changes the system runs `altpkg` in a terminal window.
+Marking news as read and changing testing versions and USE flags ask in the same way. Everything else that changes the system runs `altpkg` in a terminal window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
@@ -52,7 +53,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.1 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.2 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

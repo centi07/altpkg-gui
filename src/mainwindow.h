@@ -40,6 +40,7 @@ private:
     PackagePage *currentPackages() const;
     void reloadCurrent();
     void reloadAll();
+    void reloadEntries();
     void focusCurrent();
     void setBusy(bool busy);
     void showCheckedCount();
@@ -72,6 +73,7 @@ private:
     DetailsPane *m_details;
     CleaningPage *m_cleaning;
     TestingPage *m_accepted;  // only on Gentoo
+    TestingPage *m_useFlags;  // only on Gentoo
     OverlayPage *m_overlays;   // a window of its own
     SettingsPage *m_settings;  // a window of its own
     NewsPage *m_news;          // a window of its own
@@ -92,6 +94,7 @@ private:
     Reminder m_configReminder;
     Reminder m_newsReminder;
     QPointer<QProcess> m_distribution;
+    bool m_gentoo = false;
     bool m_busy = false;
     bool m_checking = false;
 };

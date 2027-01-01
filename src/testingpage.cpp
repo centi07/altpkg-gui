@@ -10,28 +10,32 @@
 
 using namespace Qt::StringLiterals;
 
-enum Column { Name, Keyword, State };
+enum Column { Name, Value, State };
 enum Role { InUseRole = Qt::UserRole, UninstalledRole };
 
-TestingPage::TestingPage(QWidget *parent)
-    : QWidget(parent), m_list(new QTreeWidget), m_status(new QLabel),
+TestingPage::TestingPage(Kind kind, QWidget *parent)
+    : QWidget(parent), m_kind(kind), m_list(new QTreeWidget), m_status(new QLabel),
       m_select(new QPushButton(tr("Select &not installed"))),
       m_remove(new QPushButton(QIcon::fromTheme(u"edit-delete"_s), tr("&Remove from the list…")))
 {
-    auto *text = new QLabel(tr("Packages that may be installed from the testing branch of Gentoo "
+    const bool testing = kind == Testing;
+    auto *text = new QLabel(testing ? tr("Packages that may be installed from the testing branch of Gentoo "
                                "(package.accept_keywords). Their entries stay here after you remove a package, until "
-                               "you remove them too. Nothing is uninstalled here."));
+                               "you remove them too. Nothing is uninstalled here.")
+                                    : tr("USE flags of single packages (package.use). Their entries stay here after you "
+                                         "remove a package, until you remove them too. All entries of a package are "
+                                         "removed together."));
     text->setWordWrap(true);
-    m_list->setObjectName("testingList"_L1);
-    m_list->setHeaderLabels({tr("Package"), tr("Keyword"), tr("State")});
+    m_list->setObjectName(testing ? "testingList"_L1 : "useList"_L1);
+    m_list->setHeaderLabels({tr("Package"), testing ? tr("Keyword") : tr("USE flags"), tr("State")});
     m_list->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_list->setUniformRowHeights(true);
     m_list->header()->setStretchLastSection(true);
     m_status->setObjectName("status"_L1);
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
-    m_select->setObjectName("selectUninstalled"_L1);
-    m_remove->setObjectName("removeTesting"_L1);
+    m_select->setObjectName(testing ? "selectUninstalled"_L1 : "selectUninstalledUse"_L1);
+    m_remove->setObjectName(testing ? "removeTesting"_L1 : "removeUse"_L1);
 
     auto *buttons = new QHBoxLayout;
     buttons->addWidget(m_status, 1);
@@ -65,7 +69,7 @@ TestingPage::TestingPage(QWidget *parent)
 void TestingPage::reload()
 {
     if (m_entries.isEmpty()) m_status->setText(tr("Loading…"));
-    m_altpkg.query({u"testing"_s, u"list"_s});
+    m_altpkg.query({command(), u"list"_s});
 }
 
 void TestingPage::setBusy(bool busy)
@@ -93,14 +97,14 @@ void TestingPage::showEntries(const QJsonArray &entries)
             }
             const QJsonValue installed = entry["installed"_L1];
             const bool uninstalled = installed.isBool() && !installed.toBool();
-            auto *item = new QTreeWidgetItem(parent, {entry["name"_L1].toString(), entry["keyword"_L1].toString(),
+            auto *item = new QTreeWidgetItem(parent, {entry["name"_L1].toString(), entry[m_kind == Testing ? "keyword"_L1 : "use"_L1].toString(),
                                                       uninstalled          ? tr("not installed")
                                                       : installed.isBool() ? tr("installed")
                                                                            : QString()});
             item->setData(Name, InUseRole, !uninstalled);
             item->setData(Name, UninstalledRole, uninstalled);
             if (uninstalled) {
-                for (int column : {Name, Keyword, State}) {
+                for (int column : {Name, Value, State}) {
                     item->setForeground(column, palette().brush(QPalette::Disabled, QPalette::Text));
                 }
             }
@@ -108,10 +112,11 @@ void TestingPage::showEntries(const QJsonArray &entries)
         m_list->expandAll();
         m_list->sortItems(Name, Qt::AscendingOrder);
         m_list->resizeColumnToContents(Name);
-        m_list->resizeColumnToContents(Keyword);
+        m_list->resizeColumnToContents(Value);
     }
     if (!m_failed && !m_command.isRunning()) {
-        m_status->setText(entries.isEmpty() ? tr("No testing packages are accepted.")
+        m_status->setText(entries.isEmpty() ? (m_kind == Testing ? tr("No testing packages are accepted.")
+                                                               : tr("No USE flags are set for single packages."))
                                             : tr("Entries: %1").arg(entries.size()));
     }
     updateButtons();
@@ -162,14 +167,19 @@ void TestingPage::confirmRemoval()
     const QStringList names = selectedNames(), inUse = selectedNames(true);
     if (names.isEmpty()) return;
     if (inUse.isEmpty()) return remove(names);
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Testing packages"),
+    auto *box = new QMessageBox(QMessageBox::Warning, m_kind == Testing ? tr("Testing packages") : tr("USE flags"),
                                 tr("Some of these entries are still in use. Remove them anyway?"),
                                 QMessageBox::Cancel, this);
-    box->setObjectName("testingRemoval"_L1);
+    box->setObjectName(m_kind == Testing ? "testingRemoval"_L1 : "useRemoval"_L1);
     box->setTextFormat(Qt::PlainText);
-    box->setInformativeText(tr("%1\n\nThe packages stay installed, but the next update may replace them with an older "
-                               "stable version or report a problem.")
-                                .arg(inUse.join(u'\n')));
+    constexpr int shown = 15;
+    QString list = inUse.mid(0, shown).join(u'\n');
+    if (inUse.size() > shown) list += u'\n' + tr("and %1 more").arg(inUse.size() - shown);
+    box->setInformativeText((m_kind == Testing ? tr("%1\n\nThe packages stay installed, but the next update may replace "
+                                                    "them with an older stable version or report a problem.")
+                                               : tr("%1\n\nThe packages stay installed, but the next update may install "
+                                                    "them again without these flags or report a problem."))
+                                .arg(list));
     box->setAttribute(Qt::WA_DeleteOnClose);
     auto *accept = box->addButton(tr("Remove"), QMessageBox::AcceptRole);
     box->setDefaultButton(QMessageBox::Cancel);
@@ -180,7 +190,7 @@ void TestingPage::confirmRemoval()
 void TestingPage::remove(const QStringList &names)
 {
     if (m_busy || m_command.isRunning()) return;  // since the question
-    const QStringList command = QStringList{u"testing"_s, u"remove"_s} + names;
+    const QStringList command = QStringList{this->command(), u"remove"_s} + names;
     if (!RootCommand::isAvailable()) {
         emit commandRequested(command);
         return;

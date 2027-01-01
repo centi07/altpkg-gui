@@ -159,7 +159,7 @@ void DetailsPane::updateButtons()
     const bool testing = !m_package.testing.isEmpty();
     m_install->setEnabled(!m_busy && (available || testing));
     m_install->setText(testing ? tr("I&nstall testing version…") : tr("I&nstall"));
-    m_install->setToolTip(testing     ? tr("Shows first what has to be added to package.accept_keywords")
+    m_install->setToolTip(testing     ? tr("Shows first what has to be changed for it")
                           : available ? QString()
                                       : tr("No version can be installed now. On Gentoo it may be masked."));
     m_update->setVisible(installed && m_updatable);

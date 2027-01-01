@@ -117,7 +117,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.settings"_s));
         QFile::remove(m_dir.filePath(u"state.news"_s));
         QFile::remove(m_dir.filePath(u"state.testing"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED"}) qunsetenv(name);
+        QFile::remove(m_dir.filePath(u"state.use"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -232,6 +233,7 @@ private slots:
         QVERIFY(button(u"install"_s)->isVisible() && !button(u"remove"_s)->isVisible());
         QVERIFY(!m_window->findChild<QTermWidget *>());
         click(u"install"_s);
+        QTRY_VERIFY(m_window->findChild<QTermWidget *>());
         QCOMPARE(terminalStatus(), u"Running: altpkg install tool"_s);
         QVERIFY(!button(u"install"_s)->isEnabled() && !button(u"closeTerminal"_s)->isEnabled());
         answer(u"y\r"_s);
@@ -274,6 +276,7 @@ private slots:
     {
         openTool();
         click(u"install"_s);
+        QTRY_VERIFY(m_window->findChild<QTermWidget *>());  // emerge is asked first
         bool asked = false;
         QTimer::singleShot(200, this, [&] {
             auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
@@ -795,12 +798,13 @@ private slots:
         QVERIFY(!button(u"install"_s)->isEnabled());
         QTRY_VERIFY(dialog());
         QVERIFY(dialog()->informativeText().contains(u"games-fps/testing ~amd64\ndev-libs/x ~amd64\n"_s));
+        QVERIFY(dialog()->informativeText().contains(u"dev-libs/x c\n"_s));
         QCOMPARE(dialog()->icon(), QMessageBox::Warning);
         QVERIFY(dialog()->informativeText().contains(u"tab Testing"_s));
         choose(u"Cancel"_s);
         QTRY_VERIFY(!dialog());
         QVERIFY(button(u"install"_s)->isEnabled());
-        QVERIFY(log().filter(u"testing apply"_s).isEmpty());
+        QVERIFY(log().filter(u"use apply"_s).isEmpty());
 
         if (geteuid() != 0) {
             qputenv("FAKE_PKEXEC", "126");
@@ -817,7 +821,7 @@ private slots:
         qputenv("FAKE_FAIL", "1");
         click(u"install"_s);
         QTRY_VERIFY(error());
-        QCOMPARE(error()->informativeText(), u"needs USE <b>"_s);
+        QCOMPARE(error()->informativeText(), u"masked <b>"_s);
         QCOMPARE(error()->textFormat(), Qt::PlainText);
         error()->close();
         QTRY_VERIFY(!error());
@@ -828,7 +832,7 @@ private slots:
         choose(u"Add"_s);
         answer(u"y\r"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install games-fps/testing"_s);
-        QVERIFY(log().contains(u"testing apply games-fps/testing dev-libs/x"_s));
+        QVERIFY(log().contains(u"use apply --testing games-fps/testing::guru --testing dev-libs/x --use dev-libs/x c"_s));
 
         // Nothing to add, so nothing to ask
         qputenv("FAKE_ACCEPTED", "1");
@@ -836,14 +840,14 @@ private slots:
         click(u"install"_s);
         answer(u"n\r"_s);
         QVERIFY(!dialog());
-        QCOMPARE(log().count(u"testing apply games-fps/testing dev-libs/x"_s), 1);
+        QCOMPARE(log().count(u"use apply --testing games-fps/testing::guru --testing dev-libs/x --use dev-libs/x c"_s), 1);
     }
 
     void testingEntries()
     {
         open();
         auto *tabs = m_window->findChild<QTabBar *>();
-        const int index = tabs->count() - 1;
+        const int index = tabs->count() - 2;
         QTRY_VERIFY(tabs->isTabVisible(index));
         QVERIFY(!log().contains(u"testing list --json"_s));  // only when it is needed
         showPage(u"testingPage"_s);
@@ -890,6 +894,44 @@ private slots:
         }
         QTRY_COMPARE(status(), u"No testing packages are accepted."_s);
         QCOMPARE(list->topLevelItemCount(), 0);
+    }
+
+    void useFlags()
+    {
+        openTool();
+        auto *tabs = m_window->findChild<QTabBar *>();
+        QTRY_VERIFY(tabs->isTabVisible(tabs->count() - 1));
+        const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
+        qputenv("FAKE_USE", "1");
+        click(u"install"_s);
+        QTRY_VERIFY(dialog());
+        QCOMPARE(dialog()->text(), u"tool needs other USE flags."_s);
+        QVERIFY(dialog()->informativeText().contains(u"\ndev-libs/y a -b\n"_s));
+        QVERIFY(dialog()->informativeText().endsWith(u"dev-libs/y (built from source)\ndev-libs/z (binary package)"_s));
+        QVERIFY(!dialog()->informativeText().contains(u"accept_keywords"_s));
+        for (auto *choice : dialog()->buttons()) {
+            if (choice->text().contains("Add"_L1)) choice->click();
+        }
+        answer(u"n\r"_s);
+        QVERIFY(log().contains(u"use apply --use dev-libs/y::gentoo a -b"_s));
+        QTRY_VERIFY(button(u"install"_s)->isEnabled());
+        // emerge itself explains why a stable package cannot be installed
+        qputenv("FAKE_FAIL", "1");
+        click(u"install"_s);
+        answer(u"n\r"_s);
+        QVERIFY(!m_window->findChild<QMessageBox *>());
+        qunsetenv("FAKE_FAIL");
+
+        showPage(u"usePage"_s);
+        m_page = m_window->findChild<QWidget *>(u"usePage"_s);
+        QTRY_COMPARE(status(), u"Entries: 2"_s);
+        auto *list = m_window->findChild<QTreeWidget *>(u"useList"_s);
+        QCOMPARE(list->topLevelItem(0)->child(0)->text(1), u"x -y"_s);
+        QTRY_VERIFY(button(u"selectUninstalledUse"_s)->isEnabled());
+        click(u"selectUninstalledUse"_s);
+        click(u"removeUse"_s);
+        QTRY_COMPARE(status(), u"No USE flags are set for single packages."_s);
+        QCOMPARE(log().count(u"use remove dev-libs/a"_s), 1);
     }
 
     void overlays()
@@ -962,11 +1004,11 @@ private slots:
         QVERIFY(!log().contains(u"news --json"_s));
         // A hidden tab is skipped
         auto *tabs = m_window->findChild<QTabBar *>();
-        QVERIFY(!tabs->isTabVisible(tabs->count() - 1));
+        QVERIFY(!tabs->isTabVisible(tabs->count() - 1) && !tabs->isTabVisible(tabs->count() - 2));
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(tabs->currentIndex(), 0);
         QTest::keyClick(m_window.get(), Qt::Key_Backtab, Qt::ControlModifier | Qt::ShiftModifier);
-        QCOMPARE(tabs->currentIndex(), tabs->count() - 2);
+        QCOMPARE(tabs->currentIndex(), tabs->count() - 3);
         QVERIFY(m_window->findChild<QWidget *>(u"searchPage"_s)->findChild<QComboBox *>()->isHidden());
         QVERIFY(!m_window->findChild<QCheckBox *>(u"kernels"_s)->isVisible());
         QVERIFY(!log().contains(u"overlay list --json --all"_s));
