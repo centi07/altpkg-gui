@@ -154,9 +154,11 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
                                             : tr("Held back by %1").arg(package.heldBy.join(", "_L1)).toHtmlEscaped();
         }
     }
+    if (role == CheckDelegate::DescriptionRole && index.column() == Name) return package.description;
     if (role == Qt::ToolTipRole && index.column() == Description) return package.description.toHtmlEscaped();
     if (role == Qt::ToolTipRole && index.column() == Name && m_checks != CheckUpdates && isCheckable(package)) {
-        return m_checks == CheckRemovals || isRemoval(package) ? tr("Check it to remove it") : tr("Check it to install it");
+        const QString hint = m_checks == CheckRemovals || isRemoval(package) ? tr("Check it to remove it") : tr("Check it to install it");
+        return package.description.isEmpty() ? hint : package.description.toHtmlEscaped() + "<br><i>"_L1 + hint + "</i>"_L1;
     }
     if (role == CheckDelegate::ActionRole) {
         if (m_checks == CheckUpdates) return CheckDelegate::Update;

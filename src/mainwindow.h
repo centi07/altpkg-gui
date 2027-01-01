@@ -20,8 +20,8 @@ class QLabel;
 class QProcess;
 class QPushButton;
 class QStackedWidget;
-class QTabBar;
-class QToolButton;
+class SideBar;
+class SideButton;
 class QueueBar;
 class SecurityPage;
 class SettingsPage;
@@ -58,11 +58,11 @@ private:
     void showQueue();
     void detectDistribution();
     void confirmRemoval(const QString &name);
-    int addPage(QWidget *page, const QString &name, const QString &title);
+    int addPage(QWidget *page, const QString &name, const QString &title, const QString &icon);
     void showPage(QWidget *page);
     PackagePage *createUpdatesPage();
     QueueBar *createQueue();
-    QToolButton *createMenu();
+    SideButton *createMenu();
     void setUpWindow(QWidget *window, const QString &name, const QString &title, QSize size);
     void openWindow(QWidget *window);
     void showChecking(bool checking);
@@ -73,7 +73,8 @@ private:
         QLabel *text;
         QPushButton *button;
     };
-    Reminder createReminder(const QString &name, const QString &buttonName, const QString &buttonText);
+    Reminder createReminder(const QString &name, const QString &icon, const QColor &color, const QString &buttonName,
+                            const QString &buttonText);
     QWidget *createConfigBar();
     QWidget *createNewsBar();
     void checkConfig();
@@ -87,7 +88,7 @@ private:
     bool confirmInterrupt();
     void quit();
 
-    QTabBar *m_tabs;  // in the same order as the pages
+    SideBar *m_tabs;  // in the same order as the pages
     QStackedWidget *m_pages;
     DetailsPane *m_details;
     CleaningPage *m_cleaning;

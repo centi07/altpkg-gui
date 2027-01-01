@@ -1,12 +1,14 @@
 #include "newspage.h"
 
+#include "checkdelegate.h"
+#include "splitter.h"
+
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
 #include <QRegularExpression>
-#include <QSplitter>
 #include <QTextBrowser>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -39,10 +41,7 @@ NewsPage::NewsPage(QWidget *parent)
 {
     m_list->setObjectName("newsList"_L1);
     m_list->setHeaderLabels({tr("Date"), tr("Title")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Date, 100);
+    CheckDelegate::setUpList(m_list, Title);
     m_text->setObjectName("newsText"_L1);
     m_text->setOpenExternalLinks(true);
     m_status->setObjectName("status"_L1);
@@ -51,12 +50,12 @@ NewsPage::NewsPage(QWidget *parent)
     m_mark->setObjectName("markNews"_L1);
     m_markAll->setObjectName("markAllNews"_L1);
 
-    auto *splitter = new QSplitter;
+    auto *splitter = new Splitter;
     splitter->addWidget(m_list);
     splitter->addWidget(m_text);
     splitter->setStretchFactor(1, 1);
     splitter->setChildrenCollapsible(false);
-    splitter->setSizes({380, 620});
+    splitter->setSizes({330, 740});  // the text has lines of 72 characters
     auto *buttons = new QHBoxLayout;
     buttons->addWidget(m_status, 1);
     buttons->addWidget(m_mark);
@@ -122,13 +121,12 @@ void NewsPage::showNews(const QJsonArray &news)
             item->setData(Date, IndexRole, i);
             item->setData(Date, NameRole, entry["id"_L1].toString());
             item->setToolTip(Title, entry["title"_L1].toString().toHtmlEscaped());
-            if (entry["unread"_L1].toBool()) {
-                QFont font = m_list->font();
-                font.setBold(true);
-                item->setFont(Date, font);
-                item->setFont(Title, font);
-                if (!unread) unread = item;
-            }
+            item->setData(Title, CheckDelegate::DescriptionRole, entry["date"_L1].toString());
+            const bool isNew = entry["unread"_L1].toBool();
+            QFont font = m_list->font();
+            font.setBold(isNew);
+            item->setFont(Title, font);
+            if (isNew && !unread) unread = item;
             if (item->data(Date, NameRole).toString() == selected) current = item;
         }
         const bool same = current != nullptr;

@@ -1,5 +1,6 @@
 #include "flagspage.h"
 
+#include "checkdelegate.h"
 #include "plandialog.h"
 
 #include <QHBoxLayout>
@@ -29,11 +30,8 @@ FlagsPage::FlagsPage(QWidget *parent)
     m_input->setPlaceholderText(tr("Filter USE flags…"));
     m_list->setObjectName("flags"_L1);
     m_list->setHeaderLabels({tr("USE flag"), tr("State"), tr("Description")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Flag, 190);
-    m_list->setColumnWidth(State, 170);
+    CheckDelegate::setUpList(m_list, Flag, {State});  // the description is below the name
+    m_list->setColumnWidth(State, 190);
     m_status->setObjectName("flagStatus"_L1);
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
@@ -53,6 +51,7 @@ FlagsPage::FlagsPage(QWidget *parent)
     buttons->addWidget(m_save);
     buttons->addWidget(m_saveRebuild);
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 12, 12, 12);
     layout->addWidget(m_input);
     layout->addWidget(m_list, 1);
     layout->addWidget(m_status);
@@ -132,7 +131,8 @@ void FlagsPage::showFlags(const QJsonArray &flags)
         item->setData(Flag, SetRole, !flag["set"_L1].isNull());
         item->setData(Flag, FixedRole, flag["fixed"_L1].toBool());
         item->setData(Flag, InstalledRole, flag["installed"_L1].toVariant());
-        item->setToolTip(Description, description.toHtmlEscaped());
+        item->setToolTip(Flag, description.toHtmlEscaped());
+        item->setData(Flag, CheckDelegate::DescriptionRole, description);
         // Forced and masked ones cannot be changed in package.use
         item->setFlags(flag["fixed"_L1].toBool() ? Qt::ItemIsSelectable
                                                  : Qt::ItemIsSelectable | Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
@@ -168,7 +168,6 @@ void FlagsPage::showState(QTreeWidgetItem *item)
     item->setText(State, state);
     QFont font = m_list->font();
     font.setBold(changed);
-    item->setFont(Flag, font);
     item->setFont(State, font);
     m_list->blockSignals(blocked);
 }

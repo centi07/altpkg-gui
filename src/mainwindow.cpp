@@ -8,10 +8,12 @@
 #include "overlaypage.h"
 #include "packagepage.h"
 #include "packagewindow.h"
+#include "panel.h"
 #include "queuebar.h"
-#include "settings.h"
 #include "securitypage.h"
+#include "settings.h"
 #include "settingspage.h"
+#include "sidebar.h"
 #include "systemwatcher.h"
 #include "terminalwindow.h"
 #include "testinginstaller.h"
@@ -31,14 +33,13 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStyle>
-#include <QTabBar>
-#include <QToolButton>
+#include <QTabWidget>
 #include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
+    : QMainWindow(parent), m_tabs(new SideBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
       m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
       m_news(new NewsPage(this)), m_security(new SecurityPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)), m_more(new PackageWindow(this)),
@@ -46,50 +47,48 @@ MainWindow::MainWindow(QWidget *parent)
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
     auto *search = m_search = new PackagePage(PackagePage::Search);
-    addPage(installed, u"installedPage"_s, tr("&Installed"));
-    addPage(search, u"searchPage"_s, tr("&Search"));
+    addPage(installed, u"installedPage"_s, tr("&Installed"), u"package-x-generic"_s);
+    addPage(search, u"searchPage"_s, tr("&Search"), u"edit-find"_s);
     PackagePage *updates = createUpdatesPage();
-    m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing")), false);  // only on Gentoo
-    m_tabs->setTabVisible(addPage(m_useFlags, u"usePage"_s, tr("USE &flags")), false);
-    addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"));
+    m_tabs->setTabVisible(addPage(m_accepted, u"testingPage"_s, tr("&Testing"), u"applications-science"_s), false);  // only on Gentoo
+    m_tabs->setTabVisible(addPage(m_useFlags, u"usePage"_s, tr("USE &flags"), u"flag"_s), false);
+    addPage(m_cleaning, u"cleaningPage"_s, tr("C&leaning"), u"edit-clear-all"_s);
     m_tabs->setObjectName("tabs"_L1);
     m_pages->setObjectName("pages"_L1);
-    m_tabs->setDocumentMode(true);
-    m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
     setUpWindow(m_security, u"securityPage"_s, tr("Security"), {950, 550});
-    setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
+    setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1100, 650});
     setUpWindow(m_history, u"historyPage"_s, tr("History"), {950, 600});
     setUpWindow(m_logs, u"logsPage"_s, tr("Logs"), {1100, 650});
     setUpWindow(m_more, u"packageWindow"_s, {}, {880, 580});
-    setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
+    setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {700, 720});
 
-    auto *header = new QHBoxLayout;
-    header->setSpacing(0);
-    header->addWidget(m_tabs, 1);
-    header->addWidget(createMenu());
+    m_tabs->addAction(createMenu());
     auto *splitter = new QSplitter;
     splitter->addWidget(m_pages);
     splitter->addWidget(m_details);
     splitter->setStretchFactor(0, 1);
     splitter->setChildrenCollapsible(false);
-    splitter->setSizes({800, 300});
-    m_details->setMinimumWidth(220);
+    splitter->setSizes({620, 290});
+    m_details->setMinimumWidth(250);
+    auto *content = new QVBoxLayout;
+    content->setSpacing(0);
+    content->addWidget(createSecurityBar());
+    content->addWidget(createNewsBar());
+    content->addWidget(createConfigBar());
+    content->addWidget(splitter, 1);
+    content->addWidget(createQueue());
     auto *central = new QWidget;
-    auto *layout = new QVBoxLayout(central);
+    auto *layout = new QHBoxLayout(central);
     layout->setContentsMargins({});
     layout->setSpacing(0);
-    layout->addLayout(header);
-    layout->addWidget(createSecurityBar());
-    layout->addWidget(createNewsBar());
-    layout->addWidget(createConfigBar());
-    layout->addWidget(splitter, 1);
-    layout->addWidget(createQueue());
+    layout->addWidget(m_tabs);
+    layout->addLayout(content, 1);
     setCentralWidget(central);
     setWindowTitle(u"AltPkg"_s);
-    resize(1100, 650);
+    resize(1180, 700);
 
-    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+    connect(m_tabs, &SideBar::currentChanged, this, [this](int index) {
         m_pages->setCurrentIndex(index);
         reloadEntries();
         showDetails();
@@ -234,18 +233,19 @@ QueueBar *MainWindow::createQueue()
 void MainWindow::showQueue()
 {
     const PackagePage *page = currentPackages();
-    m_queue->setVisible(m_gentoo && (page == m_search || page == m_installed));
     m_queue->setPackages(m_search->checkedNames(), m_installed->checkedNames());
+    m_queue->setVisible(m_gentoo && !m_queue->isEmpty() && (page == m_search || page == m_installed));
 }
 
 PackagePage *MainWindow::createUpdatesPage()
 {
     auto *page = new PackagePage(PackagePage::Updates);
     m_updates = page;
-    const int index = addPage(page, u"updatesPage"_s, tr("&Updates"));
+    // Breeze only has the second one
+    const QString icon = QIcon::hasThemeIcon(u"software-update-available-symbolic"_s) ? u"software-update-available"_s : u"system-software-update"_s;
+    const int index = addPage(page, u"updatesPage"_s, tr("&Updates"), icon);
     connect(page, &PackagePage::loaded, this, [this, page, index] {
-        const int count = page->packageCount();
-        m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
+        m_tabs->setTabNumber(index, page->packageCount());
         showChecking(false);
         showUpdatable();
         showTrayUpdates();
@@ -265,17 +265,19 @@ PackagePage *MainWindow::createUpdatesPage()
     // Always possible: there may be changes that are not new versions, like USE flags
     m_upgrade = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("Update &all"));
     m_upgrade->setObjectName("upgrade"_L1);
+    m_upgrade->setDefault(true);
     m_upgrade->setToolTip(tr("Updates all packages (altpkg upgrade)"));
     connect(m_upgrade, &QPushButton::clicked, this, [this] { m_terminal->run({u"upgrade"_s}); });
     page->addTool(m_upgrade);
     return page;
 }
 
-int MainWindow::addPage(QWidget *page, const QString &name, const QString &title)
+int MainWindow::addPage(QWidget *page, const QString &name, const QString &title, const QString &icon)
 {
     page->setObjectName(name);
+    page->layout()->setContentsMargins(12, 12, 12, 12);
     m_pages->addWidget(page);
-    return m_tabs->addTab(title);
+    return m_tabs->addTab(icon, title);
 }
 
 void MainWindow::showPage(QWidget *page)
@@ -283,8 +285,8 @@ void MainWindow::showPage(QWidget *page)
     m_tabs->setCurrentIndex(m_pages->indexOf(page));
 }
 
-// The three dots in the corner
-QToolButton *MainWindow::createMenu()
+// At the bottom of the side bar
+SideButton *MainWindow::createMenu()
 {
     auto *menu = new QMenu(this);
     menu->setToolTipsVisible(true);
@@ -339,22 +341,10 @@ QToolButton *MainWindow::createMenu()
     auto *settings = add(u"openSettings"_s, QIcon::fromTheme(u"configure"_s), tr("&Settings…"));
     connect(settings, &QAction::triggered, this, [this] { openWindow(m_settings); });
 
-    auto *button = new QToolButton;
+    auto *button = new SideButton(u"open-menu"_s, tr("&Menu"));
     button->setObjectName("menu"_L1);
-    button->setText(u"⋮"_s);
-    button->setToolTip(tr("Menu"));
-    button->setAccessibleName(tr("Menu"));
-    button->setAutoRaise(true);
-    button->setFocusPolicy(Qt::StrongFocus);
-    QFont font = button->font();
-    font.setBold(true);
-    font.setPointSizeF(font.pointSizeF() * 1.4);
-    button->setFont(font);
-    // Not setMenu(), which draws an arrow next to the dots
-    connect(button, &QToolButton::clicked, menu, [button, menu] {
-        const int x = button->width() - menu->sizeHint().width();
-        menu->popup(button->mapToGlobal(QPoint(x, button->height())));
-    });
+    connect(button, &QAbstractButton::clicked, menu,
+            [button, menu] { menu->popup(button->mapToGlobal(QPoint(0, -menu->sizeHint().height()))); });
     return button;
 }
 
@@ -364,6 +354,8 @@ void MainWindow::setUpWindow(QWidget *window, const QString &name, const QString
     window->setObjectName(name);
     window->setWindowTitle(title);
     window->resize(size);
+    // Those with tabs have the space inside of them
+    if (!window->findChild<QTabWidget *>()) window->layout()->setContentsMargins(12, 12, 12, 12);
     connect(new QShortcut(QKeySequence(Qt::Key_Escape), window), &QShortcut::activated, window, &QWidget::close);
 }
 
@@ -383,26 +375,30 @@ void MainWindow::showChecking(bool checking)
 }
 
 // A line above the pages, only visible if there is something to do
-MainWindow::Reminder MainWindow::createReminder(const QString &name, const QString &buttonName, const QString &buttonText)
+MainWindow::Reminder MainWindow::createReminder(const QString &name, const QString &icon, const QColor &color, const QString &buttonName,
+                                                const QString &buttonText)
 {
-    const Reminder reminder{new QWidget, new QLabel, new QPushButton(buttonText)};
-    reminder.bar->setObjectName(name + "Bar"_L1);
+    auto *bar = new Panel(color);
+    const Reminder reminder{bar, new QLabel, new QPushButton(buttonText)};
+    bar->setObjectName(name + "Bar"_L1);
     reminder.text->setObjectName(name + "Text"_L1);
+    reminder.text->setWordWrap(true);
     reminder.button->setObjectName(buttonName);
-    auto *icon = new QLabel;
-    const int size = style()->pixelMetric(QStyle::PM_SmallIconSize);
-    icon->setPixmap(QIcon::fromTheme(u"dialog-information"_s, style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(size));
-    auto *layout = new QHBoxLayout(reminder.bar);
-    layout->addWidget(icon);
+    auto *image = new QLabel;
+    image->setPixmap(QIcon::fromTheme(icon, style()->standardIcon(QStyle::SP_MessageBoxInformation)).pixmap(QSize(22, 22), devicePixelRatio()));
+    auto *layout = new QHBoxLayout(bar);
+    layout->setSpacing(10);
+    layout->addWidget(image);
     layout->addWidget(reminder.text, 1);
     layout->addWidget(reminder.button);
-    reminder.bar->hide();
+    bar->setOuterMargins({12, 12, 12, 0});
+    bar->hide();
     return reminder;
 }
 
 QWidget *MainWindow::createNewsBar()
 {
-    m_newsReminder = createReminder(u"news"_s, u"readNews"_s, tr("&Read…"));
+    m_newsReminder = createReminder(u"news"_s, u"dialog-information"_s, {0x3d, 0xae, 0xe9}, u"readNews"_s, tr("&Read…"));
     connect(m_newsReminder.button, &QPushButton::clicked, this, &MainWindow::openNews);
     connect(m_news, &NewsPage::loaded, this, [this](int unread) {
         m_newsReminder.text->setText(tr("Unread news of Gentoo: %1").arg(unread));
@@ -413,7 +409,7 @@ QWidget *MainWindow::createNewsBar()
 
 QWidget *MainWindow::createSecurityBar()
 {
-    m_securityReminder = createReminder(u"security"_s, u"showSecurity"_s, tr("S&how…"));
+    m_securityReminder = createReminder(u"security"_s, u"dialog-warning"_s, {0xda, 0x44, 0x53}, u"showSecurity"_s, tr("S&how…"));
     connect(m_securityReminder.button, &QPushButton::clicked, this, [this] { openWindow(m_security); });
     connect(m_security, &SecurityPage::loaded, this, [this](int packages) {
         m_securityReminder.text->setText(tr("Installed packages with known security problems: %1").arg(packages));
@@ -450,7 +446,7 @@ void MainWindow::openNews()
 
 QWidget *MainWindow::createConfigBar()
 {
-    m_configReminder = createReminder(u"config"_s, u"review"_s, tr("Re&view…"));
+    m_configReminder = createReminder(u"config"_s, u"dialog-information"_s, {0xf6, 0x74, 0x00}, u"review"_s, tr("Re&view…"));
     m_configReminder.button->setToolTip(tr("Shows the changes and asks what to do with them (altpkg config)"));
     connect(m_configReminder.button, &QPushButton::clicked, this, [this] { m_terminal->run({u"config"_s}); });
 

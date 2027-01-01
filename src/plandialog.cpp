@@ -57,6 +57,10 @@ PlanDialog::PlanDialog(const QJsonArray &installs, const QStringList &wanted, co
     list->header()->setStretchLastSection(true);
 
     auto *text = new QLabel(tr("Apply these changes?"));
+    QFont font = text->font();
+    font.setBold(true);
+    font.setPointSizeF(font.pointSizeF() * 1.15);
+    text->setFont(font);
     auto *note = new QLabel(tr("Only these packages are removed, not their dependencies. A package that others still need stays."));
     note->setObjectName("planNote"_L1);
     note->setWordWrap(true);
@@ -70,6 +74,7 @@ PlanDialog::PlanDialog(const QJsonArray &installs, const QStringList &wanted, co
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 12, 12, 12);
     layout->addWidget(text);
     layout->addWidget(list, 1);
     layout->addWidget(note);

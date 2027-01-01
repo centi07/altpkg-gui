@@ -5,10 +5,12 @@
 #include <functional>
 
 class QCheckBox;
+class EmptyState;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
 class QPushButton;
+class QSplitter;
 class QTreeWidget;
 
 struct LogEntry {
@@ -48,5 +50,7 @@ private:
     QTreeWidget *m_list;
     QPlainTextEdit *m_text;
     QLabel *m_status;
+    EmptyState *m_empty;
+    QSplitter *m_splitter;
     QPushButton *m_copy;
 };

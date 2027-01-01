@@ -20,7 +20,7 @@ is finished.
   Newer versions that are held back are gray, on Gentoo with the packages that
   hold them back.
 - The color of a check box shows what it does: green installs, blue updates and red
-  removes a package.
+  removes a package. It is darker until you check the box or select the package.
 - **Categories** (Gentoo and Debian): only games, internet and so on, also to browse
   everything in the repositories
 - a reminder of unread news of Gentoo, with a window to read them
@@ -45,7 +45,7 @@ is finished.
 - **Testing** and **USE flags** (Gentoo): these entries by category, to remove them after
   uninstalling a package. Removing a package also asks about them.
 
-The menu **⋮** in the top right corner has the rest:
+**Menu** at the bottom of the side bar has the rest:
 
 - **Check for updates** looks again in the package lists you have
 - **Synchronize repositories** downloads new lists first

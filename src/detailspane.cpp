@@ -1,6 +1,7 @@
 #include "detailspane.h"
 
 #include <QFormLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QPushButton>
 #include <QUrl>
@@ -23,8 +24,11 @@ static QString link(const QString &address)
 {
     const QUrl url(address, QUrl::StrictMode);
     const bool web = url.isValid() && (url.scheme() == "https"_L1 || url.scheme() == "http"_L1);
-    // Let long addresses wrap after a slash
-    const QString text = address.toHtmlEscaped().replace(u'/', u"/\u200B"_s);
+    // Short, and long addresses may wrap after a slash
+    QString shown = address;
+    if (web) shown.remove(0, url.scheme().size() + 3);
+    while (web && shown.endsWith(u'/')) shown.chop(1);
+    const QString text = shown.toHtmlEscaped().replace(u'/', u"/\u200B"_s);
     return web ? u"<a href=\"%1\">%2</a>"_s.arg(QString::fromUtf8(url.toEncoded()).toHtmlEscaped(), text) : text;
 }
 
@@ -35,15 +39,20 @@ DetailsPane::DetailsPane(QWidget *parent)
     m_hint->setAlignment(Qt::AlignCenter);
     m_hint->setEnabled(false);
 
+    m_icon = new QLabel;
+    m_category = plainLabel(u"packageCategory"_s);
+    m_category->setForegroundRole(QPalette::PlaceholderText);
     m_name = plainLabel(u"name"_s);
     QFont font = m_name->font();
-    font.setPointSizeF(font.pointSizeF() * 1.3);
+    font.setPointSizeF(font.pointSizeF() * 1.4);
     font.setBold(true);
     m_name->setFont(font);
     m_description = plainLabel(u"description"_s);
 
     auto *form = m_form = new QFormLayout;
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    form->setLabelAlignment(Qt::AlignLeading | Qt::AlignTop);
+    form->setHorizontalSpacing(12);
     m_installed = addField(form, tr("Installed:"), u"installed"_s);
     m_available = addField(form, tr("Available:"), u"available"_s);
     m_heldBy = addField(form, tr("Held back by:"), u"heldBy"_s);
@@ -56,8 +65,10 @@ DetailsPane::DetailsPane(QWidget *parent)
 
     m_install = new QPushButton(QIcon::fromTheme(u"list-add"_s), tr("I&nstall"));
     m_install->setObjectName("install"_L1);
+    m_install->setDefault(true);
     m_update = new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("U&pdate"));
     m_update->setObjectName("update"_L1);
+    m_update->setDefault(true);
     m_update->setToolTip(tr("Updates only this package and what it needs"));
     m_remove = new QPushButton(QIcon::fromTheme(u"list-remove"_s), tr("&Remove"));
     m_remove->setObjectName("remove"_L1);
@@ -78,11 +89,20 @@ DetailsPane::DetailsPane(QWidget *parent)
 
     auto *content = new QVBoxLayout(m_content);
     content->setContentsMargins({});
-    content->addWidget(m_name);
+    auto *names = new QVBoxLayout;
+    names->setSpacing(0);
+    names->addWidget(m_category);
+    names->addWidget(m_name);
+    auto *title = new QHBoxLayout;
+    title->setSpacing(12);
+    title->addWidget(m_icon, 0, Qt::AlignTop);
+    title->addLayout(names, 1);
+    content->addLayout(title);
+    content->addSpacing(4);
     content->addWidget(m_description);
     content->addSpacing(8);
     content->addLayout(form);
-    content->addSpacing(8);
+    content->addSpacing(12);
     content->addWidget(m_install);
     content->addWidget(m_update);
     content->addWidget(m_remove);
@@ -90,6 +110,7 @@ DetailsPane::DetailsPane(QWidget *parent)
     content->addStretch();
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(16, 16, 16, 12);
     layout->addWidget(m_hint, 1);
     layout->addWidget(m_content, 1);
     m_content->hide();
@@ -104,7 +125,9 @@ DetailsPane::DetailsPane(QWidget *parent)
 QLabel *DetailsPane::addField(QFormLayout *form, const QString &label, const QString &name)
 {
     QLabel *field = plainLabel(name);
-    form->addRow(label, field);
+    auto *title = new QLabel(label);
+    title->setForegroundRole(QPalette::PlaceholderText);
+    form->addRow(title, field);
     return field;
 }
 
@@ -128,7 +151,13 @@ void DetailsPane::show(const Package &package)
         if (origin == "source"_L1) return u"%1 (src)"_s.arg(version);
         return origin.isEmpty() ? version : u"%1 (%2)"_s.arg(version, originName(origin));
     };
-    m_name->setText(package.name);
+    // "category/name" on Gentoo. Programs often have an icon with their name.
+    const qsizetype slash = package.name.indexOf(u'/');
+    const QString name = package.name.mid(slash + 1);
+    m_category->setText(package.name.left(qMax(slash, 0)));
+    m_category->setVisible(slash > 0);
+    m_name->setText(name);
+    m_icon->setPixmap(QIcon::fromTheme(name, QIcon::fromTheme(u"package-x-generic"_s)).pixmap(QSize(48, 48), devicePixelRatio()));
     m_description->setText(package.description);
     m_installed->setText(package.installed.isEmpty() ? tr("no")
                                                      : withOrigin(package.installed.join(", "_L1), package.installedFrom));

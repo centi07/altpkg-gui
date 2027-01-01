@@ -43,6 +43,8 @@ private:
     Package m_package;
     QWidget *m_content;
     QLabel *m_hint;
+    QLabel *m_icon;
+    QLabel *m_category;
     QLabel *m_name;
     QLabel *m_description;
     QLabel *m_installed;

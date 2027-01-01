@@ -1,9 +1,11 @@
 #include "cleaningpage.h"
 
+#include "panel.h"
 #include "settings.h"
 
 #include <QCheckBox>
-#include <QGroupBox>
+#include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
@@ -21,23 +23,38 @@ CleaningPage::CleaningPage(QWidget *parent)
     m_purge->setObjectName("purge"_L1);
 
     auto *layout = new QVBoxLayout(this);
-    const auto section = [layout](const QString &title, const QString &text, const QList<QWidget *> &widgets) {
-        auto *box = new QGroupBox(title);
-        auto *content = new QVBoxLayout(box);
+    layout->setSpacing(12);
+    const auto section = [this, layout](const QString &icon, const QString &title, const QString &text, QWidget *option, QWidget *button) {
+        auto *box = new Panel;
+        auto *image = new QLabel;
+        image->setPixmap(QIcon::fromTheme(icon).pixmap(QSize(48, 48), devicePixelRatio()));
+        auto *heading = new QLabel(title);
+        QFont font = heading->font();
+        font.setBold(true);
+        font.setPointSizeF(font.pointSizeF() * 1.15);
+        heading->setFont(font);
         auto *label = new QLabel(text);
         label->setWordWrap(true);
-        content->addWidget(label);
-        for (QWidget *widget : widgets) content->addWidget(widget, 0, Qt::AlignLeft);
+        auto *texts = new QVBoxLayout;
+        texts->addWidget(heading);
+        texts->addWidget(label);
+        if (option) texts->addWidget(option, 0, Qt::AlignLeading);
+        auto *line = new QHBoxLayout(box);
+        line->setContentsMargins(16, 16, 16, 16);
+        line->setSpacing(16);
+        line->addWidget(image, 0, Qt::AlignTop);
+        line->addLayout(texts, 1);
+        line->addWidget(button, 0, Qt::AlignVCenter);
         layout->addWidget(box);
     };
-    section(tr("Downloaded files"),
+    section(u"folder-download"_s, tr("Downloaded files"),
             tr("Deletes downloaded packages and sources that are no longer needed, and files left over from "
                "building. Shows a list and asks before deleting."),
-            {m_kernels, m_clean});
-    section(tr("Unneeded packages"),
+            m_kernels, m_clean);
+    section(u"package-x-generic"_s, tr("Unneeded packages"),
             tr("Removes packages that were installed as dependencies and that nothing needs any more. Check the "
                "list before you agree."),
-            {m_purge});
+            nullptr, m_purge);
     layout->addStretch();
 
     connect(m_clean, &QPushButton::clicked, this, [this] {

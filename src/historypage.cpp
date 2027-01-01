@@ -1,8 +1,11 @@
 #include "historypage.h"
 
+#include "checkdelegate.h"
+
 #include "package.h"
 
 #include <QDateTime>
+#include <QHeaderView>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QJsonArray>
@@ -57,22 +60,19 @@ HistoryPage::HistoryPage(QWidget *parent)
     m_input->setPlaceholderText(tr("Filter by package…"));
     m_list->setObjectName("historyList"_L1);
     m_list->setHeaderLabels({tr("Date"), tr("Package"), tr("Action"), tr("Version"), tr("Origin"), tr("Time")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
+    CheckDelegate::setUpList(m_list, Name, {Date, Action, Origin, Duration});  // the version is below the name
     m_list->setSortingEnabled(true);
     m_list->sortByColumn(Date, Qt::DescendingOrder);
     m_list->headerItem()->setToolTip(Duration, tr("If several packages are built at once, their times overlap"));
-    m_list->setColumnWidth(Date, 140);
-    m_list->setColumnWidth(Name, 260);
-    m_list->setColumnWidth(Action, 130);
-    m_list->setColumnWidth(Version, 200);
-    m_list->setColumnWidth(Origin, 85);
+    for (const auto &[column, width] : {std::pair(Date, 145), std::pair(Action, 175), std::pair(Origin, 90), std::pair(Duration, 110)}) {
+        m_list->setColumnWidth(column, qMax(m_list->header()->sectionSizeHint(column) + 8, width));
+    }
     m_status->setObjectName("status"_L1);
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
 
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 12, 12, 12);
     layout->addWidget(m_input);
     layout->addWidget(m_list, 1);
     layout->addWidget(m_status);
@@ -97,6 +97,8 @@ void HistoryPage::setPackage(const QString &name)
     m_input->hide();
     m_list->clear();
     m_list->setColumnHidden(Name, true);
+    m_list->setColumnHidden(Version, false);
+    m_list->header()->setSectionResizeMode(Version, QHeaderView::Stretch);
     m_status->clear();
 }
 
@@ -128,6 +130,7 @@ void HistoryPage::showHistory(const QJsonArray &history)
             replaced.isEmpty() || replaced == version ? version : replaced + u" → "_s + version,
             originName(entry["source"_L1].toString())});
         item->setData(Date, SortRole, time);
+        item->setData(Name, CheckDelegate::DescriptionRole, item->text(Version));
         const QJsonValue seconds = entry["seconds"_L1];
         item->setData(Duration, SortRole, seconds.toInteger(-1));
         item->setTextAlignment(Duration, Qt::AlignRight | Qt::AlignVCenter);

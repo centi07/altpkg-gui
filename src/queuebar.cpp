@@ -13,7 +13,7 @@
 using namespace Qt::StringLiterals;
 
 QueueBar::QueueBar(QWidget *parent)
-    : QWidget(parent), m_toggle(new QToolButton), m_text(new QLabel), m_list(new QListWidget), m_cancel(new QPushButton(tr("&Cancel"))),
+    : Panel({}, parent), m_toggle(new QToolButton), m_text(new QLabel), m_list(new QListWidget), m_cancel(new QPushButton(tr("&Cancel"))),
       m_apply(new QPushButton(tr("&Apply")))
 {
     m_toggle->setObjectName("showQueue"_L1);
@@ -25,7 +25,7 @@ QueueBar::QueueBar(QWidget *parent)
     m_text->setObjectName("queueText"_L1);
     m_text->setTextFormat(Qt::PlainText);
     m_list->setObjectName("queue"_L1);
-    m_list->setMaximumHeight(140);
+    m_list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_list->setItemDelegate(new CheckDelegate(m_list));
     m_list->setToolTip(tr("Uncheck a package to take it out of the queue"));
     m_cancel->setObjectName("cancelQueue"_L1);
@@ -41,6 +41,8 @@ QueueBar::QueueBar(QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(m_list);
     layout->addLayout(line);
+    setOuterMargins({12, 0, 12, 12});
+    m_apply->setDefault(true);
 
     connect(m_toggle, &QToolButton::toggled, this, &QueueBar::update);
     connect(m_cancel, &QPushButton::clicked, this, &QueueBar::cancelled);
@@ -85,17 +87,17 @@ void QueueBar::setChecking(bool checking)
 
 void QueueBar::update()
 {
-    const bool isEmpty = m_installs.isEmpty() && m_removals.isEmpty();
     QStringList parts;
     if (!m_installs.isEmpty()) parts.append(tr("To install: %1").arg(m_installs.size()));
     if (!m_removals.isEmpty()) parts.append(tr("To remove: %1").arg(m_removals.size()));
     m_text->setText(m_checking ? tr("Looking for dependencies…")
-                    : isEmpty  ? tr("Check the packages to install or remove.")
-                              : parts.join(u" · "_s));
+                               : parts.join(u" · "_s));
     m_toggle->setArrowType(m_toggle->isChecked() ? Qt::DownArrow : Qt::UpArrow);
-    m_toggle->setEnabled(!isEmpty);
-    m_list->setVisible(m_toggle->isChecked() && !isEmpty);
+    m_toggle->setEnabled(!isEmpty());
+    // As high as the packages in it, up to five
+    m_list->setFixedHeight(qBound(1, m_list->count(), 5) * qMax(m_list->sizeHintForRow(0), 20) + 2 * m_list->frameWidth() + 8);
+    m_list->setVisible(m_toggle->isChecked() && !isEmpty());
     m_list->setEnabled(!m_busy);
-    m_cancel->setEnabled(!m_busy && !isEmpty);
-    m_apply->setEnabled(!m_busy && !isEmpty);
+    m_cancel->setEnabled(!m_busy && !isEmpty());
+    m_apply->setEnabled(!m_busy && !isEmpty());
 }

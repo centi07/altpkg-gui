@@ -1,11 +1,14 @@
 #include "securitypage.h"
 
+#include "checkdelegate.h"
+#include "emptystate.h"
+#include "splitter.h"
+
 #include <QHBoxLayout>
 #include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
 #include <QSet>
-#include <QSplitter>
 #include <QTextBrowser>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -33,15 +36,12 @@ static QString severityText(const QString &severity)
 }
 
 SecurityPage::SecurityPage(QWidget *parent)
-    : QWidget(parent), m_list(new QTreeWidget), m_text(new QTextBrowser), m_status(new QLabel),
+    : QWidget(parent), m_list(new QTreeWidget), m_text(new QTextBrowser), m_status(new QLabel), m_empty(new EmptyState(u"security-high"_s)),
       m_update(new QPushButton(QIcon::fromTheme(u"system-software-update"_s), tr("&Install fixed versions…")))
 {
     m_list->setObjectName("advisories"_L1);
     m_list->setHeaderLabels({tr("Severity"), tr("Problem")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Severity, 90);
+    CheckDelegate::setUpList(m_list, Title);
     m_text->setObjectName("advisoryText"_L1);
     m_text->setOpenExternalLinks(true);
     m_status->setObjectName("status"_L1);
@@ -52,8 +52,10 @@ SecurityPage::SecurityPage(QWidget *parent)
     auto *note = new QLabel(tr("From the security advisories (GLSA) of Gentoo that you have since the last synchronization. Gentoo "
                                "does not write one for every problem, and not for packages from overlays."));
     note->setWordWrap(true);
+    note->setForegroundRole(QPalette::PlaceholderText);
+    m_update->setDefault(true);
 
-    auto *splitter = new QSplitter;
+    auto *splitter = m_splitter = new Splitter;
     splitter->addWidget(m_list);
     splitter->addWidget(m_text);
     splitter->setStretchFactor(1, 1);
@@ -65,6 +67,7 @@ SecurityPage::SecurityPage(QWidget *parent)
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(note);
     layout->addWidget(splitter, 1);
+    layout->addWidget(m_empty, 1);
     layout->addLayout(buttons);
 
     connect(m_list, &QTreeWidget::itemSelectionChanged, this, &SecurityPage::showSelected);
@@ -75,15 +78,27 @@ SecurityPage::SecurityPage(QWidget *parent)
     connect(&m_altpkg, &Altpkg::finished, this, &SecurityPage::showAdvisories);
     connect(&m_altpkg, &Altpkg::failed, this, [this](const QString &message) {
         showAdvisories({});
-        m_status->setText(message);
+        setStatus(message);
     });
     setBusy(false);
 }
 
 void SecurityPage::reload()
 {
-    m_status->setText(tr("Checking the installed packages…"));
+    setStatus(tr("Checking the installed packages…"));
     m_altpkg.query({u"security"_s});
+}
+
+// Below the list, or in the middle if there is nothing to show
+void SecurityPage::setStatus(const QString &text)
+{
+    const bool isEmpty = m_list->topLevelItemCount() == 0;
+    m_status->setText(text);
+    m_empty->setText(text);
+    m_empty->setVisible(isEmpty);
+    m_splitter->setVisible(!isEmpty);
+    m_update->setVisible(!isEmpty);
+    m_status->setVisible(!isEmpty);
 }
 
 void SecurityPage::cancel()
@@ -137,13 +152,18 @@ void SecurityPage::showAdvisories(const QJsonArray &advisories)
         item->setData(Severity, IndexRole, i);
         item->setData(Severity, IdRole, id);
         item->setToolTip(Title, title.toHtmlEscaped());
+        QStringList about{item->text(Severity)};
+        for (const QJsonValue &package : advisory["packages"_L1].toArray()) about.append(package["name"_L1].toString());
+        about.removeDuplicates();
+        item->setData(Title, CheckDelegate::DescriptionRole, about.join(u" · "_s));
+        item->setIcon(Title, QIcon::fromTheme(rank(advisory["severity"_L1].toString()) == 3 ? u"dialog-error"_s : u"dialog-warning"_s));
         if (id == selected) m_list->setCurrentItem(item);
     }
     if (m_list->selectedItems().isEmpty() && m_list->topLevelItemCount() > 0) m_list->setCurrentItem(m_list->topLevelItem(0));
     m_list->blockSignals(false);
     showSelected();
     setBusy(m_busy);
-    m_status->setText(packages.isEmpty() ? tr("No advisory is about the versions you have installed.")
+    setStatus(packages.isEmpty() ? tr("No advisory is about the versions you have installed.")
                                          : tr("Affected packages: %1").arg(packages.size()));
     emit loaded(int(packages.size()));
 }

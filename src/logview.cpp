@@ -1,6 +1,9 @@
 #include "logview.h"
 
+#include "checkdelegate.h"
 #include "commandlog.h"
+#include "emptystate.h"
+#include "splitter.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -11,7 +14,6 @@
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QPushButton>
-#include <QSplitter>
 #include <QStyle>
 #include <QTextBlock>
 #include <QTreeWidget>
@@ -24,18 +26,15 @@ static constexpr int IndexRole = Qt::UserRole;
 
 LogView::LogView(bool severities, QWidget *parent)
     : QWidget(parent), m_input(new QLineEdit), m_problems(new QCheckBox(tr("Only &warnings and errors"))),
-      m_list(new QTreeWidget), m_text(new QPlainTextEdit), m_status(new QLabel),
+      m_list(new QTreeWidget), m_text(new QPlainTextEdit), m_status(new QLabel), m_empty(new EmptyState(u"text-x-generic"_s)),
       m_copy(new QPushButton(QIcon::fromTheme(u"edit-copy"_s), tr("&Copy text")))
 {
     m_input->setClearButtonEnabled(true);
     m_input->setPlaceholderText(tr("Filter…"));
     m_problems->setVisible(severities);
     m_list->setHeaderLabels({tr("Date"), tr("Name"), tr("State")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Date, 135);
-    m_list->setColumnWidth(Title, 220);
+    CheckDelegate::setUpList(m_list, Title);
+    m_text->setProperty("_breeze_force_frame", true);
     m_text->setReadOnly(true);
     m_text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
     m_status->setObjectName("status"_L1);
@@ -45,18 +44,20 @@ LogView::LogView(bool severities, QWidget *parent)
     auto *top = new QHBoxLayout;
     top->addWidget(m_input, 1);
     top->addWidget(m_problems);
-    auto *splitter = new QSplitter;
+    auto *splitter = m_splitter = new Splitter;
     splitter->addWidget(m_list);
     splitter->addWidget(m_text);
     splitter->setStretchFactor(1, 1);
     splitter->setChildrenCollapsible(false);
-    splitter->setSizes({460, 640});
+    splitter->setSizes({340, 740});
     auto *bottom = new QHBoxLayout;
     bottom->addWidget(m_status, 1);
     bottom->addWidget(m_copy);
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(12, 12, 12, 12);
     layout->addLayout(top);
     layout->addWidget(splitter, 1);
+    layout->addWidget(m_empty, 1);
     layout->addLayout(bottom);
 
     connect(m_input, &QLineEdit::textChanged, this, &LogView::filter);
@@ -78,8 +79,9 @@ void LogView::setEntries(const QList<LogEntry> &entries, const QString &nothing)
         auto *item = new QTreeWidgetItem(m_list, {entry.date, entry.title, entry.state});
         item->setData(Date, IndexRole, i);
         item->setToolTip(Title, entry.title.toHtmlEscaped());
+        item->setData(Title, CheckDelegate::DescriptionRole, entry.state.isEmpty() ? entry.date : entry.date + u" · "_s + entry.state);
         if (entry.severity != LogEntry::Normal) {
-            item->setIcon(State, style()->standardIcon(entry.severity == LogEntry::Error ? QStyle::SP_MessageBoxCritical
+            item->setIcon(Title, style()->standardIcon(entry.severity == LogEntry::Error ? QStyle::SP_MessageBoxCritical
                                                                                        : QStyle::SP_MessageBoxWarning));
         }
         if (entry.id == m_shown) current = item;
@@ -93,7 +95,13 @@ void LogView::setEntries(const QList<LogEntry> &entries, const QString &nothing)
 
 void LogView::setStatus(const QString &text)
 {
+    const bool isEmpty = m_entries.isEmpty();
     m_status->setText(text);
+    m_status->setVisible(!isEmpty);
+    m_empty->setText(text);
+    m_empty->setVisible(isEmpty);
+    m_splitter->setVisible(!isEmpty);
+    m_copy->setVisible(!isEmpty);
 }
 
 void LogView::selectNewest()
@@ -114,7 +122,7 @@ void LogView::filter()
         item->setHidden(!match);
         shown += match;
     }
-    m_status->setText(m_entries.isEmpty()          ? m_nothing
+    setStatus(m_entries.isEmpty()          ? m_nothing
                       : shown == m_entries.size() ? tr("Entries: %1").arg(shown)
                                                   : tr("Entries: %1 of %2").arg(shown).arg(m_entries.size()));
 }

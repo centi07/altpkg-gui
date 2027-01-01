@@ -4,6 +4,7 @@
 #include "package.h"
 #include "securitypage.h"
 #include "settings.h"
+#include "sidebar.h"
 #include "trayicon.h"
 
 #include <qtermwidget.h>
@@ -32,7 +33,6 @@
 #include <QSpinBox>
 #include <QSignalSpy>
 #include <QStackedWidget>
-#include <QTabBar>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -85,7 +85,7 @@ private:
     void showPage(const QString &name)
     {
         const int index = m_window->findChild<QStackedWidget *>(u"pages"_s)->indexOf(m_window->findChild<QWidget *>(name));
-        if (index >= 0) return m_window->findChild<QTabBar *>(u"tabs"_s)->setCurrentIndex(index);
+        if (index >= 0) return m_window->findChild<SideBar *>(u"tabs"_s)->setCurrentIndex(index);
         QAction *open = action(name == "overlayPage"_L1 ? u"openOverlays"_s : name == "newsPage"_L1 ? u"openNews"_s : u"openSettings"_s);
         QTRY_VERIFY(open->isVisible());  // once the distribution is known
         open->trigger();
@@ -106,14 +106,13 @@ private:
         QMap<QString, int> counts;
         for (int y = rect.top(); y <= rect.bottom(); y++) {
             for (int x = rect.left(); x < rect.left() + 30; x++) {
+                // Boxes that are not checked are darker, so only the hue counts
                 const QColor color = image.pixelColor(x, y);
-                // Near enough: the edges are blended with the background
-                const auto isLike = [&](int red, int green, int blue) {
-                    return qAbs(color.red() - red) + qAbs(color.green() - green) + qAbs(color.blue() - blue) < 60;
-                };
-                if (isLike(0x38, 0x8e, 0x3c)) counts[u"green"_s]++;
-                if (isLike(0x19, 0x76, 0xd2)) counts[u"blue"_s]++;
-                if (isLike(0xd3, 0x2f, 0x2f)) counts[u"red"_s]++;
+                if (color.hsvSaturation() < 90 || color.value() < 60) continue;
+                const int hue = color.hsvHue();
+                if (qAbs(hue - 123) < 15) counts[u"green"_s]++;
+                if (qAbs(hue - 210) < 12) counts[u"blue"_s]++;
+                if (hue < 12 || hue > 345) counts[u"red"_s]++;
             }
         }
         QStringList found;
@@ -237,15 +236,16 @@ private slots:
         QVERIFY(!m_window->findChild<QLabel *>(u"name"_s)->isVisible());
         table()->selectRow(0);
         QVERIFY(m_window->findChild<QLabel *>(u"name"_s)->isVisible());
-        QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
+        QCOMPARE(detail(u"name"_s), u"bash"_s);
+        QCOMPARE(detail(u"packageCategory"_s), u"app-shells"_s);
         QCOMPARE(detail(u"installed"_s), u"5.3 (src)"_s);
         QCOMPARE(detail(u"available"_s), u"5.3 (bin)"_s);
         QCOMPARE(m_window->findChild<QLabel *>(u"description"_s)->textFormat(), Qt::PlainText);
-        QCOMPARE(detail(u"homepage"_s).remove(u'\u200B'), u"<a href=\"https://e.org/?a&amp;b\">https://e.org/?a&amp;b</a>"_s);
+        QCOMPARE(detail(u"homepage"_s).remove(u'\u200B'), u"<a href=\"https://e.org/?a&amp;b\">e.org/?a&amp;b</a>"_s);
         table()->selectRow(1);
         QCOMPARE(detail(u"homepage"_s), u"javascript:alert(1)"_s);  // not a link
         type(u"bash"_s);  // hides the selected package, so Qt selects the next one
-        QCOMPARE(detail(u"name"_s), u"app-shells/bash"_s);
+        QCOMPARE(detail(u"name"_s), u"bash"_s);
         type(u"nope"_s);
         QVERIFY(!m_window->findChild<QLabel *>(u"name"_s)->isVisible());
     }
@@ -258,7 +258,7 @@ private slots:
         QTest::keyClick(m_window.get(), Qt::Key_F5);
         QTRY_COMPARE(log().count(u"list --json"_s), 2);
         QTRY_COMPARE(status(), u"Packages: 2"_s);
-        QCOMPARE(detail(u"name"_s), u"dev-lang/python"_s);
+        QCOMPARE(detail(u"name"_s), u"python"_s);
         QCOMPARE(table()->selectionModel()->selectedRows().value(0).row(), 1);
     }
 
@@ -380,20 +380,20 @@ private slots:
     void updates()
     {
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+        const auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
+        QTRY_COMPARE(tabs->tabNumber(2), u"2"_s);
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
         QCOMPARE(cell(0, 2), u"2"_s);
         click(u"upgrade"_s);
         QCOMPARE(terminalStatus(), u"Running: altpkg upgrade"_s);
         QVERIFY(!button(u"upgrade"_s)->isEnabled() && !action(u"check"_s)->isEnabled() && !action(u"sync"_s)->isEnabled());
         answer(u"y\r"_s);
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
+        QTRY_COMPARE(tabs->tabNumber(2), QString());
         QVERIFY(status().startsWith(u"No updates."_s));
         QVERIFY(button(u"upgrade"_s)->isEnabled());
         action(u"sync"_s)->trigger();
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg update"_s);
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+        QTRY_COMPARE(tabs->tabNumber(2), u"2"_s);
     }
 
     void closeAtOnce()
@@ -409,21 +409,21 @@ private slots:
     {
         qputenv("FAKE_DELAY", "0.5");
         open(u"updatesPage"_s);
-        const auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
+        const auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
         const auto *progress = m_page->findChild<QWidget *>(u"progress"_s);
         // Not the same as no updates
         QVERIFY2(progress->isVisible() && status().startsWith(u"Checking"_s), qPrintable(status()));
         QVERIFY(!action(u"check"_s)->isEnabled() && action(u"sync"_s)->isEnabled());
-        QCOMPARE(tabs->tabText(2), u"&Updates"_s);
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates (2)"_s);
+        QCOMPARE(tabs->tabNumber(2), QString());
+        QTRY_COMPARE(tabs->tabNumber(2), u"2"_s);
         QVERIFY(!progress->isVisible());
         QFile up(m_dir.filePath(u"state.up"_s));  // changed in another terminal
         QVERIFY(up.open(QIODevice::WriteOnly));
         up.close();
         action(u"check"_s)->trigger();
         QVERIFY(progress->isVisible() && !action(u"check"_s)->isEnabled());
-        QCOMPARE(tabs->tabText(2), u"&Updates (2)"_s);  // the last known number
-        QTRY_COMPARE(tabs->tabText(2), u"&Updates"_s);
+        QCOMPARE(tabs->tabNumber(2), u"2"_s);  // the last known number
+        QTRY_COMPARE(tabs->tabNumber(2), QString());
         qunsetenv("FAKE_DELAY");
         QVERIFY(action(u"check"_s)->isEnabled());
         QVERIFY(!m_window->findChild<QTermWidget *>() && !log().contains(u"update"_s));
@@ -438,8 +438,8 @@ private slots:
     void menu()
     {
         open();
-        auto *dots = button(u"menu"_s);
-        QCOMPARE(dots->mapTo(m_window.get(), QPoint(dots->width(), 0)), QPoint(m_window->width(), 0));
+        const auto *side = m_window->findChild<SideBar *>(u"tabs"_s);
+        QVERIFY(button(u"menu"_s)->y() > side->height() / 2);  // at the bottom
         QTRY_VERIFY(action(u"openOverlays"_s)->isVisible());
         click(u"menu"_s);
         auto *menu = m_window->findChild<QMenu *>();
@@ -456,7 +456,7 @@ private slots:
             QTest::keyClick(window, Qt::Key_Escape);
             QVERIFY(!window->isVisible() && m_window->isVisible());
         }
-        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
+        auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
         m_window->activateWindow();
         QTRY_COMPARE(QApplication::activeWindow(), m_window.get());
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
@@ -525,7 +525,7 @@ private slots:
         qputenv("FAKE_HELD", "1");
         open(u"updatesPage"_s);
         QTRY_COMPARE(table()->model()->rowCount(), 4);
-        QCOMPARE(m_window->findChild<QTabBar *>(u"tabs"_s)->tabText(2), u"&Updates (2)"_s);
+        QCOMPARE(m_window->findChild<SideBar *>(u"tabs"_s)->tabNumber(2), u"2"_s);
         QCOMPARE(status(), u"Packages: 2 · Held back: 2"_s);
         // At the end in both directions
         QCOMPARE(cell(0, 0), u"sys-libs/glibc"_s);
@@ -1263,7 +1263,7 @@ private slots:
     void testingEntries()
     {
         open();
-        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
+        auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
         const int index = tabs->count() - 3;
         QTRY_VERIFY(tabs->isTabVisible(index));
         QVERIFY(!log().contains(u"testing list --json"_s));  // only when it is needed
@@ -1317,10 +1317,10 @@ private slots:
     {
         open(u"searchPage"_s);
         auto *bar = m_window->findChild<QLabel *>(u"queueText"_s);
-        QTRY_VERIFY(m_window->findChild<QTabBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
+        QTRY_VERIFY(m_window->findChild<SideBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
         type(u"multi-b"_s);
         QTRY_COMPARE(cell(1, 0), u"x/multi-b"_s);
-        QVERIFY(bar->isVisible() && !button(u"applyQueue"_s)->isEnabled() && !button(u"cancelQueue"_s)->isEnabled());
+        QVERIFY(!bar->isVisible());  // nothing is in it
         QVERIFY(!check(u"x/old-b"_s) && !check(u"x/masked-b"_s));
         QVERIFY(check(u"x/multi-b"_s));
         QVERIFY(button(u"applyQueue"_s)->isEnabled());
@@ -1330,7 +1330,7 @@ private slots:
         QVERIFY(check(u"x/multi-a"_s));
         QCOMPARE(bar->text(), u"To install: 2"_s);
         click(u"cancelQueue"_s);
-        QVERIFY(bar->text().startsWith("Check"_L1));
+        QVERIFY(!bar->isVisible());
         QCOMPARE(table()->model()->index(1, 0).data(Qt::CheckStateRole).toInt(), int(Qt::Unchecked));
         QVERIFY(check(u"x/multi-a"_s));
         type(u"multi-b"_s);
@@ -1366,14 +1366,14 @@ private slots:
         click(u"acceptPlan"_s);  // emerge does not ask again
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a x/multi-b"_s);
         QCOMPARE(log().count(u"install --yes x/multi-a x/multi-b"_s), 1);
-        QTRY_VERIFY(bar->text().startsWith("Check"_L1));
+        QTRY_VERIFY(!bar->isVisible());
     }
 
     void namesAreVisible()
     {
         open();
         QTRY_COMPARE(table()->model()->rowCount(), 2);
-        QTRY_VERIFY(m_window->findChild<QWidget *>(u"queueBar"_s)->isVisible());
+        QTRY_VERIFY(m_window->findChild<SideBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
         AlternateStyle style;
         table()->setStyle(&style);
         table()->viewport()->setStyle(&style);
@@ -1405,7 +1405,7 @@ private slots:
         QTableView *installed = table();
         showPage(u"searchPage"_s);
         m_page = m_window->findChild<QWidget *>(u"searchPage"_s);
-        QTRY_VERIFY(m_window->findChild<QWidget *>(u"queueBar"_s)->isVisible());
+        QTRY_VERIFY(m_window->findChild<SideBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
         type(u"bash"_s);
         QTRY_COMPARE(table()->model()->rowCount(), 1);
         const auto state = [](QTableView *view) { return view->model()->index(0, 0).data(Qt::CheckStateRole).toInt(); };
@@ -1448,7 +1448,7 @@ private slots:
         click(u"acceptPlan"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg remove app-shells/bash"_s);
         QCOMPARE(log().count(u"remove app-shells/bash -- --ask=n"_s), 1);
-        QTRY_VERIFY(text().startsWith("Check"_L1));
+        QTRY_VERIFY(text().isEmpty());
     }
 
     void queue()
@@ -1456,9 +1456,11 @@ private slots:
         open();
         auto *bar = m_window->findChild<QWidget *>(u"queueBar"_s);
         const auto text = [this] { return detail(u"queueText"_s); };
-        QTRY_VERIFY(bar->isVisible());
+        QTRY_VERIFY(m_window->findChild<SideBar *>(u"tabs"_s)->isTabVisible(4));  // it is Gentoo
         QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QVERIFY(!bar->isVisible());
         QVERIFY(check(u"app-shells/bash"_s) && check(u"dev-lang/python"_s));
+        QVERIFY(bar->isVisible());
         QCOMPARE(text(), u"To remove: 2"_s);
         type(u"python"_s);  // the filter does not change the queue
         QCOMPARE(text(), u"To remove: 2"_s);
@@ -1536,7 +1538,7 @@ private slots:
         QTRY_COMPARE(terminalStatus(), u"Removing 1 of 2: app-shells/bash-5.3"_s);
         m_window->findChild<QTermWidget *>()->sendText(u"\r"_s);
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a, altpkg remove app-shells/bash"_s);
-        QTRY_VERIFY(text().startsWith("Check"_L1));
+        QTRY_VERIFY(text().isEmpty());
         QVERIFY(!list->isVisible() && !button(u"applyQueue"_s)->isEnabled());
 
         // Only a removal
@@ -1553,7 +1555,7 @@ private slots:
     void useFlags()
     {
         openTool();
-        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
+        auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
         QTRY_VERIFY(tabs->isTabVisible(tabs->count() - 2));
         const auto dialog = [this] { return m_window->findChild<QMessageBox *>(u"testingDialog"_s); };
         qputenv("FAKE_USE", "1");
@@ -1674,7 +1676,7 @@ private slots:
         QVERIFY(!action(u"openOverlays"_s)->isVisible() && !action(u"openNews"_s)->isVisible());
         QVERIFY(!log().contains(u"news --json"_s));
         // A hidden tab is skipped
-        auto *tabs = m_window->findChild<QTabBar *>(u"tabs"_s);
+        auto *tabs = m_window->findChild<SideBar *>(u"tabs"_s);
         QVERIFY(!tabs->isTabVisible(tabs->count() - 2) && !tabs->isTabVisible(tabs->count() - 3));
         QTest::keyClick(m_window.get(), Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(tabs->currentIndex(), 0);

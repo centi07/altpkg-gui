@@ -4,8 +4,10 @@
 
 #include <QWidget>
 
+class EmptyState;
 class QLabel;
 class QPushButton;
+class QSplitter;
 class QTextBrowser;
 class QTreeWidget;
 
@@ -28,6 +30,7 @@ signals:
 private:
     void showAdvisories(const QJsonArray &advisories);
     void showSelected();
+    void setStatus(const QString &text);
     QStringList fixes() const;
 
     Altpkg m_altpkg;
@@ -35,6 +38,8 @@ private:
     QTreeWidget *m_list;
     QTextBrowser *m_text;
     QLabel *m_status;
+    EmptyState *m_empty;
+    QSplitter *m_splitter;
     QPushButton *m_update;
     bool m_busy = false;
 };

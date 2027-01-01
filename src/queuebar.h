@@ -1,7 +1,7 @@
 #pragma once
 
 #include <QStringList>
-#include <QWidget>
+#include "panel.h"
 
 class QLabel;
 class QListWidget;
@@ -10,12 +10,14 @@ class QToolButton;
 
 // The line at the bottom of the window with the packages that wait to be installed or
 // removed, and the buttons that do it or forget them
-class QueueBar : public QWidget
+class QueueBar : public Panel
 {
     Q_OBJECT
 
 public:
     explicit QueueBar(QWidget *parent = nullptr);
+
+    bool isEmpty() const { return m_installs.isEmpty() && m_removals.isEmpty(); }
 
     void setPackages(const QStringList &installs, const QStringList &removals);
     void setBusy(bool busy);

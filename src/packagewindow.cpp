@@ -1,5 +1,6 @@
 #include "packagewindow.h"
 
+#include "checkdelegate.h"
 #include "flagspage.h"
 #include "historypage.h"
 
@@ -43,19 +44,18 @@ PackageWindow::PackageWindow(QWidget *parent)
     files->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_needed->setObjectName("needed"_L1);
     m_needed->setHeaderLabels({tr("Package"), tr("Version")});
-    m_needed->setRootIsDecorated(false);
-    m_needed->setAlternatingRowColors(true);
-    m_needed->setUniformRowHeights(true);
-    m_needed->setColumnWidth(0, 350);
+    CheckDelegate::setUpList(m_needed, 0);
     m_history->setObjectName("packageHistory"_L1);
 
     auto *filePage = new QWidget;
     auto *fileLayout = new QVBoxLayout(filePage);
+    fileLayout->setContentsMargins(12, 12, 12, 12);
     fileLayout->addWidget(m_input);
     fileLayout->addWidget(files, 1);
     fileLayout->addWidget(m_fileStatus);
     auto *neededPage = new QWidget;
     auto *neededLayout = new QVBoxLayout(neededPage);
+    neededLayout->setContentsMargins(12, 12, 12, 12);
     neededLayout->addWidget(m_needed, 1);
     neededLayout->addWidget(m_neededStatus);
     m_tabs->addTab(m_flags, tr("&USE flags"));
@@ -80,7 +80,8 @@ PackageWindow::PackageWindow(QWidget *parent)
     connect(&m_contents, &Altpkg::failed, m_fileStatus, &QLabel::setText);
     connect(&m_dependents, &Altpkg::finished, this, [this](const QJsonArray &packages) {
         for (const QJsonValue &package : packages) {
-            new QTreeWidgetItem(m_needed, {package["name"_L1].toString(), package["version"_L1].toString()});
+            auto *item = new QTreeWidgetItem(m_needed, {package["name"_L1].toString(), package["version"_L1].toString()});
+            item->setData(0, CheckDelegate::DescriptionRole, item->text(1));
         }
         m_neededStatus->setText(packages.isEmpty() ? tr("No installed package needs it.") : tr("Packages: %1").arg(packages.size()));
     });

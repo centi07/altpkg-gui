@@ -1,6 +1,7 @@
 #include "packagepage.h"
 
 #include "checkdelegate.h"
+#include "emptystate.h"
 #include "settings.h"
 
 #include <QCheckBox>
@@ -14,13 +15,19 @@
 #include <QTableView>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 // A single letter would match almost everything
 static constexpr int MinimumSearchLength = 2;
 
 PackagePage::PackagePage(Mode mode, QWidget *parent)
-    : QWidget(parent), m_mode(mode), m_model(mode == InstalledPackages), m_top(new QHBoxLayout), m_input(new QLineEdit), m_category(new QComboBox), m_table(new QTableView), m_status(new QLabel)
+    : QWidget(parent), m_mode(mode), m_model(mode == InstalledPackages), m_top(new QHBoxLayout), m_input(new QLineEdit),
+      m_category(new QComboBox), m_table(new QTableView), m_status(new QLabel),
+      m_empty(new EmptyState(mode == Search    ? u"edit-find"_s
+                             : mode == Updates ? u"system-software-update"_s
+                                               : u"package-x-generic"_s))
 {
     m_input->setObjectName("input"_L1);
     m_input->setClearButtonEnabled(true);
@@ -42,18 +49,28 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     m_table->sortByColumn(PackageModel::Name, Qt::AscendingOrder);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_table->setAlternatingRowColors(true);
     m_table->setShowGrid(false);
     m_table->setWordWrap(false);
     m_table->setTabKeyNavigation(false);
     m_table->verticalHeader()->hide();
-    m_table->horizontalHeader()->setStretchLastSection(true);
-    m_table->horizontalHeader()->setHighlightSections(false);
-    m_table->setColumnWidth(PackageModel::Name, 250);
-    m_table->setColumnWidth(PackageModel::Installed, 105);
-    m_table->setColumnWidth(PackageModel::Available, 105);
-    m_table->setColumnWidth(PackageModel::Origin, 85);
-    m_table->setColumnWidth(PackageModel::Repository, 105);
+    m_table->verticalHeader()->setSectionResizeMode(QHeaderView::Fixed);
+    m_table->verticalHeader()->setDefaultSectionSize(CheckDelegate::rowHeight(m_table->fontMetrics()));
+    m_table->setMouseTracking(true);  // the check boxes get brighter
+    QHeaderView *header = m_table->horizontalHeader();
+    header->setHighlightSections(false);
+    header->setDefaultAlignment(Qt::AlignLeading | Qt::AlignVCenter);
+    header->setMinimumSectionSize(60);
+    header->setSectionResizeMode(PackageModel::Name, QHeaderView::Stretch);
+    for (const auto column : {PackageModel::Installed, PackageModel::Available, PackageModel::Origin, PackageModel::Repository}) {
+        // Wide enough for the title in every language
+        m_table->setColumnWidth(column, qMax(header->sectionSizeHint(column), column == PackageModel::Origin || column == PackageModel::Repository ? 80 : 100));
+    }
+    m_table->setColumnHidden(PackageModel::Description, true);  // below the name
+    // Nearly always the same. The page of updates and the details have it.
+    m_table->setColumnHidden(PackageModel::Available, mode == InstalledPackages);
+
+    // Instead of an empty table
+    m_empty->setObjectName("empty"_L1);
 
     m_top->addWidget(m_input, 1);
     m_category->setObjectName("category"_L1);
@@ -101,7 +118,8 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
         connect(this, &PackagePage::loading, m_progress, &QWidget::show);
         connect(this, &PackagePage::loaded, m_progress, &QWidget::hide);
     }
-    layout->addWidget(m_table);
+    layout->addWidget(m_table, 1);
+    layout->addWidget(m_empty, 1);
     layout->addWidget(m_status);
 
     m_delay.setSingleShot(true);
@@ -114,11 +132,22 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
             [this](const QJsonArray &result) { showPackages(parsePackages(result)); });
     connect(&m_altpkg, &Altpkg::failed, this, [this](const QString &message) {
         showPackages({});
-        m_status->setText(message);
+        setStatus(message);
     });
     connect(m_table->selectionModel(), &QItemSelectionModel::selectionChanged, this,
             &PackagePage::selectionChanged);
     if (mode == Search) showPrompt();
+}
+
+// Below the table, or in the middle if there is nothing in it
+void PackagePage::setStatus(const QString &text)
+{
+    const bool isEmpty = m_filter.rowCount() == 0;
+    m_status->setText(text);
+    m_status->setVisible(!isEmpty);
+    m_table->setVisible(!isEmpty);
+    m_empty->setVisible(isEmpty);
+    m_empty->setText(text);
 }
 
 void PackagePage::addTool(QWidget *widget)
@@ -171,7 +200,7 @@ void PackagePage::showCategories(bool hasTesting)
 
 void PackagePage::showPrompt()
 {
-    m_status->setText(m_category->isHidden() ? tr("Type at least two characters.")
+    setStatus(m_category->isHidden() ? tr("Type at least two characters.")
                                              : tr("Type at least two characters or choose a category."));
 }
 
@@ -204,7 +233,7 @@ void PackagePage::textChanged()
 
 void PackagePage::showUnchecked()
 {
-    m_status->setText(tr("Updates have not been checked yet."));
+    setStatus(tr("Updates have not been checked yet."));
 }
 
 void PackagePage::reload()
@@ -212,7 +241,7 @@ void PackagePage::reload()
     m_delay.stop();
     if (m_mode != Search) {
         emit loading();
-        m_status->setText(m_mode == Updates ? tr("Checking for updates… This can take up to a minute.") : tr("Loading…"));
+        setStatus(m_mode == Updates ? tr("Checking for updates… This can take up to a minute.") : tr("Loading…"));
         QStringList arguments;
         if (m_mode == Updates) {
             arguments.append(u"--upgradable"_s);
@@ -223,7 +252,7 @@ void PackagePage::reload()
     }
 
     if (!category().isEmpty()) {
-        m_status->setText(tr("Loading…"));
+        setStatus(tr("Loading…"));
         m_altpkg.query({u"category"_s}, {category()});
         return;
     }
@@ -237,7 +266,7 @@ void PackagePage::reload()
     QStringList arguments;
     if (m_descriptions->isChecked()) arguments.append(u"--description"_s);
     arguments.append(text);
-    m_status->setText(tr("Searching…"));
+    setStatus(tr("Searching…"));
     m_altpkg.query({u"search"_s}, arguments);
 }
 
@@ -248,6 +277,10 @@ void PackagePage::showPackages(const QList<Package> &packages)
     const int scrolled = m_table->verticalScrollBar()->value();
     m_model.setPackages(packages);
     m_table->setColumnHidden(PackageModel::Origin, !packages.isEmpty() && !m_model.hasOrigins());
+    // More space for the names if a search finds nothing that is installed
+    m_table->setColumnHidden(PackageModel::Installed, m_mode == Search && std::none_of(packages.begin(), packages.end(), [](const Package &package) {
+        return !package.installed.isEmpty();
+    }));
     showCount();
 
     // Keep the selection if the package is still there
@@ -276,13 +309,13 @@ void PackagePage::showCount()
         shown += !m_model.package(m_filter.mapToSource(m_filter.index(row, 0)).row()).held;
     }
     if (all == 0 && m_mode == Updates) {
-        m_status->setText(tr("No updates. Synchronize the repositories to look for newer versions."));
+        setStatus(tr("No updates. Synchronize the repositories to look for newer versions."));
     } else if (m_filter.rowCount() == 0) {
-        m_status->setText(tr("No packages found."));
+        setStatus(tr("No packages found."));
     } else if (shown == all) {
-        m_status->setText(tr("Packages: %1").arg(all));
+        setStatus(tr("Packages: %1").arg(all));
     } else {
-        m_status->setText(tr("Packages: %1 of %2").arg(shown).arg(all));
+        setStatus(tr("Packages: %1 of %2").arg(shown).arg(all));
     }
-    if (held) m_status->setText(tr("%1 · Held back: %2").arg(m_status->text()).arg(held));
+    if (held) setStatus(tr("%1 · Held back: %2").arg(m_status->text()).arg(held));
 }

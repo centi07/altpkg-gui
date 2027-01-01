@@ -7,6 +7,7 @@
 #include <QTimer>
 #include <QWidget>
 
+class EmptyState;
 class QCheckBox;
 class QComboBox;
 class QHBoxLayout;
@@ -62,6 +63,7 @@ private:
     QString category() const;
     void showPackages(const QList<Package> &packages);
     void showCount();
+    void setStatus(const QString &text);
 
     const Mode m_mode;
     Altpkg m_altpkg;
@@ -76,5 +78,6 @@ private:
     bool m_hasTesting = false;
     QTableView *m_table;
     QLabel *m_status;
+    EmptyState *m_empty;
     QProgressBar *m_progress = nullptr;  // only on the page of updates
 };

@@ -1,11 +1,11 @@
 #include "settingspage.h"
 
+#include "panel.h"
 #include "settings.h"
 
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFormLayout>
-#include <QGroupBox>
 #include <QJsonObject>
 #include <QLabel>
 #include <QPushButton>
@@ -28,6 +28,7 @@ SettingsPage::SettingsPage(QWidget *parent)
     m_revert->setObjectName("revertSettings"_L1);
     m_revert->setToolTip(tr("Discards changes that are not saved"));
     m_save->setObjectName("saveSettings"_L1);
+    m_save->setDefault(true);
     m_save->setToolTip(tr("Writes the files in /etc/altpkg and asks for the password"));
 
     auto *scroll = new QScrollArea;
@@ -55,9 +56,24 @@ SettingsPage::SettingsPage(QWidget *parent)
 void SettingsPage::createFields()
 {
     auto *layout = new QVBoxLayout(m_content);
+    layout->setContentsMargins({});
+    layout->setSpacing(12);
     const auto section = [layout](const QString &title) {
-        auto *box = new QGroupBox(title);
-        auto *form = new QFormLayout(box);
+        auto *box = new Panel;
+        auto *heading = new QLabel(title);
+        QFont font = heading->font();
+        font.setBold(true);
+        font.setPointSizeF(font.pointSizeF() * 1.15);
+        heading->setFont(font);
+        auto *form = new QFormLayout;
+        form->setLabelAlignment(Qt::AlignLeading | Qt::AlignVCenter);
+        form->setHorizontalSpacing(16);
+        form->setVerticalSpacing(8);
+        auto *content = new QVBoxLayout(box);
+        content->setContentsMargins(16, 14, 16, 16);
+        content->setSpacing(12);
+        content->addWidget(heading);
+        content->addLayout(form);
         layout->addWidget(box);
         return form;
     };

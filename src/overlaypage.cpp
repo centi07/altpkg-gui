@@ -1,5 +1,7 @@
 #include "overlaypage.h"
 
+#include "checkdelegate.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDateTime>
@@ -35,13 +37,10 @@ OverlayPage::OverlayPage(QWidget *parent)
     m_input->setPlaceholderText(tr("Filter overlays…"));
     m_list->setObjectName("list"_L1);
     m_list->setHeaderLabels({tr("Name"), tr("Enabled"), tr("Installed"), tr("Last sync"), tr("Homepage")});
-    m_list->setRootIsDecorated(false);
-    m_list->setAlternatingRowColors(true);
-    m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Name, 200);
-    m_list->setColumnWidth(Enabled, 80);
-    m_list->setColumnWidth(Installed, 110);
-    m_list->setColumnWidth(Synced, 150);
+    CheckDelegate::setUpList(m_list, Name, {Enabled, Installed, Synced});
+    for (const Column column : {Enabled, Installed, Synced}) {
+        m_list->setColumnWidth(column, qMax(m_list->header()->sectionSizeHint(column) + 8, column == Synced ? 150 : 90));
+    }
     m_list->headerItem()->setToolTip(Installed, tr("Installed packages that came from the overlay"));
     m_packagesTitle->setObjectName("overlayPackagesTitle"_L1);
     m_packagesTitle->setTextFormat(Qt::PlainText);
@@ -145,6 +144,8 @@ void OverlayPage::showOverlays(const QJsonArray &overlays)
                          synced > 0 ? QDateTime::fromSecsSinceEpoch(synced).toString(u"yyyy-MM-dd HH:mm"_s) : QString(),
                          overlay["homepage"_L1].toString()});
             item->setData(Name, PackagesRole, packages);
+            item->setData(Name, CheckDelegate::DescriptionRole, item->text(Homepage));
+            item->setToolTip(Name, item->text(Homepage).toHtmlEscaped());
             item->setData(Name, EnabledRole, enabled);
             item->setData(Name, OfficialRole, overlay["official"_L1].toBool());
             if (item->text(Name) == selected) item->setSelected(true);
