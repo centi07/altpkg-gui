@@ -1,5 +1,7 @@
 #include "packagemodel.h"
 
+#include "checkdelegate.h"
+
 #include <QGuiApplication>
 #include <QPalette>
 
@@ -13,7 +15,7 @@ void PackageModel::setPackages(const QList<Package> &packages)
     m_packages = packages;
     // Keep the marks of packages that are still there
     QHash<QString, bool> shown;
-    for (const Package &package : packages) shown.insert(package.name, isCheckable(package));
+    for (const Package &package : packages) shown.insert(package.name, isCheckable(package) && !isRemoval(package));
     m_checked.removeIf([&](const auto &mark) { return !shown.value(mark.key(), m_checks == CheckInstalls); });
     endResetModel();
 }
@@ -21,6 +23,19 @@ void PackageModel::setPackages(const QList<Package> &packages)
 void PackageModel::setChecks(Checks checks)
 {
     m_checks = checks;
+    updateChecks();
+}
+
+void PackageModel::setRemovals(PackageModel *removals)
+{
+    m_removals = removals;
+    connect(removals, &QAbstractItemModel::dataChanged, this, &PackageModel::updateChecks);
+    connect(removals, &QAbstractItemModel::modelReset, this, &PackageModel::updateChecks);
+    updateChecks();
+}
+
+void PackageModel::updateChecks()
+{
     if (!m_packages.isEmpty()) emit dataChanged(index(0, Name), index(rowCount() - 1, Name), {Qt::CheckStateRole});
 }
 
@@ -29,7 +44,9 @@ bool PackageModel::isCheckable(const Package &package) const
     switch (m_checks) {
     case NoChecks: return false;
     case CheckUpdates: return !package.held;
-    case CheckInstalls: return package.installed.isEmpty() && !(package.available.isEmpty() && package.testing.isEmpty());
+    case CheckInstalls:
+        if (isRemoval(package)) return true;
+        return package.installed.isEmpty() && !(package.available.isEmpty() && package.testing.isEmpty());
     case CheckRemovals: return !package.installed.isEmpty();
     }
     return false;
@@ -78,7 +95,7 @@ bool PackageModel::hasCheckedTesting() const
 void PackageModel::uncheck(const QStringList &names)
 {
     for (const QString &name : names) m_checked.remove(name);
-    if (!m_packages.isEmpty()) emit dataChanged(index(0, Name), index(rowCount() - 1, Name), {Qt::CheckStateRole});
+    updateChecks();
 }
 
 bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int role)
@@ -86,6 +103,12 @@ bool PackageModel::setData(const QModelIndex &index, const QVariant &value, int 
     if (!index.isValid() || index.column() != Name || role != Qt::CheckStateRole) return false;
     const Package &package = m_packages.at(index.row());
     if (!isCheckable(package)) return false;
+    if (isRemoval(package)) {
+        for (int row = 0; row < m_removals->rowCount(); row++) {
+            if (m_removals->package(row).name == package.name) return m_removals->setData(m_removals->index(row, Name), value, role);
+        }
+        return false;
+    }
     if (value.toInt() == Qt::Checked) {
         m_checked.insert(package.name, !package.testing.isEmpty());
     } else {
@@ -123,8 +146,12 @@ QVariant PackageModel::data(const QModelIndex &index, int role) const
         }
     }
     if (role == Qt::ToolTipRole && index.column() == Description) return package.description.toHtmlEscaped();
+    if (role == Qt::ToolTipRole && index.column() == Name && m_checks != CheckUpdates && isCheckable(package)) {
+        return m_checks == CheckRemovals || isRemoval(package) ? tr("Check it to remove it") : tr("Check it to install it");
+    }
+    if (role == CheckDelegate::RemovalRole) return m_checks == CheckRemovals || isRemoval(package);
     if (role == Qt::CheckStateRole && index.column() == Name && isCheckable(package)) {
-        return m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
+        return (isRemoval(package) ? m_removals : this)->m_checked.contains(package.name) ? Qt::Checked : Qt::Unchecked;
     }
     if (role != Qt::DisplayRole) return {};
     switch (index.column()) {

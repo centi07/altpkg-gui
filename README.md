@@ -10,7 +10,8 @@ is finished.
 - **Installed**: all installed packages, filtered as you type. On Gentoo you can check
   several packages to remove them together.
 - **Search**: packages from the repositories. On Gentoo you can check several packages,
-  also in different searches, and install them together.
+  also in different searches, to install them together, or to remove those that are
+  installed, which have a red check box.
 - **Queue** (Gentoo): the packages you checked on these two pages wait at the bottom of the
   window. **Apply** shows everything that would be installed, with the dependencies, and
   what would be removed, and asks once for all of it. **Cancel** empties the queue.

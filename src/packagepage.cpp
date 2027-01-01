@@ -1,5 +1,6 @@
 #include "packagepage.h"
 
+#include "checkdelegate.h"
 #include "settings.h"
 
 #include <QCheckBox>
@@ -36,6 +37,7 @@ PackagePage::PackagePage(Mode mode, QWidget *parent)
     connect(&m_model, &QAbstractItemModel::modelReset, this, &PackagePage::checkedChanged);
     m_filter.setSourceModel(&m_model);
     m_table->setModel(&m_filter);
+    m_table->setItemDelegateForColumn(PackageModel::Name, new CheckDelegate(m_table));
     m_table->setSortingEnabled(true);
     m_table->sortByColumn(PackageModel::Name, Qt::AscendingOrder);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -124,8 +126,9 @@ void PackagePage::addTool(QWidget *widget)
     m_top->addWidget(widget);
 }
 
-void PackagePage::enableChecks()
+void PackagePage::enableChecks(PackagePage *installed)
 {
+    if (installed) m_model.setRemovals(&installed->m_model);
     m_model.setChecks(m_mode == Search ? PackageModel::CheckInstalls : PackageModel::CheckRemovals);
 }
 

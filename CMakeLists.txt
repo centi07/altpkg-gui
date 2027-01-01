@@ -18,6 +18,7 @@ add_compile_definitions(QT_NO_CAST_FROM_ASCII)
 # Everything except main(), shared with the tests
 add_library(gui STATIC
     src/altpkg.cpp src/altpkg.h
+    src/checkdelegate.cpp src/checkdelegate.h
     src/cleaningpage.cpp src/cleaningpage.h
     src/detailspane.cpp src/detailspane.h
     src/mainwindow.cpp src/mainwindow.h

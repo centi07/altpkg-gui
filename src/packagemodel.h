@@ -20,6 +20,9 @@ public:
     // installed, or installed ones. Marks for an installation stay while other packages are shown.
     enum Checks { NoChecks, CheckUpdates, CheckInstalls, CheckRemovals };
     void setChecks(Checks checks);
+    // With CheckInstalls: installed packages get a check box too, which is the one that they
+    // have in this model of installed packages
+    void setRemovals(PackageModel *removals);
     QStringList checkedNames() const;
     // Whether one of the checked packages is only in the testing branch
     bool hasCheckedTesting() const;
@@ -42,9 +45,13 @@ public:
 private:
     QString origin(const Package &package) const;
     bool isCheckable(const Package &package) const;
+    // Whether the check box belongs to the other model
+    bool isRemoval(const Package &package) const { return m_removals && !package.installed.isEmpty(); }
+    void updateChecks();
 
     const bool m_installedOrigin;
     Checks m_checks = NoChecks;
+    PackageModel *m_removals = nullptr;
     QList<Package> m_packages;
     QHash<QString, bool> m_checked;  // and whether it is a testing package
 };

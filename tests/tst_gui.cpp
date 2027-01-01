@@ -132,7 +132,7 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.testing"_s));
         QFile::remove(m_dir.filePath(u"state.use"_s));
         QFile::remove(m_dir.filePath(u"state.nobash"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK"}) qunsetenv(name);
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -962,8 +962,67 @@ private slots:
         QVERIFY(!plan()->findChild<QLabel *>(u"planNote"_s)->isVisible());
         QVERIFY(plan()->findChild<QPushButton *>(u"acceptPlan"_s)->isDefault());
         click(u"acceptPlan"_s);  // emerge does not ask again
-        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install --yes x/multi-a x/multi-b"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a x/multi-b"_s);
+        QCOMPARE(log().count(u"install --yes x/multi-a x/multi-b"_s), 1);
         QTRY_VERIFY(bar->text().startsWith("Check"_L1));
+    }
+
+    void removeFromSearch()
+    {
+        open();
+        const auto text = [this] { return detail(u"queueText"_s); };
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QTableView *installed = table();
+        showPage(u"searchPage"_s);
+        m_page = m_window->findChild<QWidget *>(u"searchPage"_s);
+        QTRY_VERIFY(m_window->findChild<QWidget *>(u"queueBar"_s)->isVisible());
+        type(u"bash"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        const auto state = [](QTableView *view) { return view->model()->index(0, 0).data(Qt::CheckStateRole).toInt(); };
+        QCOMPARE(installed->model()->index(0, 0).data().toString(), u"app-shells/bash"_s);
+        QVERIFY(check(u"app-shells/bash"_s));
+        QCOMPARE(text(), u"To remove: 1"_s);
+        QCOMPARE(state(installed), int(Qt::Checked));
+        QCOMPARE(state(table()), int(Qt::Checked));
+        // Red, unlike the box of a package to install
+        const auto red = [](QTableView *view, int row) {
+            const QImage image = view->viewport()->grab(view->visualRect(view->model()->index(row, 0))).toImage();
+            int count = 0;
+            for (int y = 0; y < image.height(); y++) {
+                for (int x = 0; x < image.width(); x++) count += image.pixelColor(x, y) == QColor(0xd3, 0x2f, 0x2f);
+            }
+            return count;
+        };
+        QVERIFY(red(table(), 0) > 40);
+        // Both ways
+        QVERIFY(installed->model()->setData(installed->model()->index(0, 0), Qt::Unchecked, Qt::CheckStateRole));
+        QCOMPARE(state(table()), int(Qt::Unchecked));
+        QVERIFY(check(u"app-shells/bash"_s));
+
+        // The mark stays during other searches, next to one for an installation
+        type(u"multi-a"_s);
+        QTRY_COMPARE(cell(1, 0), u"x/multi-a"_s);
+        QVERIFY(check(u"x/multi-a"_s));
+        QCOMPARE(red(table(), 1), 0);
+        QCOMPARE(text(), u"To install: 1 · To remove: 1"_s);
+        // With the keyboard
+        table()->setFocus();
+        table()->setCurrentIndex(table()->model()->index(1, 0));
+        QTest::keyClick(table(), Qt::Key_Space);
+        QCOMPARE(text(), u"To remove: 1"_s);
+        click(u"cancelQueue"_s);
+        QCOMPARE(state(installed), int(Qt::Unchecked));
+        type(u"bash"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 1);
+        QVERIFY(check(u"app-shells/bash"_s));
+
+        click(u"applyQueue"_s);
+        QVERIFY(plan());
+        QCOMPARE(plan()->findChild<QTreeWidget *>()->topLevelItem(0)->child(0)->text(0), u"app-shells/bash"_s);
+        click(u"acceptPlan"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg remove app-shells/bash"_s);
+        QCOMPARE(log().count(u"remove app-shells/bash -- --ask=n"_s), 1);
+        QTRY_VERIFY(text().startsWith("Check"_L1));
     }
 
     void queue()
@@ -1033,14 +1092,24 @@ private slots:
         QTRY_VERIFY(!plan());
         click(u"applyQueue"_s);
         answer(u"n\r"_s);
-        QTRY_VERIFY(terminalStatus().contains(u"install x/multi-a && altpkg remove app-shells/bash"_s) && terminalStatus().startsWith("Failed"_L1));
+        QTRY_VERIFY(terminalStatus().contains(u"install x/multi-a, altpkg remove app-shells/bash"_s) && terminalStatus().startsWith("Failed"_L1));
         QVERIFY(!plan());
         qunsetenv("FAKE_NOPLAN");
+        qputenv("FAKE_STEPS", "1");
 
         click(u"applyQueue"_s);
         QTRY_VERIFY(plan());
         click(u"acceptPlan"_s);
-        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install --yes x/multi-a && altpkg remove app-shells/bash -- --ask=n"_s);
+        answer(QString());
+        QTRY_COMPARE(terminalStatus(), u"Installing 1 of 2: dev-libs/dep-2-r1"_s);
+        m_window->findChild<QTermWidget *>()->sendText(u"\r"_s);
+        answer(QString());
+        QTRY_COMPARE(terminalStatus(), u"Installing 2 of 2: x/multi-a-1"_s);
+        m_window->findChild<QTermWidget *>()->sendText(u"\r"_s);
+        answer(QString());
+        QTRY_COMPARE(terminalStatus(), u"Removing 1 of 2: app-shells/bash-5.3"_s);
+        m_window->findChild<QTermWidget *>()->sendText(u"\r"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg install x/multi-a, altpkg remove app-shells/bash"_s);
         QTRY_VERIFY(text().startsWith("Check"_L1));
         QVERIFY(!list->isVisible() && !button(u"applyQueue"_s)->isEnabled());
 

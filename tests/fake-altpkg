@@ -127,7 +127,21 @@ LIST
         fi
         [ -t 0 ] && [ -t 1 ] || { echo "no terminal"; exit 9; }
         case "$*" in
-            *" --yes "*|*" --ask=n") answer=y; [ -z "$FAKE_BREAK" ] || exit 3 ;;
+            *" --yes "*|*" --ask=n") answer=y; [ -z "$FAKE_BREAK" ] || exit 3
+                # Like emerge, with colors. Waits, so that the tests see each step
+                if [ -n "$FAKE_STEPS" ]; then
+                    step() {
+                        printf '\033[32m>>>\033[39;49;00m %s (\033[33m%s\033[0m of \033[33m2\033[0m) \033[32m%s\033[0m\n' "$1" "$2" "$3"
+                        echo asked >> "$FAKE_LOG"
+                        read -r _
+                    }
+                    if [ "$1" = install ]; then
+                        step "Emerging binary" 1 "dev-libs/dep-2-r1::gentoo"
+                        step Installing 2 "x/multi-a-1::gentoo to /"
+                    else
+                        step Unmerging 1 "app-shells/bash-5.3..."
+                    fi
+                fi ;;
             *) printf 'Continue with %s? ' "$2"
                 echo asked >> "$FAKE_LOG"
                 read -r answer ;;

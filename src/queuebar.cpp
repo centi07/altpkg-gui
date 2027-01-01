@@ -1,5 +1,7 @@
 #include "queuebar.h"
 
+#include "checkdelegate.h"
+
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
@@ -24,6 +26,7 @@ QueueBar::QueueBar(QWidget *parent)
     m_text->setTextFormat(Qt::PlainText);
     m_list->setObjectName("queue"_L1);
     m_list->setMaximumHeight(140);
+    m_list->setItemDelegate(new CheckDelegate(m_list));
     m_list->setToolTip(tr("Uncheck a package to take it out of the queue"));
     m_cancel->setObjectName("cancelQueue"_L1);
     m_cancel->setToolTip(tr("Empties the queue and changes nothing"));
@@ -55,15 +58,16 @@ void QueueBar::setPackages(const QStringList &installs, const QStringList &remov
     m_removals = removals;
     const QSignalBlocker blocker(m_list);
     m_list->clear();
-    const auto add = [this](const QStringList &names, const QString &icon, const QString &text) {
+    const auto add = [this](const QStringList &names, const QString &icon, const QString &text, bool isRemoval) {
         for (const QString &name : names) {
             auto *item = new QListWidgetItem(QIcon::fromTheme(icon), text.arg(name), m_list);
             item->setData(Qt::UserRole, name);
+            item->setData(CheckDelegate::RemovalRole, isRemoval);
             item->setCheckState(Qt::Checked);
         }
     };
-    add(installs, u"list-add"_s, tr("Install %1"));
-    add(removals, u"list-remove"_s, tr("Remove %1"));
+    add(installs, u"list-add"_s, tr("Install %1"), false);
+    add(removals, u"list-remove"_s, tr("Remove %1"), true);
     update();
 }
 

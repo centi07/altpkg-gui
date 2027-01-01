@@ -423,8 +423,8 @@ void MainWindow::detectDistribution()
         if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
         m_gentoo = true;
-        m_search->enableChecks();
         m_installed->enableChecks();
+        m_search->enableChecks(m_installed);
         showQueue();
         m_tabs->setTabVisible(m_pages->indexOf(m_accepted), true);
         m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);

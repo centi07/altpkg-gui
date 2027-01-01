@@ -37,9 +37,9 @@ public:
     const Package *selectedPackage() const;
     // Adds a widget next to the text field
     void addTool(QWidget *widget);
-    // The page of updates always has check boxes, the others only after this: to install
-    // packages on the search page, to remove them on the page of installed ones
-    void enableChecks();
+    // The page of updates always has check boxes, the others only after this: to remove
+    // packages on the page of installed ones, and on the search page also to install them
+    void enableChecks(PackagePage *installed = nullptr);
     QStringList checkedNames() const { return m_model.checkedNames(); }
     bool hasCheckedTesting() const { return m_model.hasCheckedTesting(); }
     void uncheck(const QStringList &names);

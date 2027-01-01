@@ -32,12 +32,15 @@ protected:
 
 private:
     void commandFinished();
+    // Shows which package emerge installs or removes now
+    void readOutput(const QString &text);
 
     QTemporaryDir m_directory;
     QVBoxLayout *m_layout;
     QLabel *m_status;
     QPushButton *m_close;
     QTermWidget *m_terminal = nullptr;
-    QString m_command;
+    QString m_command;  // without the options that only altpkg-gui needs
+    QString m_line;     // the last one of the output, until it ends
     bool m_running = false;
 };

@@ -603,52 +603,62 @@
 <context>
     <name>PackageModel</name>
     <message>
-        <location filename="../src/packagemodel.cpp" line="121"/>
+        <location filename="../src/packagemodel.cpp" line="144"/>
         <source>This version cannot be installed now</source>
         <translation>Tej wersji nie da się teraz zainstalować</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="122"/>
+        <location filename="../src/packagemodel.cpp" line="145"/>
         <source>Held back by %1</source>
         <translation>Wstrzymuje: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="144"/>
+        <location filename="../src/packagemodel.cpp" line="150"/>
+        <source>Check it to remove it</source>
+        <translation>Zaznacz, aby usunąć</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="150"/>
+        <source>Check it to install it</source>
+        <translation>Zaznacz, aby zainstalować</translation>
+    </message>
+    <message>
+        <location filename="../src/packagemodel.cpp" line="171"/>
         <source>Where the installed version came from</source>
         <translation>Skąd pochodzi zainstalowana wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="145"/>
+        <location filename="../src/packagemodel.cpp" line="172"/>
         <source>Where the available version would come from</source>
         <translation>Skąd będzie pochodzić dostępna wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="149"/>
+        <location filename="../src/packagemodel.cpp" line="176"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="150"/>
+        <location filename="../src/packagemodel.cpp" line="177"/>
         <source>Installed</source>
         <translation>Zainstalowana</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="151"/>
+        <location filename="../src/packagemodel.cpp" line="178"/>
         <source>Available</source>
         <translation>Dostępna</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="152"/>
+        <location filename="../src/packagemodel.cpp" line="179"/>
         <source>Origin</source>
         <translation>Pochodzenie</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="153"/>
+        <location filename="../src/packagemodel.cpp" line="180"/>
         <source>Repository</source>
         <translation>Repozytorium</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="154"/>
+        <location filename="../src/packagemodel.cpp" line="181"/>
         <source>Description</source>
         <translation>Opis</translation>
     </message>
@@ -656,103 +666,103 @@
 <context>
     <name>PackagePage</name>
     <message>
-        <location filename="../src/packagepage.cpp" line="26"/>
+        <location filename="../src/packagepage.cpp" line="27"/>
         <source>Search for packages…</source>
         <translation>Szukaj pakietów…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="27"/>
+        <location filename="../src/packagepage.cpp" line="28"/>
         <source>Filter updates…</source>
         <translation>Filtruj aktualizacje…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="28"/>
+        <location filename="../src/packagepage.cpp" line="29"/>
         <source>Filter installed packages…</source>
         <translation>Filtruj zainstalowane pakiety…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="58"/>
+        <location filename="../src/packagepage.cpp" line="60"/>
         <source>Show only packages of one category</source>
         <translation>Pokaż tylko pakiety z jednej kategorii</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="59"/>
+        <location filename="../src/packagepage.cpp" line="61"/>
         <source>All categories</source>
         <translation>Wszystkie kategorie</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="69"/>
+        <location filename="../src/packagepage.cpp" line="71"/>
         <source>Also in &amp;descriptions</source>
         <translation>Także w &amp;opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="71"/>
+        <location filename="../src/packagepage.cpp" line="73"/>
         <source>Debian and Arch always search descriptions too</source>
         <translation>Debian i Arch zawsze szukają też w opisach</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="75"/>
+        <location filename="../src/packagepage.cpp" line="77"/>
         <source>Also &amp;testing</source>
         <translation>Także &amp;testowe</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="77"/>
+        <location filename="../src/packagepage.cpp" line="79"/>
         <source>Also shows packages that are only in the testing branch of Gentoo. Their version starts with ~.</source>
         <translation>Pokazuje też pakiety, które są tylko w gałęzi testowej Gentoo. Ich wersja zaczyna się od ~.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="171"/>
+        <location filename="../src/packagepage.cpp" line="174"/>
         <source>Type at least two characters.</source>
         <translation>Wpisz co najmniej dwa znaki.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="172"/>
+        <location filename="../src/packagepage.cpp" line="175"/>
         <source>Type at least two characters or choose a category.</source>
         <translation>Wpisz co najmniej dwa znaki albo wybierz kategorię.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="204"/>
+        <location filename="../src/packagepage.cpp" line="207"/>
         <source>Updates have not been checked yet.</source>
         <translation>Aktualizacje nie były jeszcze sprawdzane.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="212"/>
-        <location filename="../src/packagepage.cpp" line="223"/>
+        <location filename="../src/packagepage.cpp" line="215"/>
+        <location filename="../src/packagepage.cpp" line="226"/>
         <source>Loading…</source>
         <translation>Wczytywanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="212"/>
+        <location filename="../src/packagepage.cpp" line="215"/>
         <source>Checking for updates… This can take up to a minute.</source>
         <translation>Sprawdzanie aktualizacji… Może to potrwać do minuty.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="237"/>
+        <location filename="../src/packagepage.cpp" line="240"/>
         <source>Searching…</source>
         <translation>Szukanie…</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="276"/>
+        <location filename="../src/packagepage.cpp" line="279"/>
         <source>No updates. Synchronize the repositories to look for newer versions.</source>
         <translation>Brak aktualizacji. Zsynchronizuj repozytoria, żeby poszukać nowszych wersji.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="278"/>
+        <location filename="../src/packagepage.cpp" line="281"/>
         <source>No packages found.</source>
         <translation>Nie znaleziono pakietów.</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="280"/>
+        <location filename="../src/packagepage.cpp" line="283"/>
         <source>Packages: %1</source>
         <translation>Pakiety: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="282"/>
+        <location filename="../src/packagepage.cpp" line="285"/>
         <source>Packages: %1 of %2</source>
         <translation>Pakiety: %1 z %2</translation>
     </message>
     <message>
-        <location filename="../src/packagepage.cpp" line="284"/>
+        <location filename="../src/packagepage.cpp" line="287"/>
         <source>%1 · Held back: %2</source>
         <translation>%1 · Wstrzymane: %2</translation>
     </message>
@@ -853,62 +863,62 @@
 <context>
     <name>QueueBar</name>
     <message>
-        <location filename="../src/queuebar.cpp" line="14"/>
+        <location filename="../src/queuebar.cpp" line="16"/>
         <source>&amp;Cancel</source>
         <translation>Anu&amp;luj</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="15"/>
+        <location filename="../src/queuebar.cpp" line="17"/>
         <source>&amp;Apply</source>
         <translation>&amp;Zastosuj</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="21"/>
+        <location filename="../src/queuebar.cpp" line="23"/>
         <source>Shows the packages in the queue</source>
         <translation>Pokazuje pakiety w kolejce</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="27"/>
+        <location filename="../src/queuebar.cpp" line="30"/>
         <source>Uncheck a package to take it out of the queue</source>
         <translation>Odznacz pakiet, aby wyjąć go z kolejki</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="29"/>
+        <location filename="../src/queuebar.cpp" line="32"/>
         <source>Empties the queue and changes nothing</source>
         <translation>Opróżnia kolejkę i niczego nie zmienia</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="31"/>
+        <location filename="../src/queuebar.cpp" line="34"/>
         <source>Installs and removes all packages in the queue, also those of earlier searches</source>
         <translation>Instaluje i usuwa wszystkie pakiety z kolejki, także te z wcześniejszych wyszukiwań</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="65"/>
+        <location filename="../src/queuebar.cpp" line="69"/>
         <source>Install %1</source>
         <translation>Zainstaluj %1</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="66"/>
+        <location filename="../src/queuebar.cpp" line="70"/>
         <source>Remove %1</source>
         <translation>Usuń %1</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="86"/>
+        <location filename="../src/queuebar.cpp" line="90"/>
         <source>To install: %1</source>
         <translation>Do zainstalowania: %1</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="87"/>
+        <location filename="../src/queuebar.cpp" line="91"/>
         <source>To remove: %1</source>
         <translation>Do usunięcia: %1</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="88"/>
+        <location filename="../src/queuebar.cpp" line="92"/>
         <source>Looking for dependencies…</source>
         <translation>Sprawdzanie zależności…</translation>
     </message>
     <message>
-        <location filename="../src/queuebar.cpp" line="89"/>
+        <location filename="../src/queuebar.cpp" line="93"/>
         <source>Check the packages to install or remove.</source>
         <translation>Zaznacz pakiety do zainstalowania lub usunięcia.</translation>
     </message>
@@ -1133,52 +1143,62 @@
 <context>
     <name>TerminalWindow</name>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="27"/>
+        <location filename="../src/terminalwindow.cpp" line="28"/>
         <source>&amp;Close</source>
         <translation>&amp;Zamknij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="38"/>
+        <location filename="../src/terminalwindow.cpp" line="39"/>
         <source>Terminal</source>
         <translation>Terminal</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="95"/>
+        <location filename="../src/terminalwindow.cpp" line="100"/>
         <source>Running: %1</source>
         <translation>Trwa: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="119"/>
+        <location filename="../src/terminalwindow.cpp" line="124"/>
+        <source>Removing %1 of %2: %3</source>
+        <translation>Usuwanie %1 z %2: %3</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="124"/>
+        <source>Installing %1 of %2: %3</source>
+        <translation>Instalowanie %1 z %2: %3</translation>
+    </message>
+    <message>
+        <location filename="../src/terminalwindow.cpp" line="143"/>
         <source>Interrupted: %1</source>
         <translation>Przerwano: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="121"/>
+        <location filename="../src/terminalwindow.cpp" line="145"/>
         <source>Finished: %1</source>
         <translation>Zakończono: %1</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="123"/>
+        <location filename="../src/terminalwindow.cpp" line="147"/>
         <source>Failed or cancelled (exit code %1): %2</source>
         <translation>Błąd lub anulowano (kod wyjścia %1): %2</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="133"/>
+        <location filename="../src/terminalwindow.cpp" line="157"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="133"/>
+        <location filename="../src/terminalwindow.cpp" line="157"/>
         <source>The package manager is still running.</source>
         <translation>Menedżer pakietów jeszcze działa.</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="135"/>
+        <location filename="../src/terminalwindow.cpp" line="159"/>
         <source>Interrupt</source>
         <translation>Przerwij</translation>
     </message>
     <message>
-        <location filename="../src/terminalwindow.cpp" line="136"/>
+        <location filename="../src/terminalwindow.cpp" line="160"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>

@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QShortcut>
 #include <QTimer>
 #include <QVBoxLayout>
@@ -59,9 +60,12 @@ void TerminalWindow::runAll(const QList<QStringList> &commands)
             call += u" \"${%1}\""_s.arg(arguments.size());
         }
         calls.append(call);
-        shown.append(u"altpkg "_s + command.join(u' '));
+        QStringList words = command.mid(0, command.indexOf("--"_L1));
+        words.removeAll("--yes"_L1);
+        shown.append(u"altpkg "_s + words.join(u' '));
     }
-    m_command = shown.join(" && "_L1);
+    m_command = shown.join(", "_L1);
+    m_line.clear();
     const QString result = m_directory.filePath(u"result"_s);
     QFile::remove(result);
 
@@ -82,6 +86,7 @@ void TerminalWindow::runAll(const QList<QStringList> &commands)
     m_terminal->setShellProgram(u"/bin/sh"_s);
     m_terminal->setArgs(QStringList{u"-c"_s, QString(Script).arg(calls.join(" && "_L1)), Altpkg::program()} + arguments);
     connect(m_terminal, &QTermWidget::finished, this, &TerminalWindow::commandFinished);
+    connect(m_terminal, &QTermWidget::receivedData, this, &TerminalWindow::readOutput);
 
     const auto shortcut = [this](const QString &keys, void (QTermWidget::*action)()) {
         auto *object = new QShortcut(QKeySequence(keys), m_terminal);
@@ -100,6 +105,25 @@ void TerminalWindow::runAll(const QList<QStringList> &commands)
     m_terminal->startShellProgram();
     m_terminal->setFocus();
     emit started();
+}
+
+void TerminalWindow::readOutput(const QString &text)
+{
+    // Colors, movements of the cursor and titles of the window
+    static const QRegularExpression escapes(u"\\x1b(?:\\[[0-9;?]*[A-Za-z]|\\][^\\x07]*\\x07|[()].)|\\x0f"_s);
+    // ">>> Emerging binary (1 of 3) category/name-1.2::gentoo"
+    static const QRegularExpression step(
+        u">>> (Emerging|Emerging binary|Installing|Unmerging) \\((\\d+) of (\\d+)\\) ([^\\s:]+/[^\\s:]+?)(?:\\.\\.\\.|::|\\s|$)"_s);
+    static const QRegularExpression ends(u"[\\r\\n]"_s);
+    if (!m_running) return;
+    QStringList lines = (m_line + text).split(ends);
+    m_line = lines.takeLast().right(4096);
+    for (QString &line : lines) {
+        const QRegularExpressionMatch match = step.match(line.remove(escapes));
+        if (!match.hasMatch()) continue;
+        m_status->setText((match.captured(1) == "Unmerging"_L1 ? tr("Removing %1 of %2: %3") : tr("Installing %1 of %2: %3"))
+                              .arg(match.captured(2), match.captured(3), match.captured(4)));
+    }
 }
 
 void TerminalWindow::commandFinished()
