@@ -70,6 +70,14 @@ LIST
             exit 0
         fi
         exit 0 ;;
+    security)
+        [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "Error: no advisories" >&2; exit 1; }
+        [ -n "$FAKE_ADVICE" ] && [ ! -e "$FAKE_STATE.fixed" ] || { echo "[]"; exit 0; }
+        cat <<LIST
+[{"id": "202601-01", "title": "Old: <b>", "severity": "normal", "date": "2026-01-01", "synopsis": "Text <i>", "impact": null, "workaround": null, "packages": [{"name": "a/b", "version": "1", "fixed": "2-r1"}, {"name": "a/c", "version": "3", "fixed": null}]},
+{"id": "202602-02", "title": "Worse", "severity": "high", "date": "2026-02-02", "synopsis": "Bad", "impact": "Root", "workaround": "None", "packages": [{"name": "a/b", "version": "1", "fixed": "2-r1"}]}]
+LIST
+        exit 0 ;;
     news)
         if [ "$2" = mark ]; then
             shift 2
@@ -138,6 +146,7 @@ gui.watch_changes yes "choices": ["yes", "no"]
 gui.show_held yes "choices": ["yes", "no"]
 gui.config_reminder yes "choices": ["yes", "no"]
 gui.news_reminder yes "choices": ["yes", "no"]
+gui.security_reminder yes "choices": ["yes", "no"]
 gui.tray no "choices": ["yes", "no"]
 gui.check_hours 6 "min": 1, "max": 168
 gui.close_terminal no "choices": ["yes", "no"]
@@ -197,8 +206,8 @@ python='{"name": "dev-lang/python", "installed": ["3.13", "3.14"], "available": 
 case "$*" in
     "overlay list --json --all")
         echo '[{"name": "abc", "enabled": false, "official": true, "homepage": "https://abc.org"},'
-        echo '{"name": "guru", "enabled": true, "official": true, "homepage": null},'
-        echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
+        echo '{"name": "guru", "enabled": true, "official": true, "homepage": null, "synced": 1798786898, "packages": ["a/b", "a/c"]},'
+        echo '{"name": "mine", "enabled": true, "official": false, "homepage": null, "synced": null, "packages": []}]' ;;
     "list --json --upgradable"|"list --json --upgradable --all")
         sleep "${FAKE_DELAY:-0}"
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }

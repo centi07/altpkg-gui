@@ -2,6 +2,7 @@
 #include "commandlog.h"
 #include "instance.h"
 #include "package.h"
+#include "securitypage.h"
 #include "settings.h"
 #include "trayicon.h"
 
@@ -24,6 +25,8 @@
 #include <QPainter>
 #include <QProxyStyle>
 #include <QPlainTextEdit>
+#include <QDateTime>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSpinBox>
@@ -186,7 +189,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.use"_s));
         QFile::remove(m_dir.filePath(u"state.nobash"_s));
         QFile::remove(m_dir.filePath(u"state.flags"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY", "FAKE_LOCKED", "FAKE_ROOT", "FAKE_FLAGS"}) qunsetenv(name);
+        QFile::remove(m_dir.filePath(u"state.fixed"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY", "FAKE_LOCKED", "FAKE_ROOT", "FAKE_FLAGS", "FAKE_ADVICE"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         qputenv("XDG_DATA_HOME", m_dir.filePath(u"data"_s).toUtf8());
         QDir(m_dir.filePath(u"data"_s)).removeRecursively();
@@ -734,6 +738,54 @@ private slots:
         }
         QTRY_COMPARE(terminalStatus(), u"Failed or cancelled (exit code 130): altpkg install tool"_s);
         QVERIFY(terminal->isVisible() && terminal->close());
+    }
+
+    void security()
+    {
+        qputenv("FAKE_ADVICE", "1");
+        open();
+        const auto *bar = m_window->findChild<QWidget *>(u"securityBar"_s);
+        QTRY_VERIFY(bar->isVisible());
+        QCOMPARE(detail(u"securityText"_s), u"Installed packages with known security problems: 2"_s);
+        click(u"showSecurity"_s);
+        m_page = m_window->findChild<QWidget *>(u"securityPage"_s);
+        QVERIFY(m_page->isWindow() && m_page->isVisible());
+        QCOMPARE(status(), u"Affected packages: 2"_s);
+        auto *list = m_page->findChild<QTreeWidget *>();
+        const auto *text = m_page->findChild<QTextBrowser *>();
+        QCOMPARE(list->topLevelItem(0)->text(1), u"Worse"_s);  // first, as it is worse
+        QVERIFY(text->toPlainText().contains(u"a/b 1: fixed in 2-r1"_s) && text->toPlainText().contains(u"Root"_s));
+        list->setCurrentItem(list->topLevelItem(1));
+        const QString shown = text->toPlainText();
+        QVERIFY2(shown.contains(u"Old: <b>"_s) && shown.contains(u"Text <i>"_s) && shown.contains(u"a/c 3: no version"_s), qPrintable(shown));
+
+        // Each package once, and only those with a fix
+        write(m_dir.filePath(u"state.fixed"_s), "");
+        click(u"installFixes"_s);
+        QTRY_VERIFY(log().contains(u"install --oneshot =a/b-2-r1"_s));
+        answer(u"y\r"_s);
+        QTRY_COMPARE(status(), u"No advisory is about the versions you have installed."_s);
+        QVERIFY(!bar->isVisible() && !button(u"installFixes"_s)->isEnabled());
+
+        qputenv("FAKE_FAIL", "1");
+        m_window->findChild<SecurityPage *>()->reload();
+        QTRY_COMPARE(status(), u"Error: no advisories"_s);
+        QVERIFY(!bar->isVisible());
+        qunsetenv("FAKE_FAIL");
+
+        // Switched off: only when the window is opened
+        QFile::remove(m_dir.filePath(u"state.fixed"_s));
+        write(m_dir.filePath(u"state.settings"_s), "gui.security_reminder=no\n");
+        m_window.reset();  // it would check again, as its window is open
+        QFile::remove(m_dir.filePath(u"log"_s));
+        open();
+        QTRY_VERIFY(action(u"openSecurity"_s)->isVisible());
+        QTest::qWait(200);
+        QVERIFY(log().filter(u"security"_s).isEmpty());
+        action(u"openSecurity"_s)->trigger();
+        m_page = m_window->findChild<QWidget *>(u"securityPage"_s);
+        QTRY_COMPARE(status(), u"Affected packages: 2"_s);
+        QVERIFY(!m_window->findChild<QWidget *>(u"securityBar"_s)->isVisible());
     }
 
     void news()
@@ -1548,12 +1600,29 @@ private slots:
             click(name);
             if (auto *box = m_window->findChild<QMessageBox *>()) {
                 for (auto *choice : box->buttons()) {
-                    if (choice->text() == "Remove"_L1) choice->click();
+                    if (choice->text() == "Remove"_L1 || choice->text() == "Disable"_L1) choice->click();
                 }
             }
             QTRY_COMPARE(terminalStatus(), u"Finished: altpkg overlay "_s + command);
             QTRY_COMPARE(status(), u"Overlays: 3"_s);
         };
+        // What is installed from them
+        const auto *packages = m_window->findChild<QListWidget *>(u"overlayPackages"_s);
+        QVERIFY(packages->isHidden());
+        QCOMPARE(list->topLevelItem(0)->text(2), u"2"_s);
+        QCOMPARE(list->topLevelItem(0)->text(3), QDateTime::fromSecsSinceEpoch(1798786898).toString(u"yyyy-MM-dd HH:mm"_s));
+        QVERIFY(list->topLevelItem(1)->text(2).isEmpty() && list->topLevelItem(1)->text(3).isEmpty());
+        list->setCurrentItem(list->topLevelItem(0));
+        QVERIFY(packages->isVisible() && packages->count() == 2);
+        click(u"disableOverlay"_s);
+        QPointer<QMessageBox> question = m_window->findChild<QMessageBox *>();
+        QVERIFY(question && question->text().contains(u"came from it: 2."_s) && question->text().contains(u"a/b\na/c"_s));
+        question->reject();
+        QTRY_VERIFY(!question);
+        QVERIFY(log().filter(u"overlay disable"_s).isEmpty());
+        list->setCurrentItem(list->topLevelItem(1));
+        QVERIFY(packages->isHidden());
+
         run(2, u"enableOverlay"_s, u"enable abc"_s);
         run(0, u"syncOverlay"_s, u"sync guru"_s);
         run(0, u"disableOverlay"_s, u"disable guru"_s);

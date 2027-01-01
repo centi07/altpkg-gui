@@ -2,6 +2,7 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDateTime>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -11,6 +12,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
@@ -21,23 +23,30 @@
 
 using namespace Qt::StringLiterals;
 
-enum Column { Name, Enabled, Homepage };
-enum Role { EnabledRole = Qt::UserRole, OfficialRole };
+enum Column { Name, Enabled, Installed, Synced, Homepage };
+enum Role { EnabledRole = Qt::UserRole, OfficialRole, PackagesRole };
 
 OverlayPage::OverlayPage(QWidget *parent)
     : QWidget(parent), m_input(new QLineEdit), m_onlyEnabled(new QCheckBox(tr("Only &enabled"))),
-      m_list(new QTreeWidget), m_status(new QLabel)
+      m_list(new QTreeWidget), m_status(new QLabel), m_packagesTitle(new QLabel), m_packages(new QListWidget)
 {
     m_input->setObjectName("input"_L1);
     m_input->setClearButtonEnabled(true);
     m_input->setPlaceholderText(tr("Filter overlays…"));
     m_list->setObjectName("list"_L1);
-    m_list->setHeaderLabels({tr("Name"), tr("Enabled"), tr("Homepage")});
+    m_list->setHeaderLabels({tr("Name"), tr("Enabled"), tr("Installed"), tr("Last sync"), tr("Homepage")});
     m_list->setRootIsDecorated(false);
     m_list->setAlternatingRowColors(true);
     m_list->setUniformRowHeights(true);
-    m_list->setColumnWidth(Name, 250);
-    m_list->setColumnWidth(Enabled, 110);
+    m_list->setColumnWidth(Name, 200);
+    m_list->setColumnWidth(Enabled, 80);
+    m_list->setColumnWidth(Installed, 110);
+    m_list->setColumnWidth(Synced, 150);
+    m_list->headerItem()->setToolTip(Installed, tr("Installed packages that came from the overlay"));
+    m_packagesTitle->setObjectName("overlayPackagesTitle"_L1);
+    m_packagesTitle->setTextFormat(Qt::PlainText);
+    m_packages->setObjectName("overlayPackages"_L1);
+    m_packages->setMaximumHeight(130);
     m_status->setObjectName("status"_L1);
     m_status->setTextFormat(Qt::PlainText);
     m_status->setWordWrap(true);
@@ -74,7 +83,9 @@ OverlayPage::OverlayPage(QWidget *parent)
 
     auto *left = new QVBoxLayout;
     left->addLayout(top);
-    left->addWidget(m_list);
+    left->addWidget(m_list, 1);
+    left->addWidget(m_packagesTitle);
+    left->addWidget(m_packages);
     left->addWidget(m_status);
     auto *layout = new QHBoxLayout(this);
     layout->addLayout(left, 1);
@@ -93,8 +104,8 @@ OverlayPage::OverlayPage(QWidget *parent)
             [this, selected] { emit commandRequested({u"overlay"_s, u"enable"_s, selected()}); });
     connect(m_sync, &QToolButton::clicked, this,
             [this, selected] { emit commandRequested({u"overlay"_s, u"sync"_s, selected()}); });
-    connect(m_disable, &QToolButton::clicked, this, [this] { disableOrRemove(u"disable"_s); });
-    connect(m_remove, &QToolButton::clicked, this, &OverlayPage::confirmRemoval);
+    connect(m_disable, &QToolButton::clicked, this, [this] { disableOrRemove(false); });
+    connect(m_remove, &QToolButton::clicked, this, [this] { disableOrRemove(true); });
     connect(m_add, &QToolButton::clicked, this, &OverlayPage::showAddDialog);
     updateButtons();
 }
@@ -126,9 +137,14 @@ void OverlayPage::showOverlays(const QJsonArray &overlays)
     for (const bool enabled : {true, false}) {
         for (const QJsonValue &overlay : overlays) {
             if (overlay["enabled"_L1].toBool() != enabled) continue;
+            const QStringList packages = overlay["packages"_L1].toVariant().toStringList();
+            const qint64 synced = overlay["synced"_L1].toInteger();
             auto *item = new QTreeWidgetItem(
                 m_list, {overlay["name"_L1].toString(), enabled ? tr("yes") : QString(),
+                         packages.isEmpty() ? QString() : QString::number(packages.size()),
+                         synced > 0 ? QDateTime::fromSecsSinceEpoch(synced).toString(u"yyyy-MM-dd HH:mm"_s) : QString(),
                          overlay["homepage"_L1].toString()});
+            item->setData(Name, PackagesRole, packages);
             item->setData(Name, EnabledRole, enabled);
             item->setData(Name, OfficialRole, overlay["official"_L1].toBool());
             if (item->text(Name) == selected) item->setSelected(true);
@@ -164,32 +180,52 @@ void OverlayPage::updateButtons()
     m_remove->setEnabled(!m_busy && enabled);
     m_sync->setEnabled(!m_busy && enabled);
     m_add->setEnabled(!m_busy);
+    showPackages();
 }
 
-void OverlayPage::disableOrRemove(const QString &action)
+// What is installed from the selected overlay
+void OverlayPage::showPackages()
+{
+    const auto *item = m_list->selectedItems().value(0);
+    const QStringList packages = item ? item->data(Name, PackagesRole).toStringList() : QStringList();
+    m_packagesTitle->setVisible(!packages.isEmpty());
+    m_packages->setVisible(!packages.isEmpty());
+    m_packages->clear();
+    if (packages.isEmpty()) return;
+    m_packagesTitle->setText(tr("Installed from %1: %2").arg(item->text(Name), QString::number(packages.size())));
+    m_packages->addItems(packages);
+}
+
+void OverlayPage::disableOrRemove(bool remove)
 {
     const auto *item = m_list->selectedItems().value(0);
     if (!item) return;
-    QStringList command{u"overlay"_s, action};
+    const QString name = item->text(Name);
+    const bool official = item->data(Name, OfficialRole).toBool();
+    const QStringList packages = item->data(Name, PackagesRole).toStringList();
+    QStringList command{u"overlay"_s, remove ? u"remove"_s : u"disable"_s};
     // altpkg wants this for overlays that cannot be enabled again from the list
-    if (!item->data(Name, OfficialRole).toBool()) command.append(u"--force"_s);
-    emit commandRequested(command << item->text(Name));
-}
+    if (!official) command.append(u"--force"_s);
+    command.append(name);
+    if (!remove && packages.isEmpty()) return emit commandRequested(command);
 
-void OverlayPage::confirmRemoval()
-{
-    const auto *item = m_list->selectedItems().value(0);
-    if (!item) return;
-    QString text = tr("Remove the overlay %1 and delete its files?").arg(item->text(Name));
-    if (!item->data(Name, OfficialRole).toBool()) {
-        text += u"\n\n"_s + tr("It is not on the official list. Changes you made in it may be lost.");
+    QStringList text{remove ? tr("Remove the overlay %1 and delete its files?").arg(name) : tr("Disable the overlay %1?").arg(name)};
+    if (!packages.isEmpty()) {
+        constexpr qsizetype shown = 10;
+        QString list = packages.mid(0, shown).join(u'\n');
+        if (packages.size() > shown) list += u'\n' + tr("and %1 more").arg(packages.size() - shown);
+        text.append(tr("Installed packages that came from it: %1. They stay installed, but get no more updates from it.").arg(packages.size()));
+        text.append(list);
     }
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Remove overlay"), text, QMessageBox::Cancel, this);
+    if (remove && !official) text.append(tr("It is not on the official list. Changes you made in it may be lost."));
+    auto *box = new QMessageBox(QMessageBox::Warning, remove ? tr("Remove overlay") : tr("Disable overlay"), text.join("\n\n"_L1),
+                                QMessageBox::Cancel, this);
     box->setTextFormat(Qt::PlainText);
     box->setAttribute(Qt::WA_DeleteOnClose);
-    const auto *remove = box->addButton(tr("Remove"), QMessageBox::AcceptRole);
+    const auto *accept = box->addButton(remove ? tr("Remove") : tr("Disable"), QMessageBox::AcceptRole);
     box->setDefaultButton(QMessageBox::Cancel);
-    connect(remove, &QPushButton::clicked, this, [this] { disableOrRemove(u"remove"_s); });
+    // The list may be loaded again while the question is open
+    connect(accept, &QPushButton::clicked, this, [this, command] { emit commandRequested(command); });
     box->open();
 }
 

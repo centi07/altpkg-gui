@@ -23,6 +23,7 @@ class QStackedWidget;
 class QTabBar;
 class QToolButton;
 class QueueBar;
+class SecurityPage;
 class SettingsPage;
 class SystemWatcher;
 class TerminalWindow;
@@ -76,7 +77,9 @@ private:
     QWidget *createConfigBar();
     QWidget *createNewsBar();
     void checkConfig();
+    QWidget *createSecurityBar();
     void checkNews();
+    void checkSecurity();
     void openNews();
     void applySettings();
     void applyTraySettings();
@@ -93,6 +96,7 @@ private:
     OverlayPage *m_overlays;   // a window of its own
     SettingsPage *m_settings;  // a window of its own
     NewsPage *m_news;          // a window of its own
+    SecurityPage *m_security;  // a window of its own
     HistoryPage *m_history;    // a window of its own
     LogsPage *m_logs;          // a window of its own
     PackageWindow *m_more;     // a window of its own
@@ -103,6 +107,7 @@ private:
     QAction *m_sync;
     QAction *m_openOverlays;
     QAction *m_openNews;
+    QAction *m_openSecurity;
     QAction *m_openHistory;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
@@ -114,6 +119,7 @@ private:
     Altpkg m_config;  // looks for configuration files that wait for a review
     Reminder m_configReminder;
     Reminder m_newsReminder;
+    Reminder m_securityReminder;
     QPointer<QProcess> m_distribution;
     TrayIcon *m_tray = nullptr;  // only if the settings say so
     Instance m_instance;

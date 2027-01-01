@@ -24,6 +24,8 @@ is finished.
 - **Categories** (Gentoo and Debian): only games, internet and so on, also to browse
   everything in the repositories
 - a reminder of unread news of Gentoo, with a window to read them
+- a warning if installed packages have known security problems (Gentoo), with a window that
+  tells what they are and installs the versions that fix them. It uses `glsa-check`.
 - a reminder when new versions of configuration files wait for a review, with
   `dispatch-conf` on Gentoo and `pacdiff` on Arch
 - **Cleaning**: delete files and packages that are no longer needed
@@ -47,7 +49,9 @@ The menu **⋮** in the top right corner has the rest:
 
 - **Check for updates** looks again in the package lists you have
 - **Synchronize repositories** downloads new lists first
-- **Overlays** (Gentoo): a window to enable, disable, remove, sync and add overlays
+- **Overlays** (Gentoo): a window to enable, disable, remove, sync and add overlays. It
+  shows when each was last synced and what is installed from it, and warns before you disable
+  or remove one that installed packages came from.
 - **History** (Gentoo): a window with everything that was installed and removed, and how long
   it took. The log of emerge is only for root and the group `portage`, so it asks for the
   password.
@@ -55,6 +59,7 @@ The menu **⋮** in the top right corner has the rest:
   On Gentoo also with the messages that packages gave when they were installed, and with the
   logs of failed builds, which may need the password. The line that most likely tells what
   went wrong is marked. **Show error** in the terminal window opens it after a failure.
+- **Security** (Gentoo): the window with known security problems of installed packages
 - **News of Gentoo**: a window with the news that matter on your system
 - **Settings**: a window for the settings of this program and of altpkg
 
@@ -103,7 +108,7 @@ On other distributions, build it from source.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.9 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.10 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

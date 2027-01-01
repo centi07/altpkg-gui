@@ -7,6 +7,7 @@
 class QCheckBox;
 class QLabel;
 class QLineEdit;
+class QListWidget;
 class QToolButton;
 class QTreeWidget;
 
@@ -29,8 +30,8 @@ private:
     void showOverlays(const QJsonArray &overlays);
     void filter();
     void updateButtons();
-    void disableOrRemove(const QString &action);
-    void confirmRemoval();
+    void showPackages();
+    void disableOrRemove(bool remove);
     void showAddDialog();
 
     Altpkg m_altpkg;
@@ -38,6 +39,8 @@ private:
     QCheckBox *m_onlyEnabled;
     QTreeWidget *m_list;
     QLabel *m_status;
+    QLabel *m_packagesTitle;
+    QListWidget *m_packages;
     QToolButton *m_enable;
     QToolButton *m_disable;
     QToolButton *m_remove;

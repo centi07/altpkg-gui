@@ -10,6 +10,7 @@
 #include "packagewindow.h"
 #include "queuebar.h"
 #include "settings.h"
+#include "securitypage.h"
 #include "settingspage.h"
 #include "systemwatcher.h"
 #include "terminalwindow.h"
@@ -40,7 +41,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
       m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
-      m_news(new NewsPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)), m_more(new PackageWindow(this)),
+      m_news(new NewsPage(this)), m_security(new SecurityPage(this)), m_history(new HistoryPage(this)), m_logs(new LogsPage(this)), m_more(new PackageWindow(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
@@ -56,6 +57,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setDocumentMode(true);
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
+    setUpWindow(m_security, u"securityPage"_s, tr("Security"), {950, 550});
     setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
     setUpWindow(m_history, u"historyPage"_s, tr("History"), {950, 600});
     setUpWindow(m_logs, u"logsPage"_s, tr("Logs"), {1100, 650});
@@ -78,6 +80,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout->setContentsMargins({});
     layout->setSpacing(0);
     layout->addLayout(header);
+    layout->addWidget(createSecurityBar());
     layout->addWidget(createNewsBar());
     layout->addWidget(createConfigBar());
     layout->addWidget(splitter, 1);
@@ -117,6 +120,8 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_accepted, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_useFlags, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_security, &SecurityPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(new QShortcut(QKeySequence::Refresh, m_security), &QShortcut::activated, m_security, &SecurityPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_history), &QShortcut::activated, m_history, &HistoryPage::reload);
     connect(new QShortcut(QKeySequence::Refresh, m_logs), &QShortcut::activated, m_logs, &LogsPage::reload);
@@ -312,6 +317,14 @@ QToolButton *MainWindow::createMenu()
                      tr("&News of Gentoo…"));
     m_openNews->setVisible(false);  // only on Gentoo
     connect(m_openNews, &QAction::triggered, this, &MainWindow::openNews);
+    m_openSecurity = add(u"openSecurity"_s, QIcon::fromTheme(u"security-low"_s, style()->standardIcon(QStyle::SP_MessageBoxWarning)),
+                         tr("S&ecurity…"));
+    m_openSecurity->setToolTip(tr("Shows installed packages with known security problems"));
+    m_openSecurity->setVisible(false);  // only on Gentoo
+    connect(m_openSecurity, &QAction::triggered, this, [this] {
+        if (!m_security->isVisible()) m_security->reload();
+        openWindow(m_security);
+    });
     m_openHistory = add(u"openHistory"_s, QIcon::fromTheme(u"view-history"_s), tr("&History…"));
     m_openHistory->setToolTip(tr("Shows what was installed and removed, and how long it took"));
     m_openHistory->setVisible(false);  // only on Gentoo
@@ -398,6 +411,30 @@ QWidget *MainWindow::createNewsBar()
     return m_newsReminder.bar;
 }
 
+QWidget *MainWindow::createSecurityBar()
+{
+    m_securityReminder = createReminder(u"security"_s, u"showSecurity"_s, tr("S&how…"));
+    connect(m_securityReminder.button, &QPushButton::clicked, this, [this] { openWindow(m_security); });
+    connect(m_security, &SecurityPage::loaded, this, [this](int packages) {
+        m_securityReminder.text->setText(tr("Installed packages with known security problems: %1").arg(packages));
+        m_securityReminder.bar->setVisible(packages > 0 && Settings::isOn(u"gui.security_reminder"_s, true));
+    });
+    return m_securityReminder.bar;
+}
+
+// Takes some seconds, so only when packages may have changed
+void MainWindow::checkSecurity()
+{
+    const bool remind = Settings::isOn(u"gui.security_reminder"_s, true);
+    if (!remind) m_securityReminder.bar->hide();
+    if (!m_gentoo) return;
+    if (remind || m_security->isVisible()) {
+        m_security->reload();
+    } else {
+        m_security->cancel();
+    }
+}
+
 void MainWindow::checkNews()
 {
     const bool remind = Settings::isOn(u"gui.news_reminder"_s, true);
@@ -446,6 +483,7 @@ void MainWindow::applySettings()
     m_cleaning->applySettings();
     checkConfig();
     checkNews();
+    checkSecurity();
     applyTraySettings();
     const bool showHeld = Settings::isOn(u"gui.show_held"_s, true);
     if (showHeld != m_showHeld && !m_busy) m_updates->reload();
@@ -522,10 +560,12 @@ void MainWindow::detectDistribution()
         m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);
         m_openOverlays->setVisible(true);
         m_openNews->setVisible(true);
+        m_openSecurity->setVisible(true);
         m_openHistory->setVisible(true);
         m_logs->showPortage(true);
         m_details->showMore(true);
         checkNews();
+        checkSecurity();
     });
     process->start(Altpkg::program(), {u"distro"_s});
 }
@@ -540,6 +580,7 @@ void MainWindow::reloadAll()
     m_watcher->clear();
     checkConfig();
     checkNews();
+    checkSecurity();
     m_more->refresh();
     m_installed->reload();
     m_search->reload();
@@ -587,6 +628,7 @@ void MainWindow::setBusy(bool busy)
     m_sync->setEnabled(!busy);
     m_configReminder.button->setEnabled(!busy);
     m_news->setBusy(busy);
+    m_security->setBusy(busy);
     m_more->setBusy(busy);
     m_upgrade->setEnabled(!busy);
 }

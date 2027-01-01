@@ -37,6 +37,7 @@ add_library(gui STATIC
     src/plandialog.cpp src/plandialog.h
     src/queuebar.cpp src/queuebar.h
     src/rootcommand.cpp src/rootcommand.h
+    src/securitypage.cpp src/securitypage.h
     src/settings.cpp src/settings.h
     src/settingspage.cpp src/settingspage.h
     src/systemwatcher.cpp src/systemwatcher.h
