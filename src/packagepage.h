@@ -44,6 +44,8 @@ public:
     bool hasCheckedTesting() const { return m_model.hasCheckedTesting(); }
     void uncheck(const QStringList &names);
     bool contains(const QString &name) const { return m_model.contains(name); }
+    // Each one with its new version
+    QStringList updates() const { return m_model.updates(); }
     int packageCount() const { return m_model.updateCount(); }
 
 signals:

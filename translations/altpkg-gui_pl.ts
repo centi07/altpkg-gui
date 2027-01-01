@@ -157,181 +157,309 @@
     </message>
 </context>
 <context>
+    <name>HistoryPage</name>
+    <message>
+        <location filename="../src/historypage.cpp" line="37"/>
+        <source>installed</source>
+        <translation>zainstalowano</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="38"/>
+        <source>updated</source>
+        <translation>zaktualizowano</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="39"/>
+        <source>downgraded</source>
+        <translation>cofnięto wersję</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="40"/>
+        <source>installed again</source>
+        <translation>zainstalowano ponownie</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="41"/>
+        <source>removed</source>
+        <translation>usunięto</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="47"/>
+        <source>%1 h %2 min</source>
+        <translation>%1 godz. %2 min</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="48"/>
+        <source>%1 min %2 s</source>
+        <translation>%1 min %2 s</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="49"/>
+        <source>%1 s</source>
+        <translation>%1 s</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="57"/>
+        <source>Filter by package…</source>
+        <translation>Filtruj po nazwie pakietu…</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Date</source>
+        <translation>Data</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Package</source>
+        <translation>Pakiet</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Action</source>
+        <translation>Operacja</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Version</source>
+        <translation>Wersja</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Origin</source>
+        <translation>Pochodzenie</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="59"/>
+        <source>Time</source>
+        <translation>Czas</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="65"/>
+        <source>If several packages are built at once, their times overlap</source>
+        <translation>Jeśli kilka pakietów kompiluje się naraz, ich czasy się nakładają</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="87"/>
+        <source>Cannot read the history: %1</source>
+        <translation>Nie można odczytać historii: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="95"/>
+        <source>Loading…</source>
+        <translation>Wczytywanie…</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="148"/>
+        <source>Nothing was installed yet.</source>
+        <translation>Nic jeszcze nie zainstalowano.</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="149"/>
+        <source>Entries: %1</source>
+        <translation>Wpisy: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="150"/>
+        <source>Entries: %1 of %2</source>
+        <translation>Wpisy: %1 z %2</translation>
+    </message>
+    <message>
+        <location filename="../src/historypage.cpp" line="151"/>
+        <source>compiled: %1, on average in %2</source>
+        <translation>kompilacje: %1, średnio %2</translation>
+    </message>
+</context>
+<context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/mainwindow.cpp" line="43"/>
+        <location filename="../src/mainwindow.cpp" line="46"/>
         <source>&amp;Installed</source>
         <translation>Za&amp;instalowane</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="44"/>
+        <location filename="../src/mainwindow.cpp" line="47"/>
         <source>&amp;Search</source>
         <translation>&amp;Szukaj</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="48"/>
+        <location filename="../src/mainwindow.cpp" line="51"/>
         <source>C&amp;leaning</source>
         <translation>&amp;Czyszczenie</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="210"/>
-        <location filename="../src/mainwindow.cpp" line="213"/>
+        <location filename="../src/mainwindow.cpp" line="221"/>
+        <location filename="../src/mainwindow.cpp" line="224"/>
         <source>&amp;Updates</source>
         <translation>&amp;Aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="213"/>
+        <location filename="../src/mainwindow.cpp" line="224"/>
         <source>&amp;Updates (%1)</source>
         <translation>&amp;Aktualizacje (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="262"/>
+        <location filename="../src/mainwindow.cpp" line="274"/>
         <source>Looks for updates in the package lists you already have, without downloading anything</source>
         <translation>Szuka aktualizacji w pobranych już listach pakietów, niczego nie pobiera</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="268"/>
+        <location filename="../src/mainwindow.cpp" line="280"/>
         <source>S&amp;ynchronize repositories</source>
         <translation>S&amp;ynchronizuj repozytoria</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="269"/>
+        <location filename="../src/mainwindow.cpp" line="281"/>
         <source>Downloads the current package lists (altpkg update), then checks for updates</source>
         <translation>Pobiera aktualne listy pakietów (altpkg update), a potem sprawdza aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="222"/>
+        <location filename="../src/mainwindow.cpp" line="234"/>
         <source>Updates only the checked packages and what they need</source>
         <translation>Aktualizuje tylko zaznaczone pakiety i to, czego potrzebują</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="46"/>
+        <location filename="../src/mainwindow.cpp" line="49"/>
         <source>&amp;Testing</source>
         <translation>&amp;Testowe</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="47"/>
+        <location filename="../src/mainwindow.cpp" line="50"/>
         <source>USE &amp;flags</source>
         <translation>&amp;Flagi USE</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="51"/>
+        <location filename="../src/mainwindow.cpp" line="54"/>
         <source>Overlays</source>
         <translation>Overlaye</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="52"/>
+        <location filename="../src/mainwindow.cpp" line="55"/>
         <source>News of Gentoo</source>
         <translation>Newsy Gentoo</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="53"/>
+        <location filename="../src/mainwindow.cpp" line="56"/>
+        <source>History</source>
+        <translation>Historia</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="57"/>
         <source>Settings</source>
         <translation>Ustawienia</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="230"/>
+        <location filename="../src/mainwindow.cpp" line="242"/>
         <source>Update &amp;all</source>
         <translation>Zaktualizuj &amp;wszystko</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="232"/>
+        <location filename="../src/mainwindow.cpp" line="244"/>
         <source>Updates all packages (altpkg upgrade)</source>
         <translation>Aktualizuje wszystkie pakiety (altpkg upgrade)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="261"/>
+        <location filename="../src/mainwindow.cpp" line="273"/>
         <source>&amp;Check for updates</source>
         <translation>&amp;Sprawdź aktualizacje</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="273"/>
+        <location filename="../src/mainwindow.cpp" line="285"/>
         <source>&amp;Overlays…</source>
         <translation>&amp;Overlaye…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="281"/>
+        <location filename="../src/mainwindow.cpp" line="293"/>
         <source>&amp;News of Gentoo…</source>
         <translation>&amp;Newsy Gentoo…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="284"/>
+        <location filename="../src/mainwindow.cpp" line="296"/>
+        <source>&amp;History…</source>
+        <translation>&amp;Historia…</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="297"/>
+        <source>Shows what was installed and removed, and how long it took</source>
+        <translation>Pokazuje, co zainstalowano i usunięto oraz ile to trwało</translation>
+    </message>
+    <message>
+        <location filename="../src/mainwindow.cpp" line="304"/>
         <source>&amp;Settings…</source>
         <translation>&amp;Ustawienia…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="290"/>
-        <location filename="../src/mainwindow.cpp" line="291"/>
+        <location filename="../src/mainwindow.cpp" line="310"/>
+        <location filename="../src/mainwindow.cpp" line="311"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="349"/>
+        <location filename="../src/mainwindow.cpp" line="370"/>
         <source>&amp;Read…</source>
         <translation>&amp;Czytaj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="352"/>
+        <location filename="../src/mainwindow.cpp" line="373"/>
         <source>Unread news of Gentoo: %1</source>
         <translation>Nieprzeczytane newsy Gentoo: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="373"/>
+        <location filename="../src/mainwindow.cpp" line="394"/>
         <source>Re&amp;view…</source>
         <translation>Prze&amp;jrzyj…</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="374"/>
+        <location filename="../src/mainwindow.cpp" line="395"/>
         <source>Shows the changes and asks what to do with them (altpkg config)</source>
         <translation>Pokazuje zmiany i pyta, co z nimi zrobić (altpkg config)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="381"/>
+        <location filename="../src/mainwindow.cpp" line="402"/>
         <source>Configuration files with a new version to review: %1</source>
         <translation>Pliki konfiguracyjne z nową wersją do przejrzenia: %1</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="476"/>
+        <location filename="../src/mainwindow.cpp" line="547"/>
         <source>Update &amp;checked (%1)</source>
         <translation>Zaktualizuj za&amp;znaczone (%1)</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="476"/>
+        <location filename="../src/mainwindow.cpp" line="547"/>
         <source>Update &amp;checked</source>
         <translation>Zaktualizuj za&amp;znaczone</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="529"/>
+        <location filename="../src/mainwindow.cpp" line="600"/>
         <source>Remove package</source>
         <translation>Usuwanie pakietu</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="529"/>
+        <location filename="../src/mainwindow.cpp" line="600"/>
         <source>Remove %1?</source>
         <translation>Usunąć %1?</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="533"/>
+        <location filename="../src/mainwindow.cpp" line="604"/>
         <source>Remove</source>
         <translation>Usuń</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="542"/>
+        <location filename="../src/mainwindow.cpp" line="624"/>
         <source>Operation in progress</source>
         <translation>Operacja w toku</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="543"/>
+        <location filename="../src/mainwindow.cpp" line="625"/>
         <source>The package manager is still running. Closing the window interrupts it.</source>
         <translation>Menedżer pakietów jeszcze działa. Zamknięcie okna go przerwie.</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="545"/>
+        <location filename="../src/mainwindow.cpp" line="627"/>
         <source>Close anyway</source>
         <translation>Zamknij mimo to</translation>
     </message>
     <message>
-        <location filename="../src/mainwindow.cpp" line="546"/>
+        <location filename="../src/mainwindow.cpp" line="628"/>
         <source>Keep running</source>
         <translation>Nie przerywaj</translation>
     </message>
@@ -593,62 +721,62 @@
 <context>
     <name>PackageModel</name>
     <message>
-        <location filename="../src/packagemodel.cpp" line="144"/>
+        <location filename="../src/packagemodel.cpp" line="153"/>
         <source>This version cannot be installed now</source>
         <translation>Tej wersji nie da się teraz zainstalować</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="145"/>
+        <location filename="../src/packagemodel.cpp" line="154"/>
         <source>Held back by %1</source>
         <translation>Wstrzymuje: %1</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="150"/>
+        <location filename="../src/packagemodel.cpp" line="159"/>
         <source>Check it to remove it</source>
         <translation>Zaznacz, aby usunąć</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="150"/>
+        <location filename="../src/packagemodel.cpp" line="159"/>
         <source>Check it to install it</source>
         <translation>Zaznacz, aby zainstalować</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="174"/>
+        <location filename="../src/packagemodel.cpp" line="183"/>
         <source>Where the installed version came from</source>
         <translation>Skąd pochodzi zainstalowana wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="175"/>
+        <location filename="../src/packagemodel.cpp" line="184"/>
         <source>Where the available version would come from</source>
         <translation>Skąd będzie pochodzić dostępna wersja</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="179"/>
+        <location filename="../src/packagemodel.cpp" line="188"/>
         <source>Name</source>
         <translation>Nazwa</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="180"/>
+        <location filename="../src/packagemodel.cpp" line="189"/>
         <source>Installed</source>
         <translation>Zainstalowana</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="181"/>
+        <location filename="../src/packagemodel.cpp" line="190"/>
         <source>Available</source>
         <translation>Dostępna</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="182"/>
+        <location filename="../src/packagemodel.cpp" line="191"/>
         <source>Origin</source>
         <translation>Pochodzenie</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="183"/>
+        <location filename="../src/packagemodel.cpp" line="192"/>
         <source>Repository</source>
         <translation>Repozytorium</translation>
     </message>
     <message>
-        <location filename="../src/packagemodel.cpp" line="184"/>
+        <location filename="../src/packagemodel.cpp" line="193"/>
         <source>Description</source>
         <translation>Opis</translation>
     </message>
@@ -916,17 +1044,17 @@
 <context>
     <name>RootCommand</name>
     <message>
-        <location filename="../src/rootcommand.cpp" line="61"/>
+        <location filename="../src/rootcommand.cpp" line="64"/>
         <source>no password was given</source>
         <translation>nie podano hasła</translation>
     </message>
     <message>
-        <location filename="../src/rootcommand.cpp" line="62"/>
+        <location filename="../src/rootcommand.cpp" line="65"/>
         <source>no permission</source>
         <translation>brak uprawnień</translation>
     </message>
     <message>
-        <location filename="../src/rootcommand.cpp" line="63"/>
+        <location filename="../src/rootcommand.cpp" line="66"/>
         <source>unknown error</source>
         <translation>nieznany błąd</translation>
     </message>
@@ -1036,96 +1164,116 @@
     </message>
     <message>
         <location filename="../src/settingspage.cpp" line="107"/>
+        <source>Stay in the system tray and tell about new updates</source>
+        <translation>Działaj w zasobniku systemowym i powiadamiaj o nowych aktualizacjach</translation>
+    </message>
+    <message>
+        <location filename="../src/settingspage.cpp" line="108"/>
+        <source>Starts with the session. Closing the window only hides it then.</source>
+        <translation>Uruchamia się razem z sesją. Zamknięcie okna tylko je wtedy ukrywa.</translation>
+    </message>
+    <message>
+        <location filename="../src/settingspage.cpp" line="109"/>
+        <source>Hours between two checks in the tray:</source>
+        <translation>Co ile godzin sprawdzać w zasobniku:</translation>
+    </message>
+    <message>
+        <location filename="../src/settingspage.cpp" line="110"/>
+        <source>Only looks in the package lists you have, and does not download new ones</source>
+        <translation>Sprawdza tylko posiadane listy pakietów i nie pobiera nowych</translation>
+    </message>
+    <message>
+        <location filename="../src/settingspage.cpp" line="111"/>
         <source>Close the terminal window when a command has succeeded</source>
         <translation>Zamykaj okno terminala, gdy operacja się uda</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="109"/>
+        <location filename="../src/settingspage.cpp" line="113"/>
         <source>Package management, also in the terminal</source>
         <translation>Zarządzanie pakietami, także w terminalu</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="110"/>
+        <location filename="../src/settingspage.cpp" line="114"/>
         <source>Packages:</source>
         <translation>Pakiety:</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="111"/>
+        <location filename="../src/settingspage.cpp" line="115"/>
         <source>As Portage is set up</source>
         <translation>Tak, jak ustawiono w Portage</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="111"/>
+        <location filename="../src/settingspage.cpp" line="115"/>
         <source>Prefer binary packages</source>
         <translation>Najchętniej binarne</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="112"/>
+        <location filename="../src/settingspage.cpp" line="116"/>
         <source>Always compile</source>
         <translation>Zawsze kompiluj</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="114"/>
+        <location filename="../src/settingspage.cpp" line="118"/>
         <source>Get root rights with:</source>
         <translation>Prawa roota przez:</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="115"/>
+        <location filename="../src/settingspage.cpp" line="119"/>
         <source>sudo or doas, whichever is installed</source>
         <translation>sudo lub doas, zależnie co jest</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="116"/>
+        <location filename="../src/settingspage.cpp" line="120"/>
         <source>Kernels to keep:</source>
         <translation>Ile jąder zostawiać:</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="117"/>
+        <location filename="../src/settingspage.cpp" line="121"/>
         <source>How many of the newest kernels stay when old ones are deleted. The running one always stays.</source>
         <translation>Ile najnowszych jąder zostaje przy usuwaniu starych. Działające zostaje zawsze.</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="118"/>
+        <location filename="../src/settingspage.cpp" line="122"/>
         <source>Hours to keep the list of updates:</source>
         <translation>Ile godzin pamiętać listę aktualizacji:</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="118"/>
+        <location filename="../src/settingspage.cpp" line="122"/>
         <source>Do not keep</source>
         <translation>Nie pamiętaj</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="119"/>
+        <location filename="../src/settingspage.cpp" line="123"/>
         <source>Only if nothing changes. Otherwise the list is made again right away.</source>
         <translation>Tylko gdy nic się nie zmienia. W przeciwnym razie lista od razu powstaje od nowa.</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="120"/>
+        <location filename="../src/settingspage.cpp" line="124"/>
         <source>Cleaning also deletes old kernels</source>
         <translation>Czyszczenie usuwa też stare jądra</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="121"/>
+        <location filename="../src/settingspage.cpp" line="125"/>
         <source>Use yay for packages from the AUR</source>
         <translation>Używaj yay do pakietów z AUR</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="173"/>
+        <location filename="../src/settingspage.cpp" line="177"/>
         <source>Cannot read the settings. This needs altpkg 1.9.0 or newer.</source>
         <translation>Nie można odczytać ustawień. Potrzebny jest altpkg 1.9.0 lub nowszy.</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="216"/>
+        <location filename="../src/settingspage.cpp" line="220"/>
         <source>Saving…</source>
         <translation>Zapisywanie…</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="228"/>
+        <location filename="../src/settingspage.cpp" line="232"/>
         <source>Saved. The page, the language and the check at the start change with the next start.</source>
         <translation>Zapisano. Zakładka na start, język i sprawdzanie przy starcie zmienią się po ponownym uruchomieniu.</translation>
     </message>
     <message>
-        <location filename="../src/settingspage.cpp" line="234"/>
+        <location filename="../src/settingspage.cpp" line="238"/>
         <source>Not saved: %1</source>
         <translation>Nie zapisano: %1</translation>
     </message>
@@ -1426,6 +1574,44 @@ Pakiety pozostaną zainstalowane, ale następna aktualizacja może je zainstalow
         <location filename="../src/testingpage.cpp" line="200"/>
         <source>Removing…</source>
         <translation>Usuwanie…</translation>
+    </message>
+</context>
+<context>
+    <name>TrayIcon</name>
+    <message>
+        <location filename="../src/trayicon.cpp" line="17"/>
+        <source>&amp;Open AltPkg</source>
+        <translation>&amp;Otwórz AltPkg</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="19"/>
+        <source>&amp;Check for updates</source>
+        <translation>&amp;Sprawdź aktualizacje</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="20"/>
+        <source>S&amp;ynchronize repositories</source>
+        <translation>S&amp;ynchronizuj repozytoria</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="22"/>
+        <source>&amp;Quit</source>
+        <translation>&amp;Zakończ</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="47"/>
+        <source>Updates available: %1</source>
+        <translation>Dostępne aktualizacje: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="47"/>
+        <source>No updates</source>
+        <translation>Brak aktualizacji</translation>
+    </message>
+    <message>
+        <location filename="../src/trayicon.cpp" line="58"/>
+        <source>and %1 more</source>
+        <translation>i jeszcze %1</translation>
     </message>
 </context>
 </TS>

@@ -104,6 +104,10 @@ void SettingsPage::createFields()
     add(gui, u"gui.show_held"_s, {}, check(tr("Show updates that are held back")));
     add(gui, u"gui.config_reminder"_s, {}, check(tr("Remind of configuration files to review")));
     add(gui, u"gui.news_reminder"_s, {}, check(tr("Remind of unread news of Gentoo")), {}, u"gentoo"_s);
+    add(gui, u"gui.tray"_s, {}, check(tr("Stay in the system tray and tell about new updates")),
+        tr("Starts with the session. Closing the window only hides it then."));
+    add(gui, u"gui.check_hours"_s, tr("Hours between two checks in the tray:"), number(),
+        tr("Only looks in the package lists you have, and does not download new ones"));
     add(gui, u"gui.close_terminal"_s, {}, check(tr("Close the terminal window when a command has succeeded")));
 
     auto *altpkg = section(tr("Package management, also in the terminal"));

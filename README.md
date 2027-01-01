@@ -42,8 +42,16 @@ The menu **⋮** in the top right corner has the rest:
 - **Check for updates** looks again in the package lists you have
 - **Synchronize repositories** downloads new lists first
 - **Overlays** (Gentoo): a window to enable, disable, remove, sync and add overlays
+- **History** (Gentoo): a window with everything that was installed and removed, and how long
+  it took. The log of emerge is only for root and the group `portage`, so it asks for the
+  password.
 - **News of Gentoo**: a window with the news that matter on your system
 - **Settings**: a window for the settings of this program and of altpkg
+
+With **Stay in the system tray** in the settings, the program starts with the session as an
+icon, looks for updates every few hours and tells about new ones. Closing the window only
+hides it then; **Quit** in the menu of the icon ends it. It looks in the package lists you
+have: new versions appear after the repositories are synchronized.
 
 The settings are also in two text files: `/etc/altpkg/gui/gui.conf`
 for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
@@ -83,7 +91,7 @@ On other distributions, build it from source.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.10.6 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.10.7 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=AltPkg
+Comment=Tells about new updates, if the settings of AltPkg say so
+Comment[pl]=Powiadamia o nowych aktualizacjach, jeśli włączono to w ustawieniach AltPkg
+Exec=altpkg-gui --tray
+Icon=system-software-install
+NoDisplay=true

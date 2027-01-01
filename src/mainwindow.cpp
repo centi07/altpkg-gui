@@ -2,6 +2,7 @@
 
 #include "cleaningpage.h"
 #include "detailspane.h"
+#include "historypage.h"
 #include "newspage.h"
 #include "overlaypage.h"
 #include "packagepage.h"
@@ -12,8 +13,10 @@
 #include "terminalwindow.h"
 #include "testinginstaller.h"
 #include "testingpage.h"
+#include "trayicon.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCloseEvent>
 #include <QJsonObject>
 #include <QLabel>
@@ -35,7 +38,7 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabBar), m_pages(new QStackedWidget), m_details(new DetailsPane),
       m_cleaning(new CleaningPage), m_accepted(new TestingPage(TestingPage::Testing)),
       m_useFlags(new TestingPage(TestingPage::UseFlags)), m_overlays(new OverlayPage(this)), m_settings(new SettingsPage(this)),
-      m_news(new NewsPage(this)),
+      m_news(new NewsPage(this)), m_history(new HistoryPage(this)),
       m_terminal(new TerminalWindow(this)), m_testing(new TestingInstaller(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
@@ -50,6 +53,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tabs->setExpanding(false);
     setUpWindow(m_overlays, u"overlayPage"_s, tr("Overlays"), {850, 550});
     setUpWindow(m_news, u"newsPage"_s, tr("News of Gentoo"), {1000, 600});
+    setUpWindow(m_history, u"historyPage"_s, tr("History"), {950, 600});
     setUpWindow(m_settings, u"settingsPage"_s, tr("Settings"), {680, 620});
 
     auto *header = new QHBoxLayout;
@@ -108,6 +112,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_accepted, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_useFlags, &TestingPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(new QShortcut(QKeySequence::Refresh, m_news), &QShortcut::activated, m_news, &NewsPage::reload);
+    connect(new QShortcut(QKeySequence::Refresh, m_history), &QShortcut::activated, m_history, &HistoryPage::reload);
     connect(m_news, &NewsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(&Settings::instance(), &Settings::changed, this, &MainWindow::applySettings);
@@ -154,7 +159,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     showDetails();
     installed->reload();
-    if (Settings::isOn(u"gui.check_on_start"_s, true)) {
+    connect(&m_instance, &Instance::showRequested, this, &MainWindow::present);
+    connect(&m_recheck, &QTimer::timeout, this, [this] {
+        if (!m_busy && !m_checking) m_updates->reload();
+    });
+    applyTraySettings();
+    if (m_tray || Settings::isOn(u"gui.check_on_start"_s, true)) {
         updates->reload();
     } else {
         updates->showUnchecked();
@@ -168,6 +178,7 @@ MainWindow::~MainWindow()
 {
     // Otherwise it reports its end while the window is already half deleted
     if (m_distribution) m_distribution->disconnect(this);
+    QApplication::setQuitOnLastWindowClosed(true);
 }
 
 QueueBar *MainWindow::createQueue()
@@ -213,6 +224,7 @@ PackagePage *MainWindow::createUpdatesPage()
         m_tabs->setTabText(index, count ? tr("&Updates (%1)").arg(count) : tr("&Updates"));
         showChecking(false);
         showUpdatable();
+        showTrayUpdates();
     });
     // The tab keeps its last number until the new one is known
     connect(page, &PackagePage::loading, this, [this] { showChecking(true); });
@@ -281,6 +293,14 @@ QToolButton *MainWindow::createMenu()
                      tr("&News of Gentoo…"));
     m_openNews->setVisible(false);  // only on Gentoo
     connect(m_openNews, &QAction::triggered, this, &MainWindow::openNews);
+    m_openHistory = add(u"openHistory"_s, QIcon::fromTheme(u"view-history"_s), tr("&History…"));
+    m_openHistory->setToolTip(tr("Shows what was installed and removed, and how long it took"));
+    m_openHistory->setVisible(false);  // only on Gentoo
+    connect(m_openHistory, &QAction::triggered, this, [this] {
+        const bool visible = m_history->isVisible();
+        openWindow(m_history);
+        if (!visible) m_history->reload();  // may ask for the password
+    });
     auto *settings = add(u"openSettings"_s, QIcon::fromTheme(u"configure"_s), tr("&Settings…"));
     connect(settings, &QAction::triggered, this, [this] { openWindow(m_settings); });
 
@@ -324,6 +344,7 @@ void MainWindow::showChecking(bool checking)
 {
     m_checking = checking;
     m_check->setEnabled(!m_busy && !m_checking);
+    if (m_tray) m_tray->setBusy(m_busy || m_checking);
 }
 
 // A line above the pages, only visible if there is something to do
@@ -403,9 +424,58 @@ void MainWindow::applySettings()
     m_cleaning->applySettings();
     checkConfig();
     checkNews();
+    applyTraySettings();
     const bool showHeld = Settings::isOn(u"gui.show_held"_s, true);
     if (showHeld != m_showHeld && !m_busy) m_updates->reload();
     m_showHeld = showHeld;
+}
+
+// While the icon is in the tray, closing the window only hides it
+void MainWindow::applyTraySettings()
+{
+    const bool wanted = Settings::isOn(u"gui.tray"_s, false);
+    QApplication::setQuitOnLastWindowClosed(!wanted);
+    m_instance.setListening(wanted);
+    if (!wanted) {
+        m_recheck.stop();
+        delete m_tray;
+        m_tray = nullptr;
+        return;
+    }
+    const auto hours = std::chrono::hours(qMax(1, Settings::value(u"gui.check_hours"_s, u"6"_s).toInt()));
+    if (!m_recheck.isActive() || m_recheck.intervalAsDuration() != hours) m_recheck.start(hours);
+    if (m_tray) return;
+    m_tray = new TrayIcon(this);
+    m_tray->setBusy(m_busy || m_checking);
+    connect(m_tray, &TrayIcon::openRequested, this, &MainWindow::present);
+    connect(m_tray, &TrayIcon::updatesRequested, this, [this] {
+        showPage(m_updates);
+        present();
+    });
+    connect(m_tray, &TrayIcon::checkRequested, m_updates, &PackagePage::reload);
+    connect(m_tray, &TrayIcon::syncRequested, m_sync, &QAction::trigger);
+    connect(m_tray, &TrayIcon::quitRequested, this, &MainWindow::quit);
+    showTrayUpdates();
+}
+
+void MainWindow::showTrayUpdates()
+{
+    // Somebody who looks at the window sees them there
+    if (m_tray) m_tray->setUpdates(m_updates->updates(), QApplication::activeWindow() != nullptr);
+}
+
+void MainWindow::present()
+{
+    openWindow(this);
+}
+
+void MainWindow::quit()
+{
+    if (m_terminal->isRunning()) {
+        present();
+        if (!confirmInterrupt()) return;
+    }
+    QCoreApplication::exit();
 }
 
 void MainWindow::detectDistribution()
@@ -430,6 +500,7 @@ void MainWindow::detectDistribution()
         m_tabs->setTabVisible(m_pages->indexOf(m_useFlags), true);
         m_openOverlays->setVisible(true);
         m_openNews->setVisible(true);
+        m_openHistory->setVisible(true);
         checkNews();
     });
     process->start(Altpkg::program(), {u"distro"_s});
@@ -538,7 +609,18 @@ void MainWindow::confirmRemoval(const QString &name)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    if (!m_terminal->isRunning()) return event->accept();
+    if (!m_terminal->isRunning()) {
+        // Only if there is an icon to open it again
+        if (m_tray && !TrayIcon::isAvailable()) QCoreApplication::exit();
+        return event->accept();
+    }
+    event->setAccepted(confirmInterrupt());
+    if (event->isAccepted() && m_tray) QCoreApplication::exit();  // hiding would not interrupt it
+}
+
+// Returns whether nothing is running or may be interrupted
+bool MainWindow::confirmInterrupt()
+{
     QMessageBox box(QMessageBox::Warning, tr("Operation in progress"),
                     tr("The package manager is still running. Closing the window interrupts it."),
                     QMessageBox::NoButton, this);
@@ -547,5 +629,5 @@ void MainWindow::closeEvent(QCloseEvent *event)
     box.setDefaultButton(stay);
     box.setEscapeButton(stay);
     box.exec();
-    event->setAccepted(box.clickedButton() == close || !m_terminal->isRunning());
+    return box.clickedButton() == close || !m_terminal->isRunning();
 }

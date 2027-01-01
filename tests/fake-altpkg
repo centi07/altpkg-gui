@@ -74,6 +74,16 @@ LIST
 {"id": "2026-1", "repository": "gentoo", "unread": $(unread 2026-1), "title": "One", "author": "Me", "date": "2026-01-01", "text": "Text"}]
 LIST
         exit 0 ;;
+    history)
+        [ -z "$FAKE_FAIL" ] || { echo "[]"; echo "Error: no log" >&2; exit 1; }
+        [ -z "$FAKE_NOHISTORY" ] || { echo "[]"; exit 1; }
+        cat <<LIST
+[{"name": "dev-libs/a", "version": "2", "action": "update", "replaced": "1", "source": "source", "time": 1700007300, "seconds": 7260},
+{"name": "dev-libs/b", "version": "1", "action": "new", "replaced": null, "source": "binary", "time": 1700000100, "seconds": 5},
+{"name": "dev-libs/a", "version": "1", "action": "reinstall", "replaced": "1", "source": "source", "time": 1700000050, "seconds": 60},
+{"name": "x/gone", "version": "3", "action": "remove", "replaced": null, "source": null, "time": 1700000000, "seconds": null}]
+LIST
+        exit 0 ;;
     settings)
         if [ "$2" = apply ]; then
             [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
@@ -100,6 +110,8 @@ gui.watch_changes yes "choices": ["yes", "no"]
 gui.show_held yes "choices": ["yes", "no"]
 gui.config_reminder yes "choices": ["yes", "no"]
 gui.news_reminder yes "choices": ["yes", "no"]
+gui.tray no "choices": ["yes", "no"]
+gui.check_hours 6 "min": 1, "max": 168
 gui.close_terminal no "choices": ["yes", "no"]
 gui.terminal_font_size 0 "min": 0, "max": 40
 gui.language auto "choices": ["auto", "en", "pl"]

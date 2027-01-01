@@ -1,12 +1,15 @@
 #pragma once
 
 #include "altpkg.h"
+#include "instance.h"
 
 #include <QMainWindow>
 #include <QPointer>
+#include <QTimer>
 
 class CleaningPage;
 class DetailsPane;
+class HistoryPage;
 class NewsPage;
 class OverlayPage;
 class PackagePage;
@@ -23,6 +26,7 @@ class SystemWatcher;
 class TerminalWindow;
 class TestingInstaller;
 class TestingPage;
+class TrayIcon;
 
 class MainWindow : public QMainWindow
 {
@@ -31,6 +35,9 @@ class MainWindow : public QMainWindow
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
+
+    // Also if it is only an icon in the tray now
+    void present();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -70,6 +77,10 @@ private:
     void checkNews();
     void openNews();
     void applySettings();
+    void applyTraySettings();
+    void showTrayUpdates();
+    bool confirmInterrupt();
+    void quit();
 
     QTabBar *m_tabs;  // in the same order as the pages
     QStackedWidget *m_pages;
@@ -80,6 +91,7 @@ private:
     OverlayPage *m_overlays;   // a window of its own
     SettingsPage *m_settings;  // a window of its own
     NewsPage *m_news;          // a window of its own
+    HistoryPage *m_history;    // a window of its own
     bool m_showHeld = true;
     TerminalWindow *m_terminal;
     TestingInstaller *m_testing;
@@ -87,6 +99,7 @@ private:
     QAction *m_sync;
     QAction *m_openOverlays;
     QAction *m_openNews;
+    QAction *m_openHistory;
     QPushButton *m_upgrade;
     QPushButton *m_upgradeChecked;
     QueueBar *m_queue;  // what is checked on the pages of installed packages and of the search
@@ -98,6 +111,9 @@ private:
     Reminder m_configReminder;
     Reminder m_newsReminder;
     QPointer<QProcess> m_distribution;
+    TrayIcon *m_tray = nullptr;  // only if the settings say so
+    Instance m_instance;
+    QTimer m_recheck;  // looks for updates while there is an icon in the tray
     bool m_gentoo = false;
     bool m_busy = false;
     bool m_checking = false;

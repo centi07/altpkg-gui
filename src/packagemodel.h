@@ -31,6 +31,7 @@ public:
     // Held back packages do not count here
     bool contains(const QString &name) const;
     int updateCount() const;
+    QStringList updates() const;
     void setPackages(const QList<Package> &packages);
     bool hasOrigins() const;  // not on Debian
     const Package &package(int row) const { return m_packages.at(row); }

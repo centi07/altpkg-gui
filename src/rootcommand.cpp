@@ -36,8 +36,10 @@ void RootCommand::run(const QStringList &arguments, bool direct)
     QString altpkg = Altpkg::program();
     altpkg = altpkg.contains(u'/') ? QFileInfo(altpkg).absoluteFilePath() : QStandardPaths::findExecutable(altpkg);
 
+    m_output.clear();
     m_process = new QProcess(this);
     connect(m_process, &QProcess::finished, this, [this](int code, QProcess::ExitStatus status) {
+        m_output = m_process->readAllStandardOutput();
         end(status == QProcess::NormalExit ? code : -1,
             QString::fromLocal8Bit(m_process->readAllStandardError()).trimmed());
     });
@@ -56,6 +58,7 @@ void RootCommand::end(int code, const QString &errors)
 {
     m_process->deleteLater();
     m_process = nullptr;
+    m_errors = code == 126 || code == 127 ? u"pkexec"_s : errors;
     // pkexec uses these two codes
     emit finished(code == 0, code == 0           ? QString()
                              : code == 126       ? tr("no password was given")

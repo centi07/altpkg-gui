@@ -73,6 +73,15 @@ int PackageModel::updateCount() const
     return int(std::count_if(m_packages.begin(), m_packages.end(), [](const Package &package) { return !package.held; }));
 }
 
+QStringList PackageModel::updates() const
+{
+    QStringList updates;
+    for (const Package &package : m_packages) {
+        if (!package.held) updates.append(package.name + u' ' + package.available);
+    }
+    return updates;
+}
+
 QStringList PackageModel::checkedNames() const
 {
     if (m_checks == CheckInstalls) {

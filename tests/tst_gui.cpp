@@ -1,6 +1,8 @@
 #include "mainwindow.h"
+#include "instance.h"
 #include "package.h"
 #include "settings.h"
+#include "trayicon.h"
 
 #include <qtermwidget.h>
 
@@ -21,6 +23,7 @@
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QSignalSpy>
 #include <QStackedWidget>
 #include <QTabBar>
 #include <QTableView>
@@ -176,7 +179,7 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.testing"_s));
         QFile::remove(m_dir.filePath(u"state.use"_s));
         QFile::remove(m_dir.filePath(u"state.nobash"_s));
-        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS"}) qunsetenv(name);
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING", "FAKE_UNREAD", "FAKE_ACCEPTED", "FAKE_USE", "FAKE_NOPLAN", "FAKE_BREAK", "FAKE_STEPS", "FAKE_NOHISTORY", "ALTPKG_GUI_TRAY"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -790,6 +793,100 @@ private slots:
         m_page = m_window->findChild<QWidget *>(u"newsPage"_s);
         QTRY_COMPARE(status(), u"Unread: 2 of 3"_s);
         QVERIFY(!m_window->findChild<QWidget *>(u"newsBar"_s)->isVisible());
+    }
+
+    void history()
+    {
+        open();
+        QTRY_VERIFY(action(u"openHistory"_s)->isVisible());
+        m_page = m_window->findChild<QWidget *>(u"historyPage"_s);
+        auto *list = m_page->findChild<QTreeWidget *>();
+        const bool root = geteuid() == 0;  // needs no password
+        if (!root) {
+            qputenv("FAKE_PKEXEC", "126");
+            action(u"openHistory"_s)->trigger();
+            QTRY_COMPARE(status(), u"Cannot read the history: no password was given"_s);
+            m_page->close();
+            qunsetenv("FAKE_PKEXEC");
+        }
+        action(u"openHistory"_s)->trigger();
+        QTRY_COMPARE(status(), u"Entries: 4"_s);
+        QCOMPARE(log().contains(u"pkexec history --json"_s), !root);
+        const auto row = [list](int index) {
+            QStringList texts;
+            for (int column = 1; column < 6; column++) texts.append(list->topLevelItem(index)->text(column));
+            return texts.join(u'|');
+        };
+        QCOMPARE(row(0), u"dev-libs/a|updated|1 → 2|Source|2 h 1 min"_s);
+        QCOMPARE(row(1), u"dev-libs/b|installed|1|Binary|5 s"_s);
+        QCOMPARE(row(2), u"dev-libs/a|installed again|1|Source|1 min 0 s"_s);
+        QCOMPARE(row(3), u"x/gone|removed|3||"_s);
+        list->sortByColumn(5, Qt::AscendingOrder);  // not by the text
+        QCOMPARE(row(1), u"dev-libs/b|installed|1|Binary|5 s"_s);
+        QCOMPARE(row(3), u"dev-libs/a|updated|1 → 2|Source|2 h 1 min"_s);
+        auto *input = m_page->findChild<QLineEdit *>();
+        input->setText(u"LIBS/A"_s);
+        QCOMPARE(status(), u"Entries: 2 of 4 · compiled: 2, on average in 1 h 1 min"_s);
+        input->setText(u"gone"_s);
+        QCOMPARE(status(), u"Entries: 1 of 4"_s);
+        input->clear();
+
+        // Without a password for those who may read the log
+        QVERIFY(QDir().mkpath(m_dir.filePath(u"root/var/log"_s)));
+        write(m_dir.filePath(u"root/var/log/emerge.log"_s), "");
+        qputenv("FAKE_NOHISTORY", "1");
+        QTest::keyClick(m_page, Qt::Key_F5);
+        QTRY_COMPARE(status(), u"Nothing was installed yet."_s);
+        QVERIFY(log().last() == "history --json --all"_L1 && log().at(log().size() - 2) != "pkexec history --json"_L1);
+        qputenv("FAKE_FAIL", "1");
+        QTest::keyClick(m_page, Qt::Key_F5);
+        QTRY_COMPARE(status(), u"Error: no log"_s);
+    }
+
+    void tray()
+    {
+        qputenv("XDG_RUNTIME_DIR", m_dir.path().toUtf8());
+        open();
+        QVERIFY(!m_window->findChild<TrayIcon *>() && QApplication::quitOnLastWindowClosed());
+        QVERIFY(!Instance::callOther(true));
+        m_window.reset();
+
+        qputenv("ALTPKG_GUI_TRAY", "1");
+        write(m_dir.filePath(u"state.settings"_s), "gui.tray=yes\ngui.check_on_start=no\n");
+        Settings::instance().load();
+        m_window = std::make_unique<MainWindow>();  // like with --tray: not shown
+        auto *tray = m_window->findChild<TrayIcon *>();
+        QVERIFY(tray && !QApplication::quitOnLastWindowClosed());
+        QSignalSpy notified(tray, &TrayIcon::notified);
+        QTRY_COMPARE(notified.size(), 1);
+        QCOMPARE(notified.first().first().toString(), u"Updates available: 2\nsys-libs/zlib 4\nsys-libs/glibc 2"_s);
+        // Not again for the same ones, also if there were none for a moment
+        const auto check = [&] {
+            const auto before = log().count(u"list --json --upgradable --all"_s);
+            emit tray->checkRequested();
+            QTRY_COMPARE(log().count(u"list --json --upgradable --all"_s), before + 1);
+            QTRY_VERIFY(action(u"check"_s)->isEnabled());
+        };
+        check();
+        write(m_dir.filePath(u"state.up"_s), "");
+        check();
+        QFile::remove(m_dir.filePath(u"state.up"_s));
+        check();
+        QCOMPARE(notified.size(), 1);
+
+        // A second start shows this window
+        QVERIFY(!m_window->isVisible() && Instance::callOther(false));
+        QTest::qWait(100);
+        QVERIFY(!m_window->isVisible() && Instance::callOther(true));
+        QTRY_VERIFY(m_window->isVisible());
+        QVERIFY(m_window->close() && !m_window->isVisible());
+        emit tray->updatesRequested();
+        QVERIFY(m_window->isVisible() && m_window->findChild<QWidget *>(u"updatesPage"_s)->isVisible());
+
+        write(m_dir.filePath(u"state.settings"_s), "gui.tray=no\n");
+        Settings::instance().load();
+        QVERIFY(!m_window->findChild<TrayIcon *>() && QApplication::quitOnLastWindowClosed());
+        QVERIFY(!Instance::callOther(true));
     }
 
     void categories()

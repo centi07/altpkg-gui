@@ -20,6 +20,9 @@ public:
     bool isRunning() const { return m_process; }
     // direct: no root needed
     void run(const QStringList &arguments, bool direct = false);
+    // Of the last command
+    const QByteArray &output() const { return m_output; }
+    const QString &errors() const { return m_errors; }
 
 signals:
     // The reason is empty after a success
@@ -29,4 +32,6 @@ private:
     void end(int code, const QString &errors);
 
     QProcess *m_process = nullptr;
+    QByteArray m_output;
+    QString m_errors;
 };

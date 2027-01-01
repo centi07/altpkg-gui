@@ -9,7 +9,7 @@ endif()
 
 include(CTest)
 include(GNUInstallDirs)
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets LinguistTools)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Network Widgets LinguistTools)
 find_package(qtermwidget6 REQUIRED)
 qt_standard_project_setup()
 add_compile_options(-Wall -Wextra)
@@ -21,6 +21,8 @@ add_library(gui STATIC
     src/checkdelegate.cpp src/checkdelegate.h
     src/cleaningpage.cpp src/cleaningpage.h
     src/detailspane.cpp src/detailspane.h
+    src/historypage.cpp src/historypage.h
+    src/instance.cpp src/instance.h
     src/mainwindow.cpp src/mainwindow.h
     src/newspage.cpp src/newspage.h
     src/overlaypage.cpp src/overlaypage.h
@@ -35,9 +37,10 @@ add_library(gui STATIC
     src/systemwatcher.cpp src/systemwatcher.h
     src/terminalwindow.cpp src/terminalwindow.h
     src/testinginstaller.cpp src/testinginstaller.h
-    src/testingpage.cpp src/testingpage.h)
+    src/testingpage.cpp src/testingpage.h
+    src/trayicon.cpp src/trayicon.h)
 target_include_directories(gui PUBLIC src)
-target_link_libraries(gui PUBLIC Qt6::Widgets PRIVATE qtermwidget6)
+target_link_libraries(gui PUBLIC Qt6::Network Qt6::Widgets PRIVATE qtermwidget6)
 
 qt_add_executable(altpkg-gui src/main.cpp)
 target_link_libraries(altpkg-gui PRIVATE gui)
@@ -52,6 +55,9 @@ install(CODE "
         file(INSTALL \"${CMAKE_CURRENT_SOURCE_DIR}/data/gui.conf\" DESTINATION \"/etc/altpkg/gui\")
     endif()")
 install(FILES data/altpkg-gui.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+
+# Ends at once unless the settings say that it stays in the tray
+install(FILES data/altpkg-gui-tray.desktop DESTINATION /etc/xdg/autostart)
 
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
