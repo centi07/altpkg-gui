@@ -1,5 +1,7 @@
 #include "cleaningpage.h"
 
+#include "settings.h"
+
 #include <QCheckBox>
 #include <QGroupBox>
 #include <QLabel>
@@ -9,11 +11,12 @@
 using namespace Qt::StringLiterals;
 
 CleaningPage::CleaningPage(QWidget *parent)
-    : QWidget(parent), m_kernels(new QCheckBox(tr("Also old &kernels (keeps the newest two and the running one)"))),
+    : QWidget(parent), m_kernels(new QCheckBox),
       m_clean(new QPushButton(tr("&Clean files…"))), m_purge(new QPushButton(tr("&Remove unneeded packages…")))
 {
     m_kernels->setObjectName("kernels"_L1);
     m_kernels->hide();
+    applySettings();
     m_clean->setObjectName("clean"_L1);
     m_purge->setObjectName("purge"_L1);
 
@@ -39,7 +42,11 @@ CleaningPage::CleaningPage(QWidget *parent)
 
     connect(m_clean, &QPushButton::clicked, this, [this] {
         QStringList command{u"clean"_s};
-        if (m_kernels->isChecked()) command.append(u"--kernels"_s);
+        if (m_kernels->isChecked()) {
+            command.append(u"--kernels"_s);
+        } else if (!m_kernels->isHidden() && Settings::isOn(u"clean_kernels"_s, false)) {
+            command.append(u"--no-kernels"_s);
+        }
         emit commandRequested(command);
     });
     connect(m_purge, &QPushButton::clicked, this, [this] { emit commandRequested({u"purge"_s}); });
@@ -54,5 +61,12 @@ void CleaningPage::setBusy(bool busy)
 void CleaningPage::showKernels(bool visible)
 {
     m_kernels->setVisible(visible);
-    if (!visible) m_kernels->setChecked(false);
+    applySettings();
+}
+
+void CleaningPage::applySettings()
+{
+    m_kernels->setText(tr("Also old &kernels (kept: the running one and this many of the newest: %1)")
+                           .arg(Settings::value(u"keep_kernels"_s, u"2"_s)));
+    m_kernels->setChecked(!m_kernels->isHidden() && Settings::isOn(u"clean_kernels"_s, false));
 }

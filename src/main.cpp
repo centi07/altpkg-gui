@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "settings.h"
 
 #include <QApplication>
 #include <QIcon>
@@ -17,11 +18,14 @@ int main(int argc, char *argv[])
     QApplication::setDesktopFileName(u"altpkg-gui"_s);
     QApplication::setWindowIcon(QIcon::fromTheme(u"system-software-install"_s));
 
+    Settings::instance().load();
+    const QString language = Settings::value(u"gui.language"_s, u"auto"_s);
+    const QLocale locale = language == "auto"_L1 ? QLocale() : QLocale(language);
     QTranslator qt, own;
-    if (qt.load(QLocale(), u"qtbase"_s, u"_"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+    if (qt.load(locale, u"qtbase"_s, u"_"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
         QApplication::installTranslator(&qt);
     }
-    if (own.load(QLocale(), u"altpkg-gui"_s, u"_"_s, u":/i18n"_s)) QApplication::installTranslator(&own);
+    if (own.load(locale, u"altpkg-gui"_s, u"_"_s, u":/i18n"_s)) QApplication::installTranslator(&own);
 
     MainWindow window;
     window.show();

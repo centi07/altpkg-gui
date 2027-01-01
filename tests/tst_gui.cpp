@@ -1,10 +1,12 @@
 #include "mainwindow.h"
 #include "package.h"
+#include "settings.h"
 
 #include <qtermwidget.h>
 
 #include <QAbstractButton>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
@@ -13,6 +15,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
@@ -33,6 +36,7 @@ private:
 
     void open(const QString &page = u"installedPage"_s)
     {
+        Settings::instance().load();
         m_window = std::make_unique<MainWindow>();
         m_page = m_window->findChild<QWidget *>(page);
         m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
@@ -74,6 +78,14 @@ private:
     }
 
 private slots:
+    void initTestCase()
+    {
+        // Instead of the real one, which would ask for a password
+        const QString pkexec = m_dir.filePath(u"pkexec"_s);
+        write(pkexec, "#!/bin/sh\necho \"pkexec $2 $3\" >> \"$FAKE_LOG\"\n[ -z \"$FAKE_PKEXEC\" ] || exit $FAKE_PKEXEC\nexec \"$@\"\n");
+        QVERIFY(QFile::setPermissions(pkexec, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        qputenv("PATH", m_dir.path().toUtf8() + ':' + qgetenv("PATH"));
+    }
     void init()
     {
         QFile::remove(m_dir.filePath(u"log"_s));
@@ -86,6 +98,8 @@ private slots:
         QFile::remove(m_dir.filePath(u"state.up"_s));
         QFile::remove(m_dir.filePath(u"state.one"_s));
         QFile::remove(m_dir.filePath(u"state.config"_s));
+        QFile::remove(m_dir.filePath(u"state.settings"_s));
+        for (const char *name : {"FAKE_PKEXEC", "FAKE_FAIL", "FAKE_WARNING"}) qunsetenv(name);
         qunsetenv("FAKE_HELD");
         // Changes on this system must not disturb the tests
         const QString root = m_dir.filePath(u"root"_s);
@@ -429,6 +443,103 @@ private slots:
         QVERIFY(!button(u"review"_s)->isEnabled());
         QTRY_COMPARE(terminalStatus(), u"Finished: altpkg config"_s);
         QTRY_VERIFY(!bar->isVisible());
+    }
+
+    void settings()
+    {
+        open(u"settingsPage"_s);
+        const auto check = [this](const char *name) { return m_page->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+        auto *packages = m_page->findChild<QComboBox *>(u"packages"_s);
+        auto *kernels = m_page->findChild<QSpinBox *>(u"keep_kernels"_s);
+        QTRY_VERIFY(!check("aur")->isVisible());  // only on Arch
+        QVERIFY(packages->isVisible() && kernels->maximum() == 20);
+        QCOMPARE(packages->currentData().toString(), u"auto"_s);
+        QVERIFY(check("gui.check_on_start")->isChecked() && !check("gui.close_terminal")->isChecked());
+        QVERIFY(!button(u"saveSettings"_s)->isEnabled() && !button(u"revertSettings"_s)->isEnabled());
+
+        kernels->setValue(5);
+        QVERIFY(button(u"saveSettings"_s)->isEnabled());
+        click(u"revertSettings"_s);
+        QCOMPARE(kernels->value(), 2);
+        QVERIFY(!button(u"saveSettings"_s)->isEnabled());
+
+        // Cancelled, refused and failed: the changes stay
+        kernels->setValue(3);
+        packages->setCurrentIndex(packages->findData(u"source"_s));
+        check("clean_kernels")->setChecked(true);
+        check("gui.close_terminal")->setChecked(true);
+        for (const char *code : {"126", "127"}) {
+            qputenv("FAKE_PKEXEC", code);
+            click(u"saveSettings"_s);
+            QVERIFY(!button(u"saveSettings"_s)->isEnabled());
+            QTRY_VERIFY(status().startsWith(u"Not saved: no"_s));
+            QCOMPARE(kernels->value(), 3);
+        }
+        qunsetenv("FAKE_PKEXEC");
+        qputenv("FAKE_FAIL", "1");
+        click(u"saveSettings"_s);
+        QTRY_COMPARE(status(), u"Not saved: Error: disk full"_s);
+        qunsetenv("FAKE_FAIL");
+        click(u"saveSettings"_s);
+        QTRY_VERIFY(status().startsWith(u"Saved."_s));
+        QVERIFY(log().contains(u"settings apply packages=source clean_kernels=yes keep_kernels=3 gui.close_terminal=yes"_s));
+        QCOMPARE(log().count(u"pkexec settings apply"_s), 4);
+        QVERIFY(!button(u"saveSettings"_s)->isEnabled() && kernels->isEnabled());
+        QCOMPARE(kernels->value(), 3);
+        QVERIFY(!m_window->findChild<QTermWidget *>());
+
+        // They have an effect at once
+        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_window->findChild<QWidget *>(u"cleaningPage"_s));
+        auto *clean = m_window->findChild<QCheckBox *>(u"kernels"_s);
+        QVERIFY(clean->isChecked() && clean->text().contains(u'3'));
+        clean->setChecked(false);
+        click(u"clean"_s);
+        QTRY_COMPARE(terminalStatus(), u"Finished: altpkg clean --no-kernels"_s);
+        QTRY_VERIFY(!m_window->findChild<QTermWidget *>()->isVisible());  // closed by itself
+
+        // Changed with an editor, with a mistake
+        write(m_dir.filePath(u"state.settings"_s), "keep_kernels=9\n");
+        qputenv("FAKE_WARNING", "Warning: line 3");
+        m_window->findChild<QTabWidget *>()->setCurrentWidget(m_page);
+        QCOMPARE(kernels->value(), 9);
+        QCOMPARE(status(), u"Warning: line 3"_s);
+        click(u"defaultSettings"_s);
+        QCOMPARE(kernels->value(), 2);
+        QVERIFY(button(u"saveSettings"_s)->isEnabled());
+        m_page = m_window->findChild<QWidget *>(u"installedPage"_s);
+    }
+
+    void settingsAtStart()
+    {
+        qputenv("FAKE_HELD", "1");
+        write(m_dir.filePath(u"state.config"_s), "");
+        write(m_dir.filePath(u"state.settings"_s),
+              "gui.start_page=updates\ngui.check_on_start=no\ngui.show_held=no\ngui.config_reminder=no\ngui.watch_changes=no\n");
+        Settings::instance().load();
+        m_window = std::make_unique<MainWindow>();
+        m_window->show();
+        m_page = m_window->findChild<QWidget *>(u"updatesPage"_s);
+        QVERIFY(m_page->isVisible() && button(u"check"_s)->isVisible());
+        QCOMPARE(status(), u"Updates have not been checked yet."_s);
+        QVERIFY(QDir().mkdir(m_dir.filePath(u"root/var/db/pkg/x"_s)));
+        QTest::qWait(700);
+        QVERIFY(log().filter(u"upgradable"_s).isEmpty() && !log().contains(u"config --json"_s));
+        QVERIFY(!m_window->findChild<QWidget *>(u"configBar"_s)->isVisible());
+        click(u"check"_s);
+        QTRY_COMPARE(table()->model()->rowCount(), 2);
+        QVERIFY(log().contains(u"list --json --upgradable"_s));
+
+        // And turned on again while it runs
+        write(m_dir.filePath(u"state.settings"_s), "");
+        Settings::instance().load();
+        QTRY_COMPARE(table()->model()->rowCount(), 4);
+        QTRY_VERIFY(m_window->findChild<QWidget *>(u"configBar"_s)->isVisible());
+
+        write(m_dir.filePath(u"state.settings"_s), "gui.start_page=overlays\n");
+        Settings::instance().load();
+        m_window = std::make_unique<MainWindow>();
+        m_window->show();
+        QTRY_VERIFY(m_window->findChild<QWidget *>(u"overlayPage"_s)->isVisible());
     }
 
     void changesFromOutside()

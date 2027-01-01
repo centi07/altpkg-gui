@@ -13,6 +13,7 @@ class QLabel;
 class QProcess;
 class QPushButton;
 class QToolButton;
+class SettingsPage;
 class SystemWatcher;
 class QTabWidget;
 class TerminalWindow;
@@ -46,6 +47,7 @@ private:
     void showUpdatable();
     QWidget *createConfigBar();
     void checkConfig();
+    void applySettings();
 
     QTabWidget *m_tabs;
     DetailsPane *m_details;
@@ -53,6 +55,8 @@ private:
     QWidget *m_updateActions;
     OverlayPage *m_overlays;
     CleaningPage *m_cleaning;
+    SettingsPage *m_settings;
+    bool m_showHeld = true;
     TerminalWindow *m_terminal;
     QToolButton *m_check;
     QToolButton *m_sync;

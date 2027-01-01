@@ -17,6 +17,36 @@ case "$1" in
             exit 0
         fi
         [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.config"; exit 0 ;;
+    settings)
+        if [ "$2" = apply ]; then
+            [ -z "$FAKE_FAIL" ] || { echo "Error: disk full" >&2; exit 1; }
+            shift 2
+            printf '%s\n' "$@" >> "$FAKE_STATE.settings"
+            exit 0
+        fi
+        [ -z "$FAKE_WARNING" ] || echo "$FAKE_WARNING" >&2
+        separator='['
+        while read -r name default rest; do
+            value=$(sed -n "s/^$name=//p" "$FAKE_STATE.settings" 2> /dev/null | tail -n 1)
+            printf '%s\n{"name": "%s", "value": "%s", "default": "%s", %s}' "$separator" "$name" "${value:-$default}" "$default" "$rest"
+            separator=,
+        done <<LIST
+packages auto "choices": ["auto", "binary", "source"]
+root_command auto "choices": ["auto", "sudo", "doas"]
+clean_kernels no "choices": ["yes", "no"]
+keep_kernels 2 "min": 1, "max": 20
+cache_hours 24 "min": 0, "max": 720
+aur yes "choices": ["yes", "no"]
+gui.start_page installed "choices": ["installed", "search", "updates", "overlays", "cleaning"]
+gui.check_on_start yes "choices": ["yes", "no"]
+gui.watch_changes yes "choices": ["yes", "no"]
+gui.show_held yes "choices": ["yes", "no"]
+gui.config_reminder yes "choices": ["yes", "no"]
+gui.close_terminal no "choices": ["yes", "no"]
+gui.terminal_font_size 0 "min": 0, "max": 40
+gui.language auto "choices": ["auto", "en", "pl"]
+LIST
+        echo ']'; exit 0 ;;
     clean|purge) [ -t 0 ] || exit 9; exit 0 ;;
     overlay) [ "$2" = list ] || { [ -t 0 ] || exit 9; exit 0; } ;;
     update) [ -t 0 ] || exit 9; rm -f "$FAKE_STATE.up" "$FAKE_STATE.one"; echo synced; exit 0 ;;
@@ -46,11 +76,11 @@ case "$*" in
         echo '[{"name": "abc", "enabled": false, "official": true, "homepage": "https://abc.org"},'
         echo '{"name": "guru", "enabled": true, "official": true, "homepage": null},'
         echo '{"name": "mine", "enabled": true, "official": false, "homepage": null}]' ;;
-    "list --json --upgradable --all")
+    "list --json --upgradable"|"list --json --upgradable --all")
         sleep "${FAKE_DELAY:-0}"
         [ ! -e "$FAKE_STATE.up" ] || { echo "[]"; exit 1; }
         echo '[{"name": "sys-libs/zlib", "installed": ["3"], "available": "4", "homepage": "https://z.org"}'
-        [ -z "$FAKE_HELD" ] || echo ', {"name": "a/held", "installed": ["1"], "available": "9", "held": true, "held_by": ["x/y-1", "x/z-2"]},
+        [ -z "$FAKE_HELD" ] || [ "$4" != --all ] || echo ', {"name": "a/held", "installed": ["1"], "available": "9", "held": true, "held_by": ["x/y-1", "x/z-2"]},
             {"name": "a/unknown", "installed": ["1"], "available": "8", "held": true, "held_by": []}'
         [ -e "$FAKE_STATE.one" ] || echo ', {"name": "sys-libs/glibc", "installed": ["1"], "available": "2", "homepage": "https://g.org"}'
         echo ']' ;;

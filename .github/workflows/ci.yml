@@ -49,4 +49,5 @@ jobs:
       run: |
         DESTDIR="$PWD/root" cmake --install build --prefix /usr
         test -x root/usr/bin/altpkg-gui
+        test -f root/etc/altpkg/gui/gui.conf
         desktop-file-validate root/usr/share/applications/altpkg-gui.desktop

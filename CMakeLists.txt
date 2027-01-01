@@ -25,6 +25,8 @@ add_library(gui STATIC
     src/package.cpp src/package.h
     src/packagemodel.cpp src/packagemodel.h
     src/packagepage.cpp src/packagepage.h
+    src/settings.cpp src/settings.h
+    src/settingspage.cpp src/settingspage.h
     src/systemwatcher.cpp src/systemwatcher.h
     src/terminalwindow.cpp src/terminalwindow.h)
 target_include_directories(gui PUBLIC src)
@@ -37,6 +39,11 @@ qt_add_lrelease(altpkg-gui TS_FILES translations/altpkg-gui_pl.ts QM_FILES_OUTPU
 qt_add_resources(altpkg-gui translations PREFIX /i18n BASE ${CMAKE_CURRENT_BINARY_DIR} FILES ${qm_files})
 
 install(TARGETS altpkg-gui)
+# altpkg reads the settings only from here. Keep those of the user.
+install(CODE "
+    if(NOT EXISTS \"\$ENV{DESTDIR}/etc/altpkg/gui/gui.conf\")
+        file(INSTALL \"${CMAKE_CURRENT_SOURCE_DIR}/data/gui.conf\" DESTINATION \"/etc/altpkg/gui\")
+    endif()")
 install(FILES data/altpkg-gui.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 
 if(BUILD_TESTING)

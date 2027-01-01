@@ -1,5 +1,7 @@
 #include "packagepage.h"
 
+#include "settings.h"
+
 #include <QCheckBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -123,13 +125,23 @@ void PackagePage::textChanged()
     }
 }
 
+void PackagePage::showUnchecked()
+{
+    m_status->setText(tr("Updates have not been checked yet."));
+}
+
 void PackagePage::reload()
 {
     m_delay.stop();
     if (m_mode != Search) {
         emit loading();
         m_status->setText(m_mode == Updates ? tr("Checking for updates… This can take up to a minute.") : tr("Loading…"));
-        m_altpkg.query({u"list"_s}, m_mode == Updates ? QStringList{u"--upgradable"_s, u"--all"_s} : QStringList());
+        QStringList arguments;
+        if (m_mode == Updates) {
+            arguments.append(u"--upgradable"_s);
+            if (Settings::isOn(u"gui.show_held"_s, true)) arguments.append(u"--all"_s);
+        }
+        m_altpkg.query({u"list"_s}, arguments);
         return;
     }
 

@@ -16,6 +16,7 @@ public:
     void setBusy(bool busy);
     // Only Gentoo can clean old kernels
     void showKernels(bool visible);
+    void applySettings();
 
 signals:
     void commandRequested(const QStringList &arguments);

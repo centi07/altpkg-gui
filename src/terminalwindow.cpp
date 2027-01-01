@@ -1,6 +1,7 @@
 #include "terminalwindow.h"
 
 #include "altpkg.h"
+#include "settings.h"
 
 #include <qtermwidget.h>
 
@@ -55,7 +56,10 @@ void TerminalWindow::run(const QStringList &arguments)
     // A terminal runs only one program, so every command gets a new one
     delete m_terminal;
     m_terminal = new QTermWidget(0, this);
-    m_terminal->setTerminalFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    const int size = Settings::value(u"gui.terminal_font_size"_s).toInt();
+    if (size > 0) font.setPointSize(qMax(size, 6));
+    m_terminal->setTerminalFont(font);
     if (QTermWidget::availableColorSchemes().contains("BreezeModified"_L1)) {
         m_terminal->setColorScheme(u"BreezeModified"_s);
     }
@@ -103,6 +107,7 @@ void TerminalWindow::commandFinished()
         m_status->setText(tr("Failed or cancelled (exit code %1): %2").arg(QString::number(code), m_command));
     }
     emit finished(known && code == 0);
+    if (known && code == 0 && Settings::isOn(u"gui.close_terminal"_s, false)) close();
 }
 
 void TerminalWindow::closeEvent(QCloseEvent *event)

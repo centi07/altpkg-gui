@@ -14,6 +14,7 @@ class SystemWatcher : public QObject
 public:
     explicit SystemWatcher(QObject *parent = nullptr);
 
+    void setEnabled(bool enabled);
     // Reports a change now instead of waiting any longer
     void flush();
     // Forgets a change, because everything is loaded again anyway
@@ -27,6 +28,7 @@ private:
     void check();
 
     const QString m_root;
+    bool m_enabled = true;
     QFileSystemWatcher m_watcher;
     QTimer m_timer;  // active while there is a change to report
 };

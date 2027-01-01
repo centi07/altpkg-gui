@@ -21,7 +21,11 @@ This is an early version.
 - versions, repository, description and homepage of the selected package
 - **Install**, **Update** and **Remove** the selected package
 
-Everything that changes the system runs `altpkg` in a terminal window.
+The settings are on their own page and in two text files: `/etc/altpkg/gui/gui.conf`
+for this program and `/etc/altpkg/altpkg.conf` for altpkg. Saving them asks for the
+password in the usual dialog of the desktop, which needs polkit.
+
+Everything else that changes the system runs `altpkg` in a terminal window.
 There `sudo` asks for the password, and the package manager shows its plan and
 asks its questions, like in any other terminal. `Ctrl+C` stops it, `Ctrl+Shift+C`
 and `Ctrl+Shift+V` copy and paste.
@@ -33,7 +37,7 @@ when you install, remove or sync something in another terminal.
 
 Needs Qt 6.4 or newer (with Linguist tools),
 [QTermWidget](https://github.com/lxqt/qtermwidget) 2 for Qt 6, CMake, and
-[altpkg](https://github.com/centi07/altpkg/releases) 1.7.0 or newer. On Gentoo
+[altpkg](https://github.com/centi07/altpkg/releases) 1.8.0 or newer. On Gentoo
 altpkg also needs `app-portage/eix`.
 
 | Distribution | Packages |

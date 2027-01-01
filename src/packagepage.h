@@ -27,6 +27,8 @@ public:
     explicit PackagePage(Mode mode, QWidget *parent = nullptr);
 
     void reload();
+    // Instead of loading the list at the start
+    void showUnchecked();
     void focusInput();
     // nullptr if nothing is selected
     const Package *selectedPackage() const;

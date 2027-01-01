@@ -4,6 +4,8 @@
 #include "detailspane.h"
 #include "overlaypage.h"
 #include "packagepage.h"
+#include "settings.h"
+#include "settingspage.h"
 #include "systemwatcher.h"
 #include "terminalwindow.h"
 
@@ -25,7 +27,8 @@ using namespace Qt::StringLiterals;
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_tabs(new QTabWidget), m_details(new DetailsPane), m_side(new QWidget),
       m_updateActions(new QWidget),
-      m_overlays(new OverlayPage), m_cleaning(new CleaningPage), m_terminal(new TerminalWindow(this))
+      m_overlays(new OverlayPage), m_cleaning(new CleaningPage),
+      m_settings(new SettingsPage), m_terminal(new TerminalWindow(this))
 {
     auto *installed = m_installed = new PackagePage(PackagePage::InstalledPackages);
     auto *search = m_search = new PackagePage(PackagePage::Search);
@@ -38,6 +41,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_cleaning->setObjectName("cleaningPage"_L1);
     m_tabs->setTabVisible(m_tabs->addTab(m_overlays, tr("&Overlays")), false);  // only on Gentoo
     m_tabs->addTab(m_cleaning, tr("C&leaning"));
+    m_settings->setObjectName("settingsPage"_L1);
+    m_tabs->addTab(m_settings, tr("Se&ttings"));
     m_tabs->setDocumentMode(true);
 
     auto *side = new QVBoxLayout(m_side);
@@ -77,6 +82,8 @@ MainWindow::MainWindow(QWidget *parent)
             &MainWindow::focusCurrent);
     connect(m_overlays, &OverlayPage::commandRequested, m_terminal, &TerminalWindow::run);
     connect(m_cleaning, &CleaningPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(m_settings, &SettingsPage::commandRequested, m_terminal, &TerminalWindow::run);
+    connect(&Settings::instance(), &Settings::changed, this, &MainWindow::applySettings);
 
     connect(m_details, &DetailsPane::installRequested, this,
             [this](const QString &name) { m_terminal->run({u"install"_s, name}); });
@@ -87,6 +94,7 @@ MainWindow::MainWindow(QWidget *parent)
     connect(m_terminal, &TerminalWindow::finished, this, [this] {
         // Also after a failure: some of the packages may have been changed
         setBusy(false);
+        Settings::instance().load();  // may have been the command
         reloadAll();
     });
     m_watcher = new SystemWatcher(this);
@@ -94,11 +102,22 @@ MainWindow::MainWindow(QWidget *parent)
         if (!m_busy) reloadAll();  // else it happens at the end
     });
 
+    const QString start = Settings::value(u"gui.start_page"_s);
+    if (start == "search"_L1) m_tabs->setCurrentWidget(search);
+    if (start == "updates"_L1) m_tabs->setCurrentWidget(updates);
+    if (start == "cleaning"_L1) m_tabs->setCurrentWidget(m_cleaning);
+    m_showHeld = Settings::isOn(u"gui.show_held"_s, true);
+    m_watcher->setEnabled(Settings::isOn(u"gui.watch_changes"_s, true));
+
     showDetails();
     installed->reload();
-    updates->reload();
+    if (Settings::isOn(u"gui.check_on_start"_s, true)) {
+        updates->reload();
+    } else {
+        updates->showUnchecked();
+    }
     checkConfig();
-    installed->focusInput();
+    focusCurrent();
     detectDistribution();
 }
 
@@ -208,7 +227,22 @@ QWidget *MainWindow::createConfigBar()
 
 void MainWindow::checkConfig()
 {
-    m_config.query({u"config"_s});
+    if (Settings::isOn(u"gui.config_reminder"_s, true)) {
+        m_config.query({u"config"_s});
+    } else {
+        m_config.cancel();
+        m_configBar->hide();
+    }
+}
+
+void MainWindow::applySettings()
+{
+    m_watcher->setEnabled(Settings::isOn(u"gui.watch_changes"_s, true));
+    m_cleaning->applySettings();
+    checkConfig();
+    const bool showHeld = Settings::isOn(u"gui.show_held"_s, true);
+    if (showHeld != m_showHeld && !m_busy) m_updates->reload();
+    m_showHeld = showHeld;
 }
 
 void MainWindow::detectDistribution()
@@ -217,9 +251,12 @@ void MainWindow::detectDistribution()
     m_distribution = process;
     connect(process, &QProcess::finished, this, [this, process] {
         process->deleteLater();
-        if (process->readAllStandardOutput().trimmed() != "gentoo") return;
+        const QString distribution = QString::fromLatin1(process->readAllStandardOutput().trimmed());
+        m_settings->setDistribution(distribution);
+        if (distribution != "gentoo"_L1) return;
         m_cleaning->showKernels(true);
         m_tabs->setTabVisible(m_tabs->indexOf(m_overlays), true);
+        if (Settings::value(u"gui.start_page"_s) == "overlays"_L1 && m_tabs->currentIndex() == 0) m_tabs->setCurrentWidget(m_overlays);
         m_overlays->reload();
     });
     process->start(Altpkg::program(), {u"distro"_s});

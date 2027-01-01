@@ -31,10 +31,22 @@ SystemWatcher::SystemWatcher(QObject *parent)
     const int interval = qEnvironmentVariableIntValue("ALTPKG_GUI_WATCH_INTERVAL", &known);
     m_timer.setInterval(known ? interval : 3000);
     connect(&m_timer, &QTimer::timeout, this, &SystemWatcher::check);
-    const auto notice = [this] { m_timer.start(); };
+    const auto notice = [this] {
+        if (m_enabled) m_timer.start();
+    };
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, notice);
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, notice);
     watch();
+}
+
+void SystemWatcher::setEnabled(bool enabled)
+{
+    m_enabled = enabled;
+    if (enabled) {
+        watch();
+    } else {
+        m_timer.stop();
+    }
 }
 
 // A file that is replaced by a new one has to be added again
